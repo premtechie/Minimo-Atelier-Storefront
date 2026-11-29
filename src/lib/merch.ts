@@ -379,7 +379,7 @@ export const SHOP = {
   instagram: "https://www.instagram.com/minimo.atelier_/",
   email: "hello@minimoatelier.in",
   // The grievance officer the 2020 e-commerce rules ask shops to name.
-  grievance: { name: "", role: "", phone: "+91 73964 63639", email: "hello@minimoatelier.in" },
+  grievance: { name: "Prem", role: "Admin", phone: "+91 73964 63639", email: "hello@minimoatelier.in" },
 };
 
 /** Return, refund and cancellation terms shown on the policy pages. */
