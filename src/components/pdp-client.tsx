@@ -27,10 +27,15 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
   const [at, setAt] = useState(0);
   const { wish, toggleWish, ready } = useShop();
   const on = ready && wish.has(wishId);
+  const many = images.length > 1;
+  // A carousel when there is more than one photo: arrows, the counter and the
+  // keyboard wrap round from the last photo to the first and back.
   const go = (i: number) => {
+    const n = images.length;
+    const to = ((i % n) + n) % n;
     const g = track.current;
-    if (g) g.scrollTo({ left: g.clientWidth * i, behavior: "smooth" });
-    setAt(i);
+    if (g) g.scrollTo({ left: g.clientWidth * to, behavior: "smooth" });
+    setAt(to);
   };
   return (
     <div className="d-gallery">
@@ -41,7 +46,14 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
             ref={track}
             tabIndex={0}
             role="region"
-            aria-label="Photos, scroll sideways for more"
+            aria-label={many ? `Photos of ${name}, ${images.length} in all. Use the arrow keys or swipe for more` : `Photo of ${name}`}
+            onKeyDown={(e) => {
+              if (!many) return;
+              if (e.key === "ArrowRight") go(at + 1);
+              else if (e.key === "ArrowLeft") go(at - 1);
+              else return;
+              e.preventDefault();
+            }}
             onScroll={(e) => {
               const g = e.currentTarget;
               setAt(Math.round(g.scrollLeft / Math.max(1, g.clientWidth)));
@@ -55,12 +67,23 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
             ))}
           </div>
         </div>
-        {images.length > 1 && (
-          <div className="d-gallery-dots" aria-hidden="true">
-            {images.map((_, i) => (
-              <i key={i} className={i === at ? "on" : ""} />
-            ))}
-          </div>
+        {many && (
+          <>
+            <button type="button" className="d-gal-nav d-gal-nav--prev" aria-label="Previous photo" onClick={() => go(at - 1)}>
+              <Icon name="chevL" size={20} />
+            </button>
+            <button type="button" className="d-gal-nav d-gal-nav--next" aria-label="Next photo" onClick={() => go(at + 1)}>
+              <Icon name="chevR" size={20} />
+            </button>
+            <span className="d-gal-count" aria-live="polite">
+              {at + 1} / {images.length}
+            </span>
+            <div className="d-gallery-dots" aria-hidden="true">
+              {images.map((_, i) => (
+                <i key={i} className={i === at ? "on" : ""} />
+              ))}
+            </div>
+          </>
         )}
         <button
           type="button"
