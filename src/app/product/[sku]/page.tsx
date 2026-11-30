@@ -17,6 +17,14 @@ import { compareFor, compareSnippet } from "@/lib/compare";
 
 export const revalidate = 60;
 
+// Without this, Next renders a product page afresh on every view and on every
+// card prefetch (each one a paid Vercel function call). Returning no paths keeps
+// builds quick: each page is made on its first visit, then served from the cache
+// and refreshed in the background at most once a minute, like the shop pages.
+export async function generateStaticParams() {
+  return [];
+}
+
 async function find(sku: string) {
   const store = await getStore();
   return { store, p: store.bySku.get(decodeURIComponent(sku).toUpperCase()) };
