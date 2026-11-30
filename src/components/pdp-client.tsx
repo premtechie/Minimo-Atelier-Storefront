@@ -30,13 +30,18 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
   const many = images.length > 1;
   // A carousel when there is more than one photo: arrows, the counter and the
   // keyboard wrap round from the last photo to the first and back.
+  // While a smooth scroll we started is still moving, the slides it passes
+  // must not change the counter, and a second click counts from where it is going.
+  const heading = useRef<number | null>(null);
   const go = (i: number) => {
     const n = images.length;
     const to = ((i % n) + n) % n;
     const g = track.current;
+    heading.current = to;
     if (g) g.scrollTo({ left: g.clientWidth * to, behavior: "smooth" });
     setAt(to);
   };
+  const step = (d: number) => go((heading.current ?? at) + d);
   return (
     <div className="d-gallery">
       <div className="d-gallery-main">
@@ -49,14 +54,21 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
             aria-label={many ? `Photos of ${name}, ${images.length} in all. Use the arrow keys or swipe for more` : `Photo of ${name}`}
             onKeyDown={(e) => {
               if (!many) return;
-              if (e.key === "ArrowRight") go(at + 1);
-              else if (e.key === "ArrowLeft") go(at - 1);
+              if (e.key === "ArrowRight") step(1);
+              else if (e.key === "ArrowLeft") step(-1);
               else return;
               e.preventDefault();
             }}
+            onPointerDown={() => (heading.current = null)}
+            onWheel={() => (heading.current = null)}
             onScroll={(e) => {
               const g = e.currentTarget;
-              setAt(Math.round(g.scrollLeft / Math.max(1, g.clientWidth)));
+              const now = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
+              if (heading.current !== null) {
+                if (Math.abs(g.scrollLeft - heading.current * g.clientWidth) < 2) heading.current = null;
+                return;
+              }
+              setAt(now);
             }}
           >
             {images.map((im, i) => (
@@ -69,10 +81,10 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
         </div>
         {many && (
           <>
-            <button type="button" className="d-gal-nav d-gal-nav--prev" aria-label="Previous photo" onClick={() => go(at - 1)}>
+            <button type="button" className="d-gal-nav d-gal-nav--prev" aria-label="Previous photo" onClick={() => step(-1)}>
               <Icon name="chevL" size={20} />
             </button>
-            <button type="button" className="d-gal-nav d-gal-nav--next" aria-label="Next photo" onClick={() => go(at + 1)}>
+            <button type="button" className="d-gal-nav d-gal-nav--next" aria-label="Next photo" onClick={() => step(1)}>
               <Icon name="chevR" size={20} />
             </button>
             <span className="d-gal-count" aria-live="polite">
