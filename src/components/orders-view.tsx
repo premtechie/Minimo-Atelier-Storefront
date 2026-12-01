@@ -708,7 +708,7 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
                 <button className="e-od-btn e-od-btn--primary e-od-paynow" onClick={() => void pay()} disabled={busy} aria-busy={busy}>
                   {busy && !asking ? "Opening payment…" : `Pay ${inr(o.total)} now`}
                 </button>
-                <p className="e-od-paynote">UPI, cards or netbanking, through Razorpay.</p>
+                <p className="e-od-paynote">UPI, cards or netbanking, through Razorpay. An online order not paid within 30 minutes is released, and its pieces go back on the shelf.</p>
                 {err && !asking && <p role="alert" className="e-od-payerr">{err}</p>}
               </>
             )}

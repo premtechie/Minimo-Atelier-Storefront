@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { addLine, cartTotals, couponSaving, freeDelivery, mrpGross, type AppliedCoupon as Applied, lineRate, lineTotal, shortages, unitPrice, type CartLine, type PriceLookup } from "@/lib/cart";
 import { newToken, rememberOrder, type Order, type SavedOrder } from "@/lib/orders";
 import { OrderPlaced } from "./orders-view";
-import { ONLINE_PAY, PAY_LATER_FROM, payOrder } from "@/lib/pay";
+import { MAGIC_PAY, ONLINE_PAY, PAY_LATER_FROM, payMagic, payOrder } from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
 import { useAccount } from "./account-provider";
@@ -113,6 +113,59 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
   const [gift, setGift] = useState(false);
   const [giftNote, setGiftNote] = useState("");
   const blocked = !live.length || short.length > 0;
+
+  // Checkout: Razorpay's Magic Checkout sheet where the shop has it on,
+  // otherwise (or if it can't start) the cart's own two-step sheet.
+  const { openSignIn } = useAccount();
+  const [starting, setStarting] = useState(false);
+  const [magicToken, setMagicToken] = useState(() => newToken());
+  const startCheckout = async () => {
+    if (blocked || starting) return;
+    if (!MAGIC_PAY) return setSheet(true);
+    setStarting(true);
+    track("checkout_started", { checkout: "magic" });
+    try {
+      const r = await payMagic({
+        token: magicToken,
+        gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
+        lines: live.map((l) => ({ name: lineName(l), qty: l.qty, parts: l.parts, note: l.note, detail: l.kind === "build" ? l.detail : undefined, bulk: l.bulk !== false, image: l.image })),
+      });
+      if (r.state === "off" || (r.state === "error" && !r.opened)) return setSheet(true);
+      if (r.state === "sign_in") return openSignIn({ reason: "checkout" });
+      if (r.state === "closed") return;
+      if (r.state === "refunded") {
+        setMagicToken(newToken());
+        track("payment_refunded");
+        return toast(r.message);
+      }
+      if (r.state === "error") {
+        track("payment_failed");
+        return toast(r.message, { href: "/orders", label: "Your orders" });
+      }
+      const saved: SavedOrder = { number: r.order.number, token: magicToken, at: placedAt(), images: live.map((l) => l.image), order: r.order };
+      rememberOrder(saved);
+      setMagicToken(newToken());
+      track("order_placed", { delivery: r.order.delivery });
+      track("order_paid");
+      clear();
+      setPlaced(saved);
+    } finally {
+      setStarting(false);
+    }
+  };
+  // "Buy now" on a product lands here with ?buy=1 and goes straight to checkout.
+  const buyNow = useRef(false);
+  useEffect(() => {
+    if (buyNow.current || !ready || !live.length) return;
+    if (new URLSearchParams(window.location.search).get("buy") !== "1") return;
+    const t = setTimeout(() => {
+      buyNow.current = true;
+      window.history.replaceState(null, "", "/cart");
+      void startCheckout();
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, live.length]);
 
   // The bottom Checkout bar is there whenever the summary's own Checkout
   // button is off screen (above it, below it, or over the footer), and steps
@@ -246,11 +299,11 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                   <span>Total</span>
                   <strong>{inr(toPay)}</strong>
                 </div>
-                <button ref={cta} className="d-sum-cta" disabled={blocked} onClick={() => setSheet(true)}>
+                <button ref={cta} className="d-sum-cta" disabled={blocked || starting} onClick={startCheckout}>
                   Checkout <Icon name="arrowR" size={16} />
                 </button>
                 <p className="d-sum-secure">
-                  <Icon name="lock" size={13} /> Nothing charged now · Pay by UPI once we confirm
+                  <Icon name="lock" size={13} /> {ONLINE_PAY ? "Secure payment by Razorpay · UPI, cards, netbanking" : "Nothing charged now · Pay by UPI once we confirm"}
                 </p>
                 {addons.length > 0 && (
                   <section className="d-cart-addons" aria-labelledby="h-addons">
@@ -343,7 +396,7 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
               <span>Total</span>
               <strong>{inr(toPay)}</strong>
             </div>
-            <button className="d-cart-bar-btn" disabled={blocked} onClick={() => setSheet(true)} tabIndex={barHidden ? -1 : 0}>
+            <button className="d-cart-bar-btn" disabled={blocked || starting} onClick={startCheckout} tabIndex={barHidden ? -1 : 0}>
               Checkout <Icon name="arrowR" size={16} />
             </button>
           </div>
