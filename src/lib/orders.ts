@@ -95,7 +95,7 @@ export function steps(o: Order): Step[] {
   const s: Step[] = [
     { key: "placed", title: "Order placed", done: `We have your order and ${o.phone ? `updates go to ${fmtPhone(o.phone)}` : "it is saved on this phone"}.`, wait: "", icon: "bag", day: 0, at: o.placed_at },
     { key: "confirmed", title: "Order confirmed", done: "Every piece is in stock and set aside for you.", wait: "We check every piece is in stock, usually within a few hours.", icon: "check", day: 0, at: o.confirmed_at ?? o.paid_at },
-    { key: "paid", title: "Payment received", done: `${inrPlain(o.total)} paid.`, wait: "We send you a secure UPI payment link once your order is confirmed.", icon: "tag", day: 0, at: o.paid_at },
+    { key: "paid", title: "Payment received", done: `${inrPlain(o.total)} paid.`, wait: process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1" ? "Pay securely online with the Pay now button below." : "We send you a secure UPI payment link once your order is confirmed.", icon: "tag", day: 0, at: o.paid_at },
     { key: "packed", title: "Packed & wrapped", done: o.gift_note ? "Wrapped, tagged and ready." : "Packed with a wish tag on every bag.", wait: "We pack and tag each bag by hand.", icon: "gift", day: 1, at: o.packed_at },
   ];
   if (pick) {

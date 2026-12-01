@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { addLine, cartTotals, couponSaving, freeDelivery, mrpGross, type AppliedCoupon as Applied, lineRate, lineTotal, shortages, unitPrice, type CartLine, type PriceLookup } from "@/lib/cart";
 import { newToken, rememberOrder, type Order, type SavedOrder } from "@/lib/orders";
 import { OrderPlaced } from "./orders-view";
+import { ONLINE_PAY, PAY_LATER_FROM, payOrder } from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
 import { useAccount } from "./account-provider";
@@ -22,7 +23,9 @@ const placedAt = () => Date.now();
 /*
  * The cart and its checkout sheet, in the approved design's markup: its mm-
  * classes are d- here and its plain classes e-; rules in styles/design/cart.css.
- * Nothing is charged on the site: the order is placed in the shop's admin and paid by UPI once confirmed.
+ * The order is placed in the shop's admin, then paid online through Razorpay
+ * where that is switched on (lib/pay.ts); otherwise, or for a big order whose
+ * shopper picks "pay later", it is paid by a UPI link once the shop confirms.
  */
 
 export type CartPair = { sku: string; name: string; price: number; img: string; cap: number; filler: boolean };
@@ -453,6 +456,12 @@ function Checkout({
   const [got, setGot] = useState<{ k: string; q: Quote } | null>(null);
   const [speed, setSpeed] = useState<Speed>("standard");
   const [updates, setUpdates] = useState(true);
+  // Big orders (10+ pieces) can still be ordered on WhatsApp and paid later.
+  const pieceCount = lines.reduce((n, l) => n + l.qty, 0);
+  const canLater = ONLINE_PAY && pieceCount >= PAY_LATER_FROM;
+  const [later, setLater] = useState(false);
+  const payNow = ONLINE_PAY && !(canLater && later);
+  const [paying, setPaying] = useState(false);
   const [err, setErr] = useState("");
   const [err2, setErr2] = useState("");
   // One secret per checkout: it identifies this order to the shop, and a
@@ -571,6 +580,19 @@ function Checkout({
       rememberOrder(saved);
       track("order_placed", { delivery: del });
       setToken(newToken());
+      if (payNow) {
+        // The order is saved either way; paying now just finishes it. Closing
+        // Razorpay leaves it awaiting payment, payable from its page.
+        setPaying(true);
+        const r = await payOrder(saved);
+        setPaying(false);
+        if (r.state === "paid") {
+          saved.order = r.order;
+          track("order_paid");
+        } else if (r.state === "error") {
+          track("payment_failed");
+        }
+      }
       setStep(1);
       onPlaced(saved);
     } catch (e) {
@@ -801,15 +823,30 @@ function Checkout({
                       Total {inr(itemsTotal + ship)}, with {inr(ship)} {SPEED_NAME[chosen!.speed].toLowerCase()} delivery
                     </p>
                   )}
+                  {canLater && (
+                    <div className="d-pc-paywhen" role="radiogroup" aria-label="How to pay">
+                      <label>
+                        <input type="radio" name="paywhen" checked={!later} onChange={() => setLater(false)} /> Pay online now
+                      </label>
+                      <label>
+                        <input type="radio" name="paywhen" checked={later} onChange={() => setLater(true)} /> Order on WhatsApp, pay later
+                      </label>
+                    </div>
+                  )}
                   <div className="d-pc-actions">
                     <button className="d-sum-cta d-precheckout-cta" onClick={() => void place()} disabled={busy} aria-busy={busy}>
-                      {gate ? "Sign in to continue" : busy ? "Placing your order…" : "Place order"} {!busy && <Icon name="arrowR" size={16} />}
+                      {gate ? "Sign in to continue" : paying ? "Waiting for payment…" : busy ? "Placing your order…" : payNow ? "Continue to payment" : "Place order"} {!busy && <Icon name="arrowR" size={16} />}
                     </button>
                   </div>
                   <label className="d-pc-optin">
                     <input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} /> Order updates on WhatsApp
                   </label>
-                  <p className="d-pre-legal">Nothing is charged now. We confirm stock, then send you a UPI link.{signedIn ? "" : " Your number is used only for this order."}</p>
+                  <p className="d-pre-legal">
+                    {payNow
+                      ? "Pay securely by UPI, card or netbanking through Razorpay. We never see your card or UPI PIN."
+                      : "Nothing is charged now. We confirm stock, then send you a UPI link."}
+                    {signedIn ? "" : " Your number is used only for this order."}
+                  </p>
                 </>
               )}
             </div>
