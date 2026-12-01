@@ -8,6 +8,7 @@ const NO_STORE = { "cache-control": "private, no-store" };
 // GET  /api/auth/me      → { account } for this browser, or { account: null }
 // POST /api/auth/otp     {phone}        → sends a 4-digit code
 // POST /api/auth/verify  {phone, code}  → signs in; the session goes in an httpOnly cookie
+//                        or, with MSG91's widget: {msg91_token} → the admin confirms it with MSG91
 //                        or, with Firebase: {firebase_token} → signs in, or { needs_profile, email } the first
 //                        time; then {firebase_token, first_name, last_name, phone} makes the account
 // POST /api/auth/otp     {email}        → with Firebase and email_code: emails a 6-digit code
@@ -47,7 +48,9 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/auth/[actio
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : undefined);
   const profile = { phone: str(b.phone, 20), first_name: str(b.first_name, 40), last_name: str(b.last_name, 40) };
   const proof =
-    typeof b.firebase_token === "string"
+    typeof b.msg91_token === "string"
+      ? { msg91_token: b.msg91_token.slice(0, 4096) }
+      : typeof b.firebase_token === "string"
       ? { firebase_token: b.firebase_token.slice(0, 4096), ...profile }
       : typeof b.email === "string"
         ? { email: b.email.slice(0, 254), code: String(b.code ?? "").slice(0, 12), ...profile }
