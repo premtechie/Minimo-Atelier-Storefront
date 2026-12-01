@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isEmailLink } from "@/lib/firebase-client";
+import { initMsg91, msg91Resend, msg91Send, msg91Verify } from "@/lib/msg91-widget";
 import { FirebaseSignIn } from "./firebase-sign-in";
 import { Icon } from "./icon";
 import { useShop } from "./shop-provider";
@@ -17,8 +18,20 @@ import { useShop } from "./shop-provider";
  */
 
 export type Account = { phone: string; email?: string | null; first_name: string; last_name: string; name: string; member_since: string };
-/** provider "firebase": Google or an email link through Firebase; "minimo" (or missing): a code to the mobile. */
-export type AuthConfig = { available: boolean; test_mode: boolean; provider?: "firebase" | "minimo"; email_code?: boolean; otp_digits: number; resend_seconds: number };
+/**
+ * provider "firebase": Google or an email link through Firebase; "msg91": a code to the mobile
+ * through MSG91's OTP Widget; "minimo" (or missing): a code to the mobile that the shop sends.
+ */
+export type AuthConfig = {
+  available: boolean;
+  test_mode: boolean;
+  provider?: "firebase" | "minimo" | "msg91";
+  email_code?: boolean;
+  msg91_widget_id?: string;
+  msg91_widget_token?: string;
+  otp_digits: number;
+  resend_seconds: number;
+};
 
 type Open = { reason?: "checkout" | "account" | "wishlist" | "review"; then?: () => void };
 type Ctx = {
@@ -227,6 +240,14 @@ function PhoneSignIn({ config, onDone, autoFocus = true, idPrefix = "si" }: { co
   const phoneRef = useRef<HTMLInputElement>(null);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const nameRef = useRef<HTMLInputElement>(null);
+  const widget = config.provider === "msg91";
+  /** The mobile MSG91 last sent a code to, so a second tap resends rather than starting over. */
+  const sentTo = useRef("");
+
+  // Load MSG91's script as soon as the sheet opens, so the first tap sends straight away.
+  useEffect(() => {
+    if (widget) initMsg91(config.msg91_widget_id ?? "", config.msg91_widget_token ?? "").catch(() => {});
+  }, [widget, config.msg91_widget_id, config.msg91_widget_token]);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -247,6 +268,24 @@ function PhoneSignIn({ config, onDone, autoFocus = true, idPrefix = "si" }: { co
     }
     setBusy(true);
     setErr("");
+    if (widget) {
+      // MSG91 sends the code (a second tap on the same number is a resend).
+      try {
+        await initMsg91(config.msg91_widget_id ?? "", config.msg91_widget_token ?? "");
+        await (step === "code" && sentTo.current === phone ? msg91Resend() : msg91Send(phone));
+        sentTo.current = phone;
+      } catch (e) {
+        setBusy(false);
+        return setErr(e instanceof Error ? e.message : "We couldn't send the code just now. Please try again in a minute.");
+      }
+      setBusy(false);
+      setTestCode("");
+      setCode(Array(config.otp_digits).fill(""));
+      setBad(false);
+      setWait(config.resend_seconds);
+      setStep("code");
+      return;
+    }
     const res = await post<{ resend_in: number; test_code?: string }>("/api/auth/otp", { phone });
     setBusy(false);
     if (!res.ok) return setErr(res.message);
@@ -262,7 +301,20 @@ function PhoneSignIn({ config, onDone, autoFocus = true, idPrefix = "si" }: { co
     if (c.length !== config.otp_digits) return setErr(`Enter the ${config.otp_digits}-digit code.`);
     setBusy(true);
     setErr("");
-    const res = await post<{ account: Account; created: boolean }>("/api/auth/verify", { phone, code: c });
+    let proof: Record<string, string> = { phone, code: c };
+    if (widget) {
+      try {
+        proof = { msg91_token: await msg91Verify(c) };
+      } catch (e) {
+        setBusy(false);
+        setBad(true);
+        setErr(e instanceof Error ? e.message : "That code isn't right. Check the SMS and try again.");
+        setCode(Array(config.otp_digits).fill(""));
+        setTimeout(() => boxes.current[0]?.focus(), 30);
+        return;
+      }
+    }
+    const res = await post<{ account: Account; created: boolean }>("/api/auth/verify", proof);
     setBusy(false);
     if (!res.ok) {
       setBad(true);
