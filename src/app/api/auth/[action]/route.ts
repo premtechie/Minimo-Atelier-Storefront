@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { callAdmin, clearSession, deviceName, passOn, sessionOf, setSession } from "@/lib/account-server";
+import { callAdmin, clearSession, deviceName, passOn, sessionOf, setSession, shopperIp } from "@/lib/account-server";
 import { bad, readBody, tooMany } from "@/lib/orders-server";
 
 const NO_STORE = { "cache-control": "private, no-store" };
@@ -26,7 +26,8 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/auth/[action
     const out = await callAdmin("/auth/me", { session });
     if (!out) return passOn(out);
     if (out.status === 401) return clearSession(NextResponse.json({ account: null }, { headers: NO_STORE }));
-    return passOn(out);
+    // Each visit renews the cookie, so it lasts as long as the admin's sliding session.
+    return out.status === 200 ? setSession(passOn(out), session, req) : passOn(out);
   }
   return NextResponse.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
 }
@@ -39,10 +40,10 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/auth/[actio
     return clearSession(NextResponse.json({ ok: true }, { headers: NO_STORE }));
   }
   if (action !== "otp" && action !== "verify") return NextResponse.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
-  if (tooMany(req, action === "otp" ? 10 : 30)) return NextResponse.json({ error: { code: "slow_down", message: "Too many tries from here. Please wait a few minutes." } }, { status: 429 });
+  if (tooMany(req, action === "otp" ? 10 : 30, 10 * 60_000, action)) return NextResponse.json({ error: { code: "slow_down", message: "Too many tries from here. Please wait a few minutes." } }, { status: 429 });
   const b = await readBody(req);
   if (!b) return bad();
-  if (action === "otp") return passOn(await callAdmin("/auth/otp", typeof b.email === "string" ? { email: b.email.slice(0, 254) } : { phone: String(b.phone ?? "") }));
+  if (action === "otp") return passOn(await callAdmin("/auth/otp", typeof b.email === "string" ? { email: b.email.slice(0, 254) } : { phone: String(b.phone ?? ""), ip: shopperIp(req) }));
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : undefined);
   const profile = { phone: str(b.phone, 20), first_name: str(b.first_name, 40), last_name: str(b.last_name, 40) };
   const proof =
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/auth/[actio
       : typeof b.email === "string"
         ? { email: b.email.slice(0, 254), code: String(b.code ?? "").slice(0, 12), ...profile }
         : { phone: String(b.phone ?? ""), code: String(b.code ?? "") };
-  const out = await callAdmin("/auth/verify", { ...proof, device: deviceName(req.headers.get("user-agent") ?? "") });
+  const out = await callAdmin("/auth/verify", { ...proof, device: deviceName(req.headers.get("user-agent") ?? ""), ip: shopperIp(req) });
   if (!out || out.status !== 200) return passOn(out);
   // A first Google or email sign-in: no session yet, the sheet asks for name and mobile.
   if ((out.data as { needs_profile?: boolean }).needs_profile) return NextResponse.json(out.data, { headers: NO_STORE });
