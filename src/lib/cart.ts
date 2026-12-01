@@ -106,10 +106,16 @@ export function shortages(lines: CartLine[], lookup: PriceLookup) {
   return out;
 }
 
-/** Adds a line, merging with an identical one (same parts and note). */
+/** Adds a line, merging with an identical one (same parts, note and variant). */
 export function addLine(lines: CartLine[], line: CartLine): CartLine[] {
   const same = lines.find(
-    (l) => l.kind === line.kind && l.ref === line.ref && (l.note ?? "") === (line.note ?? "") && JSON.stringify(l.parts) === JSON.stringify(line.parts),
+    (l) =>
+      l.kind === line.kind &&
+      l.ref === line.ref &&
+      (l.note ?? "") === (line.note ?? "") &&
+      // A product's variant ("Colour: Red") is its own line.
+      (l.detail ?? "") === (line.detail ?? "") &&
+      JSON.stringify(l.parts) === JSON.stringify(line.parts),
   );
   if (same) return lines.map((l) => (l === same ? { ...l, qty: l.qty + line.qty } : l));
   return [...lines, line];
