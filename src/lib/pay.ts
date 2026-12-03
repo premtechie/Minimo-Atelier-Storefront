@@ -45,7 +45,7 @@ export type PayResult =
   | { state: "paid"; order: Order }
   | { state: "closed" }
   | { state: "off" }
-  | { state: "error"; message: string };
+  | { state: "error"; message: string; charged?: true };
 
 const post = async (url: string, body: unknown) => {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -60,8 +60,8 @@ function remember(number: string, order: Order) {
 
 /**
  * Opens Razorpay Checkout for a saved order and settles when the shopper
- * pays. Resolves "closed" if they close the window without paying (the
- * order stays placed, awaiting payment, and can be paid from its page).
+ * pays. Resolves "closed" if they close the window without paying; checkout
+ * then withdraws the order (see dropUnpaid), so an order exists only once paid.
  */
 export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise<PayResult> {
   const start = await post("/api/orders/pay", { number: s.number, token: s.token });
@@ -104,7 +104,8 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
         const order = v.data.order as Order | undefined;
         if (order) remember(s.number, order);
         if (v.res.ok && order?.paid_at) resolve({ state: "paid", order });
-        else resolve({ state: "error", message: v.data.error?.message || "We're confirming your payment. Your order page will show it as paid shortly." });
+        // Razorpay took the payment; only our check of it failed, so the order must stay.
+        else resolve({ state: "error", charged: true, message: v.data.error?.message || "We're confirming your payment. Your order page will show it as paid shortly." });
       },
     });
     rzp.open();
@@ -205,4 +206,20 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
     });
     rzp.open();
   });
+}
+
+/**
+ * Withdraws an order whose payment was not completed, so nothing is left
+ * "awaiting payment". The admin only cancels an unpaid order, and refunds a
+ * payment that lands after it was cancelled. Resolves true when it is gone.
+ */
+export async function dropUnpaid(s: Pick<SavedOrder, "number" | "token">): Promise<boolean> {
+  try {
+    const { res } = await post("/api/orders/cancel", { number: s.number, token: s.token });
+    if (!res.ok) return false;
+    saveOrders(savedOrders().filter((x) => x.number !== s.number));
+    return true;
+  } catch {
+    return false;
+  }
 }

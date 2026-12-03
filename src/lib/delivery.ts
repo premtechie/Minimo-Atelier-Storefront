@@ -83,3 +83,32 @@ export function etaText(o: { speed: Speed; by: string | null }, pin: string, now
 }
 
 export const SPEED_NAME: Record<Speed, string> = { express: "Express", standard: "Standard" };
+
+/** The last delivery address used for an order on this phone, so checkout can fill it in next time. */
+export type LastDelivery = { del: "flat" | "hyd" | "india"; addr: string; pin: string };
+const LAST_KEY = "ma.lastDelivery";
+/** The stored value as a string, for useSyncExternalStore (a stable snapshot). */
+export function lastDeliveryRaw(): string | null {
+  try {
+    return localStorage.getItem(LAST_KEY);
+  } catch {
+    return null;
+  }
+}
+export function parseLastDelivery(raw: string | null): LastDelivery | null {
+  try {
+    const v = JSON.parse(raw ?? "null") as Partial<LastDelivery> | null;
+    if (!v || !["flat", "hyd", "india"].includes(v.del as string) || typeof v.addr !== "string" || typeof v.pin !== "string") return null;
+    return { del: v.del as LastDelivery["del"], addr: v.addr.slice(0, 160), pin: v.del === "flat" || isPin(v.pin) ? v.pin : "" };
+  } catch {
+    return null;
+  }
+}
+export const lastDelivery = () => parseLastDelivery(lastDeliveryRaw());
+export function saveLastDelivery(v: LastDelivery) {
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify(v));
+  } catch {
+    /* private mode: nothing to remember */
+  }
+}
