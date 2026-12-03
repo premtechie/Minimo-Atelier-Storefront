@@ -20,3 +20,18 @@ describe("last delivery address", () => {
     expect(parseLastDelivery(JSON.stringify({ del: "hyd", addr: "Kondapur", pin: "12" }))).toEqual({ del: "hyd", addr: "Kondapur", pin: "" });
   });
 });
+
+describe("address from past orders on this phone", () => {
+  it("takes the newest courier or flat order, skipping pickups", async () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { localStorage: Storage }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } as Storage;
+    const { lastOrderDeliveryRaw } = await import("@/lib/orders");
+    expect(lastOrderDeliveryRaw()).toBeNull();
+    const o = (number: string, placed_at: string, delivery: string, line: string, pin: string) => ({ number, token: "t", at: 0, images: [], order: { number, placed_at, delivery, address: line ? { line, pin } : null } });
+    store.set(
+      "minimo-orders",
+      JSON.stringify([o("MA-3", "2026-12-03T10:00:00Z", "pickup", "", ""), o("MA-2", "2026-12-02T10:00:00Z", "india", "Raidurgam, Hyderabad", "500032"), o("MA-1", "2026-12-01T10:00:00Z", "hyd", "Kondapur", "500084")]),
+    );
+    expect(parseLastDelivery(lastOrderDeliveryRaw())).toEqual({ del: "india", addr: "Raidurgam, Hyderabad", pin: "500032" });
+  });
+});
