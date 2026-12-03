@@ -80,6 +80,19 @@ export function saveOrders(list: SavedOrder[]) {
   window.dispatchEvent(new Event("mm:orders"));
 }
 
+/**
+ * The delivery address of the newest courier or flat order on this phone, as
+ * stored JSON (a stable snapshot for useSyncExternalStore), so checkout can
+ * fill it in; null when there is none.
+ */
+export function lastOrderDeliveryRaw(): string | null {
+  const o = savedOrders()
+    .map((s) => s.order)
+    .filter((x): x is Order => !!x && x.delivery !== "pickup" && !!x.address?.line)
+    .sort((a, b) => b.placed_at.localeCompare(a.placed_at))[0];
+  return o ? JSON.stringify({ del: o.delivery, addr: o.address!.line, pin: o.address!.pin }) : null;
+}
+
 export function rememberOrder(o: SavedOrder) {
   saveOrders([o, ...savedOrders().filter((x) => x.number !== o.number)]);
 }

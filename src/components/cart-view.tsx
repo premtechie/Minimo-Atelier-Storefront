@@ -18,6 +18,7 @@ import {
   type PriceLookup,
 } from "@/lib/cart";
 import {
+  lastOrderDeliveryRaw,
   newToken,
   rememberOrder,
   type Order,
@@ -84,6 +85,8 @@ const DELIVERY: { id: Delivery; label: string; tag: string }[] = [
 ];
 
 const noSub = () => () => {};
+// The address of the last order placed from checkout, else of the newest delivery order on this phone.
+const lastAddressRaw = () => lastDeliveryRaw() ?? lastOrderDeliveryRaw();
 const addressLine = (a: { line1: string; line2: string; city: string }) =>
   [a.line1, a.line2, a.city].filter(Boolean).join(", ").slice(0, 160);
 
@@ -807,7 +810,7 @@ function Checkout({
   const [picked, setPicked] = useState<string | null>(null);
   // A returning shopper doesn't type their address again: their saved default
   // (signed in) or the address of their last order on this phone fills in.
-  const lastRaw = useSyncExternalStore(noSub, lastDeliveryRaw, () => null);
+  const lastRaw = useSyncExternalStore(noSub, lastAddressRaw, () => null);
   const defaultAddress = addresses?.find((a) => a.is_default) ?? addresses?.[0];
   const suggested = useMemo<LastDelivery | null>(
     () =>
