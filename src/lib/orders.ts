@@ -107,7 +107,7 @@ export function steps(o: Order): Step[] {
     s.push({ key: "done", title: "Delivered", done: "Delivered to your flat. Enjoy the party!", wait: "We bring it to your tower and flat.", icon: "heart", day: 2, at: o.shipped_at });
   } else {
     const live = o.tracking?.status;
-    s.push({ key: "shipped", title: "Shipped", done: `Handed to ${o.courier || "the courier"}.${live ? ` ${live}.` : ""}`, wait: "You get a tracking number when it ships.", icon: "box", day: o.delivery === "hyd" ? 3 : 6, at: o.shipped_at });
+    s.push({ key: "shipped", title: "Shipped", done: `Handed to ${o.courier || "the courier"}.${o.tracking_number ? ` Tracking ID ${o.tracking_number}.` : ""}${live ? ` ${live}.` : ""}`, wait: "You get a tracking number when it ships.", icon: "box", day: o.delivery === "hyd" ? 3 : 6, at: o.shipped_at });
   }
   return s;
 }

@@ -6,6 +6,8 @@ import { Icon } from "@/components/icon";
 import { POLICY, SHOP } from "@/lib/merch";
 import { breadcrumbs, ldJson, pageMeta } from "@/lib/seo";
 
+const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
+
 const TITLE = "Terms of use";
 const DESC = "The terms for shopping on minimoatelier.in: orders, prices in rupees, paying by UPI, delivery, returns and how to reach us.";
 export const metadata: Metadata = { title: { absolute: `${TITLE} · Minimo Atelier` }, description: DESC, ...pageMeta("/help/terms", TITLE, DESC) };
@@ -36,7 +38,11 @@ export default function Terms() {
           </h2>
           <ul>
             <li>All prices are in Indian rupees. No website price is above the product&apos;s MRP.</li>
-            <li>Placing an order is a request. It is confirmed once we have checked stock and sent you a UPI payment link on WhatsApp.</li>
+            <li>
+              {ONLINE_PAY
+                ? "Orders are paid online when they are placed, through Razorpay. If we can't fulfil a paid order, we refund it in full."
+                : "Placing an order is a request. It is confirmed once we have checked stock and sent you a UPI payment link on WhatsApp."}
+            </li>
             <li>Bulk discounts, free delivery and coupons are shown in your cart and checked again when the order is placed.</li>
             <li>Photos marked &ldquo;Sample picture&rdquo; show a typical pack; colours and pieces can vary with stock, and we tell you before packing if anything changes.</li>
             <li>If we can&apos;t fulfil an order, or a price is shown in error, we tell you and refund anything you have paid in full.</li>

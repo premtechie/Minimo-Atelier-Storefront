@@ -8,8 +8,10 @@ import { inr } from "@/lib/format";
 import { breadcrumbs, ldJson, pageMeta } from "@/lib/seo";
 import { waLink } from "@/lib/whatsapp";
 
+const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
+
 const TITLE = "Shipping, pickup and paying";
-const DESC = "How Minimo Atelier orders reach you: free pickup inside Honer Vivantis, free delivery to Honer Vivantis flats, delivery across Hyderabad and courier across India. Ready in 48 hours; pay by UPI once we confirm.";
+const DESC = "How Minimo Atelier orders reach you: free pickup inside Honer Vivantis, free delivery to Honer Vivantis flats, delivery across Hyderabad and courier across India. Ready in 48 hours; pay online by UPI, card or netbanking.";
 export const metadata: Metadata = { title: { absolute: `${TITLE} · Minimo Atelier` }, description: DESC, ...pageMeta("/help/shipping", TITLE, DESC) };
 
 const WAYS: { title: string; cost: string; body: string }[] = [
@@ -83,7 +85,11 @@ export default function Shipping() {
           <h2 className="h-h2" id="h-pay">
             Paying
           </h2>
-          <p>Nothing is charged on the website. Once we&apos;ve checked stock and confirmed your order, we send a UPI payment link on WhatsApp. Packing starts once it&apos;s paid.</p>
+          {ONLINE_PAY ? (
+            <p>You pay online when you place your order, by UPI, card, netbanking or wallet through Razorpay. We never see your card or UPI PIN. Packing starts as soon as it&apos;s paid.</p>
+          ) : (
+            <p>Nothing is charged on the website. Once we&apos;ve checked stock and confirmed your order, we send a UPI payment link on WhatsApp. Packing starts once it&apos;s paid.</p>
+          )}
         </section>
 
         <HelpTalk href={waLink("Hi Minimo, I have a question about delivery.")} />

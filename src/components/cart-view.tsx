@@ -27,7 +27,6 @@ import { OrderPlaced } from "./orders-view";
 import {
   MAGIC_PAY,
   ONLINE_PAY,
-  PAY_LATER_FROM,
   payMagic,
   payOrder,
 } from "@/lib/pay";
@@ -58,8 +57,8 @@ const placedAt = () => Date.now();
  * The cart and its checkout sheet, in the approved design's markup: its mm-
  * classes are d- here and its plain classes e-; rules in styles/design/cart.css.
  * The order is placed in the shop's admin, then paid online through Razorpay
- * where that is switched on (lib/pay.ts); otherwise, or for a big order whose
- * shopper picks "pay later", it is paid by a UPI link once the shop confirms.
+ * where that is switched on (lib/pay.ts); otherwise it is paid by a UPI link
+ * once the shop confirms. There is no "order on WhatsApp, pay later".
  */
 
 export type CartPair = {
@@ -779,11 +778,7 @@ function Checkout({
   const [got, setGot] = useState<{ k: string; q: Quote } | null>(null);
   const [speed, setSpeed] = useState<Speed>("standard");
   const [updates, setUpdates] = useState(true);
-  // Big orders (10+ pieces) can still be ordered on WhatsApp and paid later.
-  const pieceCount = lines.reduce((n, l) => n + l.qty, 0);
-  const canLater = ONLINE_PAY && pieceCount >= PAY_LATER_FROM;
-  const [later, setLater] = useState(false);
-  const payNow = ONLINE_PAY && !(canLater && later);
+  const payNow = ONLINE_PAY;
   const [paying, setPaying] = useState(false);
   const [err, setErr] = useState("");
   const [err2, setErr2] = useState("");
@@ -1299,32 +1294,6 @@ function Checkout({
                       Total {inr(itemsTotal + ship)}, with {inr(ship)}{" "}
                       {SPEED_NAME[chosen!.speed].toLowerCase()} delivery
                     </p>
-                  )}
-                  {canLater && (
-                    <div
-                      className="d-pc-paywhen"
-                      role="radiogroup"
-                      aria-label="How to pay"
-                    >
-                      <label>
-                        <input
-                          type="radio"
-                          name="paywhen"
-                          checked={!later}
-                          onChange={() => setLater(false)}
-                        />{" "}
-                        Pay online now
-                      </label>
-                      <label>
-                        <input
-                          type="radio"
-                          name="paywhen"
-                          checked={later}
-                          onChange={() => setLater(true)}
-                        />{" "}
-                        Order on WhatsApp, pay later
-                      </label>
-                    </div>
                   )}
                   <div className="d-pc-actions">
                     <button

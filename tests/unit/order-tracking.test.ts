@@ -26,15 +26,19 @@ const shipped: Order = {
 const last = (o: Order) => steps(o).at(-1)!;
 
 describe("shipped step", () => {
-  it("names the courier and leaves the tracking ID to its own row", () => {
-    expect(last(shipped).done).toBe("Handed to DTDC.");
+  it("names the courier and the tracking ID", () => {
+    expect(last(shipped).done).toBe("Handed to DTDC. Tracking ID 11999762.");
+  });
+
+  it("leaves the tracking ID out until there is one", () => {
+    expect(last({ ...shipped, tracking_number: null }).done).toBe("Handed to DTDC.");
   });
 
   it("adds Velocity's live status when there is one", () => {
-    expect(last({ ...shipped, tracking: { url: "https://x.test/t", status: "Out for delivery", events: [] } }).done).toBe("Handed to DTDC. Out for delivery.");
+    expect(last({ ...shipped, tracking: { url: "https://x.test/t", status: "Out for delivery", events: [] } }).done).toBe("Handed to DTDC. Tracking ID 11999762. Out for delivery.");
   });
 
   it("still reads well without a courier name", () => {
-    expect(last({ ...shipped, courier: null }).done).toBe("Handed to the courier.");
+    expect(last({ ...shipped, courier: null }).done).toBe("Handed to the courier. Tracking ID 11999762.");
   });
 });
