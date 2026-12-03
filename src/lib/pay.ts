@@ -1,0 +1,210 @@
+"use client";
+
+import type { Order, SavedOrder } from "./orders";
+import { saveOrders, savedOrders } from "./orders";
+
+/*
+ * Paying for an order online through Razorpay Checkout (UPI, cards,
+ * netbanking, wallets). The order is placed first, exactly as before, then
+ * this opens Razorpay's own payment window for it. The amount and the
+ * Razorpay order come from the shop's admin, never from this page, and the
+ * admin checks the payment with Razorpay before the order shows as paid.
+ *
+ * NEXT_PUBLIC_ONLINE_PAYMENTS=1 switches it on for a deployment (preview
+ * first). Without it, checkout stays "pay by UPI link once we confirm".
+ */
+
+export const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
+
+/** From this many pieces up, checkout also offers "Order on WhatsApp, pay later". */
+export const PAY_LATER_FROM = 10;
+
+const CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
+
+type RzpResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type RzpInstance = { open: () => void; on: (ev: string, fn: (r: unknown) => void) => void };
+type RzpCtor = new (opts: Record<string, unknown>) => RzpInstance;
+
+let loading: Promise<RzpCtor> | null = null;
+function loadCheckout(): Promise<RzpCtor> {
+  const w = window as unknown as { Razorpay?: RzpCtor };
+  if (w.Razorpay) return Promise.resolve(w.Razorpay);
+  loading ??= new Promise<RzpCtor>((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = CHECKOUT_JS;
+    s.async = true;
+    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new Error("Razorpay didn't load.")));
+    s.onerror = () => {
+      loading = null;
+      reject(new Error("We couldn't open the payment window. Check your connection and try again."));
+    };
+    document.head.appendChild(s);
+  });
+  return loading;
+}
+
+export type PayResult =
+  | { state: "paid"; order: Order }
+  | { state: "closed" }
+  | { state: "off" }
+  | { state: "error"; message: string };
+
+const post = async (url: string, body: unknown) => {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { code?: string; message?: string } };
+  return { res, data };
+};
+
+/** Keeps the phone's copy of the order up to date after paying. */
+function remember(number: string, order: Order) {
+  saveOrders(savedOrders().map((x) => (x.number === number ? { ...x, order } : x)));
+}
+
+/**
+ * Opens Razorpay Checkout for a saved order and settles when the shopper
+ * pays. Resolves "closed" if they close the window without paying (the
+ * order stays placed, awaiting payment, and can be paid from its page).
+ */
+export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise<PayResult> {
+  const start = await post("/api/orders/pay", { number: s.number, token: s.token });
+  if (start.data.error?.code === "payments_off") return { state: "off" };
+  if (start.data.error?.code === "already_paid") return { state: "error", message: "This order is already paid." };
+  const pay = start.data.pay as { key_id: string; order_id: string; amount: number; currency: string; number: string; phone: string | null } | undefined;
+  if (!start.res.ok || !pay) return { state: "error", message: start.data.error?.message || "We couldn't start the payment. Please try again." };
+
+  let Razorpay: RzpCtor;
+  try {
+    Razorpay = await loadCheckout();
+  } catch (e) {
+    return { state: "error", message: e instanceof Error ? e.message : "Please try again." };
+  }
+
+  return new Promise<PayResult>((resolve) => {
+    let settled = false;
+    const rzp = new Razorpay({
+      key: pay.key_id,
+      amount: pay.amount,
+      currency: pay.currency,
+      order_id: pay.order_id,
+      name: "Minimo Atelier",
+      description: `Order ${pay.number}`,
+      image: `${window.location.origin}/icon.png`,
+      prefill: pay.phone ? { contact: `+91${pay.phone}` } : {},
+      notes: { order: pay.number },
+      theme: { color: "#65412F" },
+      // Razorpay shows its own retry when a payment fails; closing it leaves the order awaiting payment.
+      retry: { enabled: true, max_count: 3 },
+      modal: {
+        confirm_close: true,
+        ondismiss: () => {
+          if (!settled) resolve({ state: "closed" });
+        },
+      },
+      handler: async (r: RzpResponse) => {
+        settled = true;
+        const v = await post("/api/orders/pay/verify", { number: s.number, token: s.token, ...r });
+        const order = v.data.order as Order | undefined;
+        if (order) remember(s.number, order);
+        if (v.res.ok && order?.paid_at) resolve({ state: "paid", order });
+        else resolve({ state: "error", message: v.data.error?.message || "We're confirming your payment. Your order page will show it as paid shortly." });
+      },
+    });
+    rzp.open();
+  });
+}
+
+/*
+ * Razorpay Magic Checkout. One sheet, drawn by Razorpay, takes the shopper's
+ * mobile number and OTP, their address (saved with Razorpay or new), the
+ * delivery choice and a coupon, then the payment. The delivery choices and
+ * coupon checks come from the shop's admin through Razorpay's callbacks, and
+ * the order itself is only made in the admin once the payment is in.
+ *
+ * NEXT_PUBLIC_MAGIC_CHECKOUT=1 switches it on, once Razorpay has enabled
+ * Magic Checkout for the account. Without it, or if the admin says it is off,
+ * the cart's own two-step checkout runs as before.
+ */
+export const MAGIC_PAY = ONLINE_PAY && process.env.NEXT_PUBLIC_MAGIC_CHECKOUT === "1";
+
+const MAGIC_JS = "https://checkout.razorpay.com/v1/magic-checkout.js";
+let loadingMagic: Promise<RzpCtor> | null = null;
+function loadMagic(): Promise<RzpCtor> {
+  const w = window as unknown as { Razorpay?: RzpCtor };
+  const tagged = document.querySelector(`script[src="${MAGIC_JS}"]`);
+  if (w.Razorpay && tagged) return Promise.resolve(w.Razorpay);
+  loadingMagic ??= new Promise<RzpCtor>((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = MAGIC_JS;
+    s.async = true;
+    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new Error("Razorpay didn't load.")));
+    s.onerror = () => {
+      loadingMagic = null;
+      reject(new Error("We couldn't open the payment window. Check your connection and try again."));
+    };
+    document.head.appendChild(s);
+  });
+  return loadingMagic;
+}
+
+export type MagicLine = { name: string; qty: number; parts: { sku: string; qty: number }[]; note?: string; detail?: string; bulk: boolean; image?: string | null };
+
+export type MagicResult =
+  | { state: "paid"; order: Order }
+  | { state: "refunded"; message: string }
+  | { state: "closed" }
+  | { state: "off" }
+  | { state: "sign_in" }
+  | { state: "error"; message: string; opened: boolean };
+
+/**
+ * Opens Magic Checkout for the cart. Resolves "off" when the shop hasn't
+ * switched it on (the caller then uses its own checkout), "closed" if the
+ * shopper closes the sheet without paying (nothing is ordered or charged).
+ */
+export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string }): Promise<MagicResult> {
+  const lines = input.lines.map((l) => ({ ...l, image: l.image ? new URL(l.image, window.location.origin).href : undefined }));
+  const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note });
+  const code = start.data.error?.code;
+  if (code === "magic_off" || code === "payments_off") return { state: "off" };
+  if (code === "sign_in_required") return { state: "sign_in" };
+  const pay = start.data.pay as { key_id: string; order_id: string; amount: number; currency: string } | undefined;
+  if (!start.res.ok || !pay) return { state: "error", message: start.data.error?.message || "We couldn't start the payment. Please try again.", opened: false };
+
+  let Razorpay: RzpCtor;
+  try {
+    Razorpay = await loadMagic();
+  } catch (e) {
+    return { state: "error", message: e instanceof Error ? e.message : "Please try again.", opened: false };
+  }
+
+  return new Promise<MagicResult>((resolve) => {
+    let settled = false;
+    const rzp = new Razorpay({
+      key: pay.key_id,
+      amount: pay.amount,
+      currency: pay.currency,
+      order_id: pay.order_id,
+      one_click_checkout: true,
+      show_coupons: true,
+      name: "Minimo Atelier",
+      image: `${window.location.origin}/icon.png`,
+      theme: { color: "#65412F" },
+      modal: {
+        confirm_close: true,
+        ondismiss: () => {
+          if (!settled) resolve({ state: "closed" });
+        },
+      },
+      handler: async (r: RzpResponse) => {
+        settled = true;
+        const v = await post("/api/checkout/magic/verify", { token: input.token, ...r });
+        const order = v.data.order as Order | undefined;
+        if (v.data.outcome === "refunded")
+          resolve({ state: "refunded", message: "We couldn't make your order (a piece may have just sold out), so your payment is on its way back to you. Nothing is owed." });
+        else if (v.res.ok && order) resolve({ state: "paid", order });
+        else resolve({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
+      },
+    });
+    rzp.open();
+  });
+}

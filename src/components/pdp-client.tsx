@@ -382,7 +382,7 @@ export function BuyBox({
                   <Icon name="plus" size={16} />
                 </button>
               </div>
-              <Link className="d-liquid-btn d-liquid-btn--buy d-pdp-checkout is-flowing" href="/cart" aria-label={`Buy now: ${inCart.qty} in your cart`}>
+              <Link className="d-liquid-btn d-liquid-btn--buy d-pdp-checkout is-flowing" href="/cart?buy=1" aria-label={`Buy now: ${inCart.qty} in your cart`}>
                 <span className="d-pdp-dock-flow" />
                 <span className="d-liquid-btn-label">
                   <Icon name="sparkle" size={16} /> Buy now
@@ -399,7 +399,7 @@ export function BuyBox({
                 className="d-liquid-btn d-liquid-btn--buy"
                 onClick={() => {
                   add(line());
-                  router.push("/cart");
+                  router.push("/cart?buy=1");
                 }}
               >
                 <span className="d-liquid-btn-lens" />
@@ -434,7 +434,7 @@ export function BuyBox({
       {!soldOut &&
         (inCart ? (
           // Already in the cart: the pill takes the shopper to checkout instead of adding another.
-          <Link className={`d-liquid-btn d-pdp-dock d-float-cta ${float ? "show" : ""}`} tabIndex={float ? 0 : -1} aria-hidden={!float} href="/cart">
+          <Link className={`d-liquid-btn d-pdp-dock d-float-cta ${float ? "show" : ""}`} tabIndex={float ? 0 : -1} aria-hidden={!float} href="/cart?buy=1">
             <span className="d-liquid-btn-lens" />
             <span className="d-liquid-btn-edge" />
             <span className="d-liquid-btn-label">

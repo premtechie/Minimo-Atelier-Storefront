@@ -186,3 +186,7 @@ a.e-od-it:focus-visible { outline: 2px solid var(--fg, #3b2a23); outline-offset:
 .e-od-review svg { color: #c8902f; }
 .e-od-review:hover { background: #f8f3ee; }
 .e-od-review:focus-visible { outline: 2px solid var(--fg, #3b2a23); outline-offset: 2px; }
+/* Online payment (Razorpay) for an order awaiting it. */
+.e-od-paynow { width: 100%; margin: 14px 0 0; }
+.e-od-paynote { margin: 8px 0 0; font-size: 12px; color: var(--fg-muted); text-align: center; }
+.e-od-payerr { margin: 8px 0 0; font-size: 13px; color: #a9482a; }
