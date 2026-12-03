@@ -2,7 +2,7 @@
 
 import { SafeImg } from "./safe-img";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   addLine,
   cartTotals,
@@ -29,6 +29,7 @@ import {
   ONLINE_PAY,
   payMagic,
   payOrder,
+  dropUnpaid,
 } from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
@@ -41,6 +42,10 @@ import {
   isPin,
   savePin,
   savedPin,
+  lastDeliveryRaw,
+  parseLastDelivery,
+  saveLastDelivery,
+  type LastDelivery,
   shortDate,
   SPEED_NAME,
   type Quote,
@@ -77,6 +82,10 @@ const DELIVERY: { id: Delivery; label: string; tag: string }[] = [
   { id: "hyd", label: "Hyderabad", tag: "Hyderabad delivery" },
   { id: "india", label: "Pan-India", tag: "Courier" },
 ];
+
+const noSub = () => () => {};
+const addressLine = (a: { line1: string; line2: string; city: string }) =>
+  [a.line1, a.line2, a.city].filter(Boolean).join(", ").slice(0, 160);
 
 function dayName(days: number) {
   const d = new Date();
@@ -770,9 +779,11 @@ function Checkout({
 }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
-  const [del, setDel] = useState<Delivery>("pickup");
-  const [addr, setAddr] = useState("");
-  const [pin, setPin] = useState("");
+  // What the shopper chose or typed; null until they do, so a returning
+  // shopper's address (below) fills in without typing it again.
+  const [delIn, setDel] = useState<Delivery | null>(null);
+  const [addrIn, setAddr] = useState<string | null>(null);
+  const [pinIn, setPin] = useState<string | null>(null);
   const [mob, setMob] = useState("");
   // Courier prices (Velocity, through the admin) for Hyderabad and pan-India.
   const [got, setGot] = useState<{ k: string; q: Quote } | null>(null);
@@ -794,11 +805,32 @@ function Checkout({
   const phone = signedIn ? account.phone : mob;
   const { list: addresses } = useAddresses(signedIn && open);
   const [picked, setPicked] = useState<string | null>(null);
+  // A returning shopper doesn't type their address again: their saved default
+  // (signed in) or the address of their last order on this phone fills in.
+  const lastRaw = useSyncExternalStore(noSub, lastDeliveryRaw, () => null);
+  const defaultAddress = addresses?.find((a) => a.is_default) ?? addresses?.[0];
+  const suggested = useMemo<LastDelivery | null>(
+    () =>
+      defaultAddress
+        ? {
+            del: defaultAddress.pin.startsWith("500") ? "hyd" : "india",
+            addr: addressLine(defaultAddress),
+            pin: defaultAddress.pin,
+          }
+        : parseLastDelivery(lastRaw),
+    [defaultAddress, lastRaw],
+  );
+  const del: Delivery = delIn ?? suggested?.del ?? "pickup";
+  const fits =
+    !!suggested && del !== "pickup" && (suggested.del === "flat") === (del === "flat");
+  const addr = addrIn ?? (fits ? suggested.addr : "");
+  const pin = pinIn ?? (fits && del !== "flat" ? suggested.pin : "");
+  const pickedId =
+    picked ??
+    (addrIn === null && fits && defaultAddress ? defaultAddress.id : null);
   const pickAddress = (a: NonNullable<typeof addresses>[number]) => {
     setPicked(a.id);
-    setAddr(
-      [a.line1, a.line2, a.city].filter(Boolean).join(", ").slice(0, 160),
-    );
+    setAddr(addressLine(a));
     setPin(a.pin);
     if (del === "pickup" || del === "flat")
       setDel(a.pin.startsWith("500") ? "hyd" : "india");
@@ -942,19 +974,30 @@ function Checkout({
         order: data.order,
       };
       rememberOrder(saved);
+      if (del !== "pickup" && addr.trim())
+        saveLastDelivery({ del, addr: addr.trim(), pin: del === "flat" ? "" : pin });
       track("order_placed", { delivery: del });
       setToken(newToken());
       if (payNow) {
-        // The order is saved either way; paying now just finishes it. Closing
-        // Razorpay leaves it awaiting payment, payable from its page.
+        // Online orders count only once paid. If the shopper closes Razorpay
+        // or the payment doesn't go through, the order is withdrawn and the
+        // bag stays as it was, ready to try again.
         setPaying(true);
         const r = await payOrder(saved);
         setPaying(false);
         if (r.state === "paid") {
           saved.order = r.order;
           track("order_paid");
-        } else if (r.state === "error") {
-          track("payment_failed");
+        } else if (r.state === "closed" || (r.state === "error" && !r.charged)) {
+          track(r.state === "error" ? "payment_failed" : "payment_closed");
+          if (await dropUnpaid(saved)) {
+            setErr2(
+              r.state === "error"
+                ? `${r.message} No order was placed; your bag is still here.`
+                : "Payment wasn't completed, so no order was placed. Your bag is still here when you're ready.",
+            );
+            return;
+          }
         }
       }
       setStep(1);
@@ -1070,7 +1113,7 @@ function Checkout({
                       <button
                         key={a.id}
                         type="button"
-                        aria-pressed={picked === a.id}
+                        aria-pressed={pickedId === a.id}
                         onClick={() => pickAddress(a)}
                       >
                         {a.is_default ? "★ " : ""}
