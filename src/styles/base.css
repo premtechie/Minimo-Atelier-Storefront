@@ -419,6 +419,74 @@ textarea {
   padding: 0 14px 0 12px;
 }
 
+/* Home search: a field-like bar under the pills that opens the search sheet. */
+.m-hsearch {
+  display: flex;
+  justify-content: center;
+  margin: 12px auto 0;
+}
+.m-hsearch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 440px);
+  height: 46px;
+  padding: 0 10px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sh-xs);
+  backdrop-filter: blur(12px);
+  color: var(--fg-muted);
+  font: 400 14px/1 var(--ff-ui);
+  text-align: left;
+  cursor: text;
+  transition: border-color var(--t2) var(--ease), box-shadow var(--t2) var(--ease);
+}
+.m-hsearch-bar:hover {
+  border-color: var(--cocoa-200);
+  box-shadow: var(--sh-sm);
+}
+.m-hsearch-bar:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.m-hsearch-bar svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.m-hsearch-text {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-hsearch-less {
+  display: none;
+}
+.m-hsearch-bar kbd {
+  font: 500 11px/1 var(--ff-ui);
+  color: var(--fg-muted);
+  padding: 5px 8px;
+  border: 1px solid var(--cocoa-200);
+  border-radius: 6px;
+  background: #fff;
+}
+@media (hover: none) {
+  .m-hsearch-bar kbd {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .m-hsearch-more {
+    display: none;
+  }
+  .m-hsearch-less {
+    display: inline;
+  }
+}
+
 .m-hin {
   position: sticky;
   top: 0;
