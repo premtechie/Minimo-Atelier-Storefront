@@ -38,6 +38,14 @@ export const ApiProduct = z.object({
   price_check: PriceCheck.nullable().optional(),
   /** Published customer reviews: average stars and how many; null (or missing, from an older admin) when none. */
   rating: z.object({ average: z.number(), count: z.number() }).nullable().optional(),
+  /** What the variants differ by (Colour, Design, Shape or Size); null or missing when there are none. */
+  variant_option: z.string().nullable().optional(),
+  /**
+   * The colours, designs, shapes or sizes the product comes in, in the shop's
+   * order. They share the product's SKU, price and stock. photos are "{id}-{version}"
+   * like more_photos, and are also listed in more_photos after the product's own.
+   */
+  variants: z.array(z.object({ name: z.string(), swatch: z.string().nullable(), available: z.boolean(), photos: z.array(z.string()) })).optional(),
 });
 export type ApiProduct = z.infer<typeof ApiProduct>;
 
@@ -50,12 +58,18 @@ export type ApiCatalogue = z.infer<typeof ApiCatalogue>;
 export type Section = "return-gifts" | "kids" | "for-her" | "for-him" | "jewellery";
 export type BuilderRole = "packaging" | "tag" | "filler" | "hero" | "none";
 
+export type ProductVariant = { name: string; swatch: string | null; available: boolean; photoUrls: string[] };
+
 /** A product as the storefront uses it: the admin's fields plus where it sits on the site. */
 export type Product = ApiProduct & {
   /** Absolute URL of the shop's own photo (its product shot when it has one), or null. */
   photoUrl: string | null;
   /** The product page's further photos, after the main one. */
   morePhotoUrls: string[];
+  /** The further photos that belong to the product itself, not to one of its variants. */
+  ownPhotoUrls: string[];
+  /** Its variants with their photo URLs (empty when it has none). */
+  variantList: ProductVariant[];
   /** Illustration used until the shop photographs it (clearly a placeholder). */
   art: string | null;
   /** Transparent cut-out for the gift studio, when one fits the category. */

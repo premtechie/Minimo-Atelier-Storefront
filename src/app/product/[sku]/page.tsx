@@ -4,7 +4,8 @@ import { ProductCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
 import { Suspense } from "react";
 import { Care, Crumbs, Faq, Related, Story, type CareItem } from "@/components/pdp";
-import { BuyBox, Gallery, Pairs, type GalleryImage } from "@/components/pdp-client";
+import { Pairs, type GalleryImage } from "@/components/pdp-client";
+import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
 import { fetchReviews } from "@/lib/reviews-server";
 import { getStore } from "@/lib/catalogue";
@@ -136,11 +137,16 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
         <Crumbs back={secHref} trail={[["Home", "/"], [secName, secHref], [p.name, null]]} />
         <section className="d-pdp-hero">
           <div className="d-pdp-grid d-pdp-grid--fold">
-            <Gallery images={images} wishId={p.sku} name={p.name} />
-            <BuyBox
+            <VariantHero
+              name={p.name}
+              wishId={p.sku}
+              main={main}
+              more={p.morePhotoUrls}
+              own={p.ownPhotoUrls}
+              option={p.variant_option ?? null}
+              variants={p.variantList}
               eyebrow={p.category}
               badge={p.is_new ? "New arrival" : null}
-              title={p.name}
               compare={compareFor(p.price, p.price_check)}
               rating={rated ? <RatingLink average={rated.average} count={rated.count} /> : null}
               item={{ kind: "product", ref: p.sku, name: p.name, price: p.price, image: p.photoUrl ?? p.art, parts: [{ sku: p.sku, qty: 1 }], max: cap, bulk: gift, nameTag: false, mrp: p.mrp, hamper: p.category_slug === "gift-hampers" }}

@@ -6,13 +6,17 @@ import { adminFetch } from "./catalogue";
  * Website accounts, this site's side. The shopper's browser talks only to
  * these routes; the session secret lives in an httpOnly cookie the browser's
  * scripts can't read, and only this server passes it on to the admin (with
- * the server-to-server key). Like Bluebee, a sign-in lasts until the shopper
- * signs out: 60 days from their last visit.
+ * the server-to-server key). A sign-in lasts 90 days from the shopper's last
+ * visit (each visit renews the cookie), and at most a year; the admin keeps
+ * the same rules for the session itself.
  */
 
 export const SESSION_COOKIE = "mm_session";
-export const SESSION_DAYS = 60;
+export const SESSION_DAYS = 90;
 const NO_STORE = { "cache-control": "private, no-store" };
+
+/** The shopper's IP, passed on to the admin for its per-IP sign-in limits. */
+export const shopperIp = (req: NextRequest) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 45) || undefined;
 
 export const sessionOf = (req: NextRequest) => req.cookies.get(SESSION_COOKIE)?.value ?? "";
 

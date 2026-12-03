@@ -445,7 +445,7 @@ function Line({ l, href, cap, setQty, remove }: { l: CartLine; href: string; cap
               {lineName(l)}
             </Link>
             {note && <span className="d-ci-var">{note}</span>}
-            {l.kind === "build" && l.detail && <span className="d-ci-var">{l.detail}</span>}
+            {(l.kind === "build" || l.kind === "product") && l.detail && <span className="d-ci-var">{l.detail}</span>}
             <span className="d-ci-var">
               {inr(l.price)} {l.kind === "product" ? "each" : "per guest"}
             </span>
@@ -620,7 +620,7 @@ function Checkout({
           gift_note: giftNote,
           coupon,
           ...(chosen ? { speed: chosen.speed } : {}),
-          lines: lines.map((l) => ({ name: lineName(l), qty: l.qty, parts: l.parts, note: l.note, detail: l.kind === "build" ? l.detail : undefined, bulk: l.bulk !== false })),
+          lines: lines.map((l) => ({ name: lineName(l), qty: l.qty, parts: l.parts, note: l.note, detail: l.kind === "build" || l.kind === "product" ? l.detail : undefined, bulk: l.bulk !== false })),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { order?: Order; error?: { code?: string; message?: string } };

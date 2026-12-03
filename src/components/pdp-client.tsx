@@ -203,7 +203,24 @@ function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
   );
 }
 
-export function BuyBox({ item, eyebrow, badge, title, rating, compare }: { item: BuyItem; eyebrow: string; badge: string | null; title: string; rating?: ReactNode; compare?: Compare }) {
+export function BuyBox({
+  item,
+  eyebrow,
+  badge,
+  title,
+  rating,
+  compare,
+  picker,
+}: {
+  item: BuyItem;
+  eyebrow: string;
+  badge: string | null;
+  title: string;
+  rating?: ReactNode;
+  compare?: Compare;
+  /** The variant picker, under the price. */
+  picker?: ReactNode;
+}) {
   const { add, cart, setQty, ready } = useShop();
   const router = useRouter();
   const start = item.bulk ? Math.min(20, item.max) : 1;
@@ -224,7 +241,7 @@ export function BuyBox({ item, eyebrow, badge, title, rating, compare }: { item:
   const now = item.price * (1 - rate);
   const soldOut = item.max < 1;
   const note = item.nameTag && name.trim() ? name.trim() : undefined;
-  const inCart = ready ? cart.find((l) => l.kind === item.kind && l.ref === item.ref && (l.note ?? "") === (note ?? "")) : undefined;
+  const inCart = ready ? cart.find((l) => l.kind === item.kind && l.ref === item.ref && (l.note ?? "") === (note ?? "") && (l.detail ?? "") === (item.detail ?? "")) : undefined;
 
   const line = (): CartLine => ({
     key: `${item.kind}:${item.ref}:${Date.now().toString(36)}`,
@@ -283,6 +300,8 @@ export function BuyBox({ item, eyebrow, badge, title, rating, compare }: { item:
           </div>
         )}
       </div>
+
+      {picker}
 
       {!soldOut && (
         <div className="d-pdp-group d-pdp-qty">

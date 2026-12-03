@@ -5,6 +5,7 @@ import { InnerHeader } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { getStore } from "@/lib/catalogue";
 import { featured } from "@/lib/store";
+import { parseQuery, rank } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
 
@@ -13,10 +14,11 @@ const IDEAS = ["unicorn", "pencil", "hair clip", "bottle", "earrings", "keychain
 export default async function Search({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 60);
   const store = await getStore();
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (s: string) => words.every((w) => s.toLowerCase().includes(w));
-  const packs = words.length ? store.packs.filter((k) => hit(`${k.name} ${k.theme} ${k.blurb}`)) : [];
-  const items = words.length ? featured(store.live.filter((p) => hit(`${p.name} ${p.category} ${p.sku}`))) : [];
+  const query = parseQuery(q);
+  const any = query.words.length > 0 || query.budget !== null;
+  const packs = any ? rank(store.packs, query, (k) => ({ name: k.name, extra: [k.theme, k.blurb], price: k.price })) : [];
+  // Best match first; among equal matches, the shop's featured order.
+  const items = any ? rank(featured(store.live), query, (p) => ({ name: p.name, extra: [p.category, p.sku], price: p.price })) : [];
   return (
     <>
       <InnerHeader />
