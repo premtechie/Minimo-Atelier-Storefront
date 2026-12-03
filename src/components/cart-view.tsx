@@ -402,7 +402,13 @@ export function CartView({
                   </div>
                   <div className="d-sum-row">
                     <span>Delivery</span>
-                    <span>{fd.reached ? "Free" : "Free pickup"}</span>
+                    <span>
+                      {MAGIC_PAY
+                        ? "Picked in checkout"
+                        : fd.reached
+                          ? "Free"
+                          : "Free pickup"}
+                    </span>
                   </div>
                   {youSave > 0 && (
                     <div className="d-sum-row is-save">
@@ -494,7 +500,7 @@ export function CartView({
                   </section>
                 )}
                 {MAGIC_PAY ? (
-                  <p className="d-coupon-msg">
+                  <p className="d-coupon-msg is-note">
                     Have a coupon? Apply it in the next step, along with your
                     address and delivery.
                   </p>
