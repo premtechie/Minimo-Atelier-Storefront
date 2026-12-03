@@ -340,8 +340,3 @@
 .d-unlock.is-done .d-unlock-bar > span { background: #3d6a4b; }
 @media (prefers-reduced-motion: reduce) { .d-unlock-bar > span { transition: none; } }
 .d-ship-opt-price s { font-weight: 400; color: var(--fg-muted); margin-right: 4px; }
-/* Big orders: pay online now, or order on WhatsApp and pay later. */
-.d-pc-paywhen { display: flex; flex-direction: column; gap: 8px; margin: 4px 0px 12px; font-size: 13.5px; }
-.d-pc-paywhen label { display: flex; align-items: center; gap: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
-.d-pc-paywhen label:has(input:checked) { border-color: var(--mm-brand-soft); background: color-mix(in srgb, var(--mm-brand-soft) 8%, transparent); font-weight: 600; }
-.d-pc-paywhen input { width: 16px; height: 16px; margin: 0px; accent-color: var(--mm-brand-soft); }

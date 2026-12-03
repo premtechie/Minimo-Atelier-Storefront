@@ -16,8 +16,6 @@ import { saveOrders, savedOrders } from "./orders";
 
 export const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
 
-/** From this many pieces up, checkout also offers "Order on WhatsApp, pay later". */
-export const PAY_LATER_FROM = 10;
 
 const CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
 
