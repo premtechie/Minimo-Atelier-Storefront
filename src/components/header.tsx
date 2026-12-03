@@ -186,6 +186,35 @@ function MenuAccount({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * The home page's search bar, under the category pills: it looks like a field
+ * and opens the search sheet (results as you type). Without script it is a
+ * plain link to the search page.
+ */
+function HomeSearch() {
+  return (
+    <div className="m-hsearch">
+      <Link
+        href="/search"
+        className="m-hsearch-bar"
+        aria-label="Search products"
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          openSearch();
+        }}
+      >
+        <Icon name="search" size={18} />
+        <span className="m-hsearch-text">
+          Search <span className="m-hsearch-more">unicorns, bottles, hair clips, earrings…</span>
+          <span className="m-hsearch-less">gifts, themes, budgets…</span>
+        </span>
+        <kbd aria-hidden="true">/</kbd>
+      </Link>
+    </div>
+  );
+}
+
 /** Home: store and account on the left, centred logo, cart and menu on the right, then the floating pill switcher. */
 export function HomeHeader() {
   const router = useRouter();
@@ -227,6 +256,7 @@ export function HomeHeader() {
           </Link>
         ))}
       </nav>
+      <HomeSearch />
       <Menu open={open} onClose={() => setOpen(false)} />
       {tour && <FullTour onClose={() => setTour(false)} onDetails={() => router.push("/visit-our-store")} />}
     </header>
