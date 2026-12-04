@@ -8,10 +8,10 @@ import { Offline } from "@/components/offline";
 import { Scrolly } from "@/components/scrolly";
 import { SeoIntro } from "@/components/seo-intro";
 import { Trust } from "@/components/trust";
-import { getStore } from "@/lib/catalogue";
+import { getPopular, getStore } from "@/lib/catalogue";
 import { BUDGET_BANDS } from "@/lib/merch";
 import { bottleType, HERO_BOTTLES } from "@/lib/bottles";
-import { BEST, pick, TRENDING, withCover } from "@/lib/popular";
+import { fillTo, pick, withCover } from "@/lib/popular";
 import { featured } from "@/lib/store";
 
 export const revalidate = 60;
@@ -34,12 +34,19 @@ const JUMP_ALL = [
 ];
 
 export default async function Home() {
-  const store = await getStore();
-  const hero = pick(HERO_BOTTLES, store.bySku, 5);
+  const [store, popular] = await Promise.all([getStore(), getPopular()]);
   const live = store.live.map(withCover);
   const bottles = featured(live.filter((p) => bottleType(p) && p.photoUrl)).sort((a, b) => Number(HERO_BOTTLES.includes(b.sku)) - Number(HERO_BOTTLES.includes(a.sku)));
-  const trending = pick(TRENDING, store.bySku);
-  const best = pick(BEST, store.bySku);
+  // The carousel always shows five: the chosen bottles, then other bottles with
+  // a photo, then bottles that only have the category picture.
+  const hero = fillTo(
+    5,
+    pick(HERO_BOTTLES, store.bySku, 5),
+    bottles.filter((p) => p.availability !== "out_of_stock"),
+    featured(live.filter((p) => bottleType(p) && !p.photoUrl && p.art && p.availability !== "out_of_stock")),
+  );
+  const trending = pick(popular.trending, store.bySku);
+  const best = pick(popular.best, store.bySku);
   const fresh = featured(live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
   // A row of one or two looks broken: New in shows from four new arrivals.
   const showNew = fresh.length >= 4;

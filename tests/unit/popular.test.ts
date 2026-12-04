@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pick, withCover } from "@/lib/popular";
+import { fillTo, pick, withCover } from "@/lib/popular";
 import type { Product } from "@/lib/types";
 
 const p = (o: Partial<Product>): Product =>
@@ -25,5 +25,11 @@ describe("home page product picks", () => {
     ]);
     expect(pick(["D", "X", "B", "C", "A"], bySku).map((x) => x.sku)).toEqual(["D", "A"]);
     expect(pick(["D", "A"], bySku, 1).map((x) => x.sku)).toEqual(["D"]);
+  });
+
+  it("tops the carousel up to five without repeats", () => {
+    const x = (sku: string) => ({ sku });
+    expect(fillTo(5, [x("A"), x("B")], [x("B"), x("C")], [x("D"), x("E"), x("F")]).map((p) => p.sku)).toEqual(["A", "B", "C", "D", "E"]);
+    expect(fillTo(5, [x("A")], []).map((p) => p.sku)).toEqual(["A"]);
   });
 });
