@@ -55,11 +55,14 @@ export async function getStore(): Promise<Store> {
 }
 
 /**
- * Preview only: the preview database has few photos, so a product without one
- * shows the live website's photo of the same SKU, when the live site has one.
- * Never on production (it is keyed to the `preview` branch deploy).
+ * Preview only, and off unless PREVIEW_LIVE_PHOTOS=1: the preview database has
+ * few photos, so a product without one can show the live website's photo of the
+ * same SKU. Off by default because every fresh preview deploy checked every SKU
+ * against the live site at once (thousands of live /img and admin photo calls
+ * per deploy), which used up the free plan's CPU allowance. Never on production.
  */
-const PHOTOS_FROM = process.env.VERCEL_GIT_COMMIT_REF === "preview" ? "https://www.minimoatelier.in" : null;
+const PHOTOS_FROM =
+  process.env.VERCEL_GIT_COMMIT_REF === "preview" && process.env.PREVIEW_LIVE_PHOTOS === "1" ? "https://www.minimoatelier.in" : null;
 
 async function hasPhoto(url: string) {
   try {
