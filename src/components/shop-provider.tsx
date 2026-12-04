@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
-import { addLine, cartTotals, type CartLine } from "@/lib/cart";
+import { addLine, cartTotals, lineTotal, type CartLine } from "@/lib/cart";
+import { metaAddToCart } from "@/lib/meta-pixel";
 import { Icon } from "./icon";
 
 type Toast = { id: number; text: string; href?: string; action?: string; out?: boolean };
@@ -85,6 +86,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       add: (line, message, link) => {
         save(addLine(cart, line));
         track("add_to_cart", { added_to_cart: line.name, [`add_to_cart_${line.kind}`]: line.name });
+        metaAddToCart(line.name, lineTotal(line), line.kind === "product" ? line.parts[0]?.sku : line.ref);
         toast(message ?? "Added to cart", link ?? { href: "/cart", label: "Checkout" });
       },
       setQty: (key, qty) => save(cart.map((l) => (l.key === key ? { ...l, qty: Math.max(1, qty) } : l))),
