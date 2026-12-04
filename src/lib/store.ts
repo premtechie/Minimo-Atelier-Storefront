@@ -87,12 +87,3 @@ export function pairsFor(store: Store, opts: { skip: Set<string>; bags: number; 
   return [...bags, ...extras].map((p) => ({ sku: p.sku, name: p.name, price: p.price, img: (p.photoUrl ?? p.art)!, href: productHref(p.sku), cap: stockCap(p) }));
 }
 
-/** Fills in photos a product lacks from another copy of the site (preview only; see catalogue.ts). */
-export async function borrowPhotos(store: Store, origin: string, withPhoto: (skus: string[]) => Promise<string[]>): Promise<Store> {
-  const missing = store.products.filter((p) => !p.photoUrl).map((p) => p.sku);
-  const found = new Set(missing.length ? await withPhoto(missing) : []);
-  if (!found.size) return store;
-  const products = store.products.map((p) => (found.has(p.sku) ? { ...p, photoUrl: `${origin}/img/${p.sku.toLowerCase()}` } : p));
-  const bySku = new Map(products.map((p) => [p.sku, p]));
-  return { ...store, products, live: products.filter((p) => p.availability !== "out_of_stock"), bySku, packs: store.packs };
-}
