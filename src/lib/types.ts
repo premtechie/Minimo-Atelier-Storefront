@@ -82,7 +82,8 @@ export type Product = ApiProduct & {
   herGroup: string | null;
 };
 
-export type PackItem = { sku: string; qty: number };
+/** variant: the design to pack, when the product comes in several (shown to the shopper). */
+export type PackItem = { sku: string; qty: number; variant?: string };
 export type Pack = {
   id: string;
   name: string;
@@ -93,10 +94,17 @@ export type Pack = {
   bag: string;
   tag: string | null;
   items: PackItem[];
+  /**
+   * A themed return gift combo: who it is for and the price point it is built
+   * to. Combos are COMBO_RATE off the items total (bag and tag included).
+   */
+  combo?: { for: "Boys" | "Girls"; ages: string; point: string };
 };
 export type ResolvedPack = Pack & {
-  /** Sum of today's admin prices for everything inside, per guest. */
+  /** What one bag costs today: the items total, less the combo discount for a combo. */
   price: number;
+  /** Sum of today's admin prices for everything inside, per guest, before any combo discount. */
+  gross: number;
   parts: { product: Product; qty: number }[];
   bagProduct: Product;
   tagProduct: Product | null;

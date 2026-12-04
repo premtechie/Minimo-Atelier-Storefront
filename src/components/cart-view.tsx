@@ -217,6 +217,7 @@ export function CartView({
           note: l.note,
           detail: l.kind === "build" ? l.detail : undefined,
           bulk: l.bulk !== false,
+          ...(l.combo ? { combo: true } : {}),
           image: l.image,
         })),
       });
@@ -953,6 +954,7 @@ function Checkout({
             detail:
               l.kind === "build" || l.kind === "product" ? l.detail : undefined,
             bulk: l.bulk !== false,
+          ...(l.combo ? { combo: true } : {}),
           })),
         }),
       });

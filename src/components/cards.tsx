@@ -96,11 +96,12 @@ export function PackCard({ k }: { k: ResolvedPack }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={k.art} alt="" loading="lazy" decoding="async" />
           <span className="m-sample">Sample picture</span>
-          <span className="m-badge">Ready-made</span>
+          <span className="m-badge">{k.combo ? `${k.combo.for} · ${k.combo.ages}` : "Ready-made"}</span>
         </div>
         <h3 className="m-card-name">{k.name}</h3>
         <p className="m-card-price">
           <b>{inr(k.price)}</b>
+          {k.gross > k.price && <s>{inr(k.gross)}</s>}
           <small>per guest</small>
         </p>
       </Link>
