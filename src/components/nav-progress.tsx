@@ -50,8 +50,9 @@ export function NavProgress() {
       start();
       return orig.call(this, input, init).finally(() => {
         pending.current--;
-        // A refresh keeps the same address: end the bar once its answer is in.
-        window.setTimeout(() => pending.current === 0 && setState((s) => (s === "idle" ? s : "done")), 400);
+        // The new page usually ends the bar first. A refresh keeps the same
+        // address, so end it a little after the answer starts arriving.
+        window.setTimeout(() => pending.current === 0 && setState((s) => (s === "idle" ? s : "done")), 3000);
       });
     };
     document.addEventListener("click", onClick);
