@@ -20,21 +20,45 @@ export function NavProgress() {
   };
 
   useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a");
-      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
-      const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return;
+    const start = () => {
       clear();
-      setState("busy");
-      timers.current.push(window.setTimeout(() => setState("slow"), 700));
+      setState((s) => (s === "slow" ? s : "busy"));
+      timers.current.push(window.setTimeout(() => setState((s) => (s === "busy" ? "slow" : s)), 700));
       // Never leave the bar up forever if a page fails to arrive.
       timers.current.push(window.setTimeout(() => setState("idle"), 20000));
     };
+    // A tapped link to another page: full page loads and client navigations alike.
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+      // Links that open a sheet instead (search, store tour) cancel the click and fetch nothing.
+      window.setTimeout(() => {
+        if (!e.defaultPrevented || pending.current > 0) start();
+      }, 60);
+    };
+    // The app router loads a page that wasn't prefetched with an RSC request: count those.
+    const pending = { current: 0 };
+    const orig = window.fetch;
+    window.fetch = function (input, init) {
+      const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      const nav = h.get("rsc") === "1" && !h.has("next-router-prefetch") && !h.has("next-action");
+      if (!nav) return orig.call(this, input, init);
+      pending.current++;
+      start();
+      return orig.call(this, input, init).finally(() => {
+        pending.current--;
+        // A refresh keeps the same address: end the bar once its answer is in.
+        window.setTimeout(() => pending.current === 0 && setState((s) => (s === "idle" ? s : "done")), 400);
+      });
+    };
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.fetch = orig;
+    };
   }, []);
 
   // A new page has arrived: finish the bar (adjusting state while rendering, not in an effect).
