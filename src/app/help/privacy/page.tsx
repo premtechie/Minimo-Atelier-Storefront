@@ -4,6 +4,7 @@ import { InnerHeader } from "@/components/header";
 import { Grievance, PolicyHead } from "@/components/help-bits";
 import { Icon } from "@/components/icon";
 import { POLICY, SHOP } from "@/lib/merch";
+import { ONLINE_PAY } from "@/lib/pay";
 import { breadcrumbs, ldJson, pageMeta } from "@/lib/seo";
 
 const TITLE = "Privacy policy";
@@ -32,7 +33,7 @@ export default function Privacy() {
             <li>Reviews and photos you choose to post.</li>
             <li>How the site is used, through Microsoft Clarity. What you type, and your phone, address and order screens, are masked and never recorded.</li>
           </ul>
-          <p>Your cart, wishlist and last PIN code are kept only in your own browser. We never see or store card or bank details: you pay by UPI in your own app.</p>
+          <p>Your cart, wishlist and last PIN code are kept only in your own browser. We never see or store card or bank details: {ONLINE_PAY ? "payments go through Razorpay, and your card or UPI PIN never reaches us." : "you pay by UPI in your own app."}</p>
         </section>
 
         <section className="h-sec h-prose" aria-labelledby="h-why">

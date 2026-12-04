@@ -9,7 +9,7 @@ import { breadcrumbs, ldJson, pageMeta } from "@/lib/seo";
 const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
 
 const TITLE = "Terms of use";
-const DESC = "The terms for shopping on minimoatelier.in: orders, prices in rupees, paying by UPI, delivery, returns and how to reach us.";
+const DESC = "The terms for shopping on minimoatelier.in: orders, prices in rupees, paying online, delivery, returns and how to reach us.";
 export const metadata: Metadata = { title: { absolute: `${TITLE} · Minimo Atelier` }, description: DESC, ...pageMeta("/help/terms", TITLE, DESC) };
 
 export default function Terms() {
@@ -54,7 +54,10 @@ export default function Terms() {
             Paying, delivery and returns
           </h2>
           <p>
-            You pay by UPI after we confirm. Delivery options, charges and timings are on <Link href="/help/shipping">Shipping &amp; pickup</Link>. Cancellations, returns and refunds follow our <Link href="/help/returns">Returns &amp; refunds policy</Link>.
+            {ONLINE_PAY
+              ? "You pay online when you place your order, by UPI, card, netbanking or wallet through Razorpay. "
+              : "You pay by UPI after we confirm. "}
+            Delivery options, charges and timings are on <Link href="/help/shipping">Shipping &amp; pickup</Link>. Cancellations, returns and refunds follow our <Link href="/help/returns">Returns &amp; refunds policy</Link>.
           </p>
         </section>
 
