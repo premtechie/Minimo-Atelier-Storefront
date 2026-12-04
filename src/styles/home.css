@@ -1060,3 +1060,82 @@
     width: min(100%, 640px, (100svh - 400px) * 1.25);
   }
 }
+
+/* ---------- home redesign: section tabs, rows, ranks ---------- */
+.m-jump {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(252, 252, 252, 0.92);
+  backdrop-filter: saturate(160%) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.m-jump-row {
+  display: flex;
+  gap: 8px;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 10px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-jump-row::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 768px) {
+  .m-jump-row {
+    justify-content: center;
+  }
+}
+.m-sec--jump {
+  scroll-margin-top: 60px;
+}
+.m-bottle-chips {
+  margin-bottom: 20px;
+}
+.m-hrow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 44%;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 0 var(--gutter) 4px;
+  margin: 0 calc(-1 * var(--gutter));
+}
+.m-hrow::-webkit-scrollbar {
+  display: none;
+}
+.m-hrow > * {
+  scroll-snap-align: start;
+}
+@media (min-width: 768px) {
+  .m-hrow {
+    grid-auto-columns: calc((100% - 3 * 28px) / 4);
+    gap: 28px;
+  }
+}
+.m-badge.is-rank {
+  background: #fff;
+  color: var(--brand);
+  font-weight: 700;
+}
+.m-badge.is-rank.is-top {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+/* Product names run longer than pack names: keep them between the two fact cards. */
+@media (min-width: 768px) {
+  .m-hero--bottles .m-hero-name {
+    font-size: clamp(36px, min(4.6vw, 7svh), 68px);
+    max-width: min(100%, 720px);
+    margin-inline: auto;
+  }
+}
+@media (min-width: 1024px) {
+  .m-hero--bottles .m-hero-name {
+    max-width: calc(100% - 2 * 340px);
+  }
+}
