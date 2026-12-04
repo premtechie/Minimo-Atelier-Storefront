@@ -52,23 +52,23 @@ export async function getStore(): Promise<Store> {
   return buildCatalogue(await fetchCatalogue());
 }
 
-const ApiPopular = z.object({ trending: z.array(z.string()), best: z.array(z.string()) });
+const ApiPopular = z.object({ carousel: z.array(z.string()).default([]), trending: z.array(z.string()), best: z.array(z.string()) });
 
 /**
- * The home page's "Trending this week" and "Best sellers": SKUs, most popular
- * first, worked out by the admin from paid sales on every channel. Falls back
+ * The home page's carousel, "Trending this week" and "Best sellers": SKUs,
+ * what the shop picked in the admin first, then the most sold on every channel. Falls back
  * to the 4 Dec 2026 snapshot when the admin can't be reached or has no sales
  * yet (a fresh preview database), so the sections are never empty.
  */
-export async function getPopular(): Promise<{ trending: string[]; best: string[] }> {
-  if (process.env.CATALOGUE_FIXTURE) return { trending: TRENDING, best: BEST };
+export async function getPopular(): Promise<{ carousel: string[]; trending: string[]; best: string[] }> {
+  if (process.env.CATALOGUE_FIXTURE) return { carousel: [], trending: TRENDING, best: BEST };
   try {
     const res = await adminFetch("/popular", { next: { revalidate: REVALIDATE * 10, tags: ["popular"] }, headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(`popular ${res.status}`);
     const out = ApiPopular.parse(await res.json());
-    return { trending: out.trending.length ? out.trending : TRENDING, best: out.best.length ? out.best : BEST };
+    return { carousel: out.carousel, trending: out.trending.length ? out.trending : TRENDING, best: out.best.length ? out.best : BEST };
   } catch (err) {
     console.error("[minimo] popular lists unavailable:", err instanceof Error ? err.message : err);
-    return { trending: TRENDING, best: BEST };
+    return { carousel: [], trending: TRENDING, best: BEST };
   }
 }

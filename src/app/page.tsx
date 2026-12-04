@@ -37,11 +37,12 @@ export default async function Home() {
   const [store, popular] = await Promise.all([getStore(), getPopular()]);
   const live = store.live.map(withCover);
   const bottles = featured(live.filter((p) => bottleType(p) && p.photoUrl)).sort((a, b) => Number(HERO_BOTTLES.includes(b.sku)) - Number(HERO_BOTTLES.includes(a.sku)));
-  // The carousel always shows five: the chosen bottles, then other bottles with
-  // a photo, then bottles that only have the category picture.
+  // The carousel always shows five: what the shop picked for it in the admin
+  // (else the chosen bottles), then other bottles with a photo, then bottles
+  // that only have the category picture.
   const hero = fillTo(
     5,
-    pick(HERO_BOTTLES, store.bySku, 5),
+    pick(popular.carousel.length ? popular.carousel : HERO_BOTTLES, store.bySku, 5),
     bottles.filter((p) => p.availability !== "out_of_stock"),
     featured(live.filter((p) => bottleType(p) && !p.photoUrl && p.art && p.availability !== "out_of_stock")),
   );
