@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { ApiCatalogue, type ApiCatalogue as Catalogue } from "./types";
 import { borrowPhotos, buildCatalogue, type Store } from "./store";
+import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { BEST, TRENDING } from "./popular";
 
@@ -50,7 +51,7 @@ async function fetchCatalogue(): Promise<Catalogue | null> {
 /** Today's catalogue, grouped for the site; `ok` is false when the admin couldn't be reached. */
 export async function getStore(): Promise<Store> {
   const store = buildCatalogue(await fetchCatalogue());
-  return PHOTOS_FROM ? borrowPhotos(store, PHOTOS_FROM, hasPhoto) : store;
+  return PHOTOS_FROM ? borrowPhotos(store, PHOTOS_FROM, livePhotoSkus) : store;
 }
 
 /**
@@ -62,12 +63,24 @@ const PHOTOS_FROM = process.env.VERCEL_GIT_COMMIT_REF === "preview" ? "https://w
 
 async function hasPhoto(url: string) {
   try {
-    const res = await fetch(url, { next: { revalidate: 86400, tags: ["borrowed-photos"] } });
+    const res = await fetch(url, { method: "HEAD", cache: "no-store" });
     return res.ok && /^image\//.test(res.headers.get("content-type") ?? "");
   } catch {
     return false;
   }
 }
+
+/** Which of these SKUs have a photo on the live site. Checked once a day, not on every page view. */
+const livePhotoSkus = unstable_cache(
+  async (skus: string[]) => {
+    const found: string[] = [];
+    for (let i = 0; i < skus.length; i += 25)
+      await Promise.all(skus.slice(i, i + 25).map(async (sku) => (await hasPhoto(`${PHOTOS_FROM}/img/${sku.toLowerCase()}`)) && found.push(sku)));
+    return found;
+  },
+  ["live-photo-skus"],
+  { revalidate: 86400 },
+);
 
 
 const ApiPopular = z.object({ carousel: z.array(z.string()).default([]), trending: z.array(z.string()), best: z.array(z.string()) });
