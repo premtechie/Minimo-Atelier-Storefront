@@ -197,3 +197,4 @@
 @keyframes m-sort-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes m-sort-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .m-sort-sheet, .m-sort-shade { animation: none; } }
+@media (max-width: 767px) { .m-sort-sheet { max-height: min(86svh, calc(100dvh - 16px)); overflow-y: auto; overscroll-behavior: contain; } }

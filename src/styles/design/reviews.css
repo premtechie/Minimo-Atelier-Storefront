@@ -179,3 +179,4 @@
 .rv-pack-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
 .rv-pack-score { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg-muted); white-space: nowrap; }
 .rv-pack-none { font-style: normal; }
+@media (max-width: 767px) { .rv-sheet { max-height: min(92svh, calc(100dvh - 16px)); } }
