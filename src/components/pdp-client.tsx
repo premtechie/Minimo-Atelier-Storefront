@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addLine, type CartLine, type CartPart } from "@/lib/cart";
 import { inr } from "@/lib/format";
-import { BULK_RULES, bulkRate } from "@/lib/merch";
+import { BULK_RULES, bulkRate, COMBO_RATE } from "@/lib/merch";
 import { waLink } from "@/lib/whatsapp";
 import { DeliveryCheck } from "./delivery-check";
 import { Icon, type IconName } from "./icon";
@@ -163,6 +163,8 @@ export type BuyItem = {
   mrp?: number | null;
   /** A gift hamper: never earns free delivery. */
   hamper?: boolean;
+  /** A ready-made return gift combo: COMBO_RATE off the items total, on top of the bulk offer. */
+  combo?: boolean;
 };
 
 const [[TOP_N, TOP_R], [LOW_N, LOW_R]] = BULK_RULES;
@@ -237,7 +239,7 @@ export function BuyBox({
     return () => io.disconnect();
   }, []);
   const set = (n: number) => setQ(Math.max(1, Math.min(item.max, Math.min(999, Math.round(n) || 1))));
-  const rate = item.bulk ? bulkRate(q) : 0;
+  const rate = (item.combo ? COMBO_RATE : 0) + (item.bulk ? bulkRate(q) : 0);
   const now = item.price * (1 - rate);
   const soldOut = item.max < 1;
   const note = item.nameTag && name.trim() ? name.trim() : undefined;
@@ -256,10 +258,12 @@ export function BuyBox({
     note,
     bulk: item.bulk,
     ...(item.hamper ? { hamper: true } : {}),
+    ...(item.combo ? { combo: true } : {}),
   });
   const addNow = () => add(line());
   const unit = item.kind === "pack" ? "per guest" : "per piece";
-  const next = q < LOW_N ? `Add ${LOW_N - q} more for ${pct(LOW_R)}% off.` : q < TOP_N ? `Add ${TOP_N - q} more for ${pct(TOP_R)}% off.` : "Best bulk price applied.";
+  const more = item.combo ? "% more off" : "% off";
+  const next = q < LOW_N ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : "Best bulk price applied.";
   const save = item.price * q * rate;
 
   return (
