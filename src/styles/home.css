@@ -77,6 +77,10 @@
     z-index: 5;
     pointer-events: none;
   }
+  /* The full-width title row sits above the fact cards; let clicks through to them. */
+  .m-hero-title {
+    pointer-events: none;
+  }
   .m-fact {
     position: absolute;
     top: 50%;
