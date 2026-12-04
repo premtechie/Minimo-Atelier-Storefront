@@ -61,8 +61,8 @@ function badgeFor(p: Product) {
   return null;
 }
 
-export function ProductCard({ p, unit = "per piece" }: { p: Product; unit?: string | null }) {
-  const badge = badgeFor(p);
+export function ProductCard({ p, unit = "per piece", rank }: { p: Product; unit?: string | null; rank?: number }) {
+  const badge = rank ? { text: `#${rank}`, cls: rank <= 3 ? "is-rank is-top" : "is-rank" } : badgeFor(p);
   return (
     <article className="m-card">
       <Link href={productHref(p.sku)} className="m-card-link">
