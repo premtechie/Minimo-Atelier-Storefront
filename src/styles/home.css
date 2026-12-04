@@ -1154,3 +1154,24 @@
     max-width: calc(100% - 2 * 340px);
   }
 }
+
+/* Long bottle names: never split a word, and stop at two lines so the
+   name can't run into the cards below. The full name is on the product page. */
+.m-hero--bottles .m-hero-name {
+  font-size: clamp(26px, 8vw, 40px);
+  line-height: 1.05;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+@media (min-width: 768px) {
+  .m-hero--bottles .m-hero-name {
+    font-size: clamp(32px, min(4.2vw, 6.5svh), 64px);
+  }
+}

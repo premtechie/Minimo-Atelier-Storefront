@@ -5,7 +5,6 @@ import { BottleHero } from "@/components/bottle-hero";
 import { BottleShelf } from "@/components/bottle-shelf";
 import { HomeJump } from "@/components/home-jump";
 import { Offline } from "@/components/offline";
-import { Scrolly } from "@/components/scrolly";
 import { SeoIntro } from "@/components/seo-intro";
 import { Trust } from "@/components/trust";
 import { getPopular, getStore } from "@/lib/catalogue";
@@ -175,8 +174,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      <Scrolly />
 
       {store.packs.length > 0 && (
         <section className="m-sec m-sec--best" aria-labelledby="h-packs">
