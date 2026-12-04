@@ -86,3 +86,21 @@ export function pairsFor(store: Store, opts: { skip: Set<string>; bags: number; 
   const extras = featured(sameTab.length >= opts.extras ? sameTab : pool).slice(0, opts.extras);
   return [...bags, ...extras].map((p) => ({ sku: p.sku, name: p.name, price: p.price, img: (p.photoUrl ?? p.art)!, href: productHref(p.sku), cap: stockCap(p) }));
 }
+
+/** Fills in photos a product lacks from another copy of the site (preview only; see catalogue.ts). */
+export async function borrowPhotos(store: Store, origin: string, check: (url: string) => Promise<boolean>): Promise<Store> {
+  const missing = store.products.filter((p) => !p.photoUrl);
+  const found = new Map<string, string>();
+  for (let i = 0; i < missing.length; i += 20) {
+    await Promise.all(
+      missing.slice(i, i + 20).map(async (p) => {
+        const url = `${origin}/img/${p.sku.toLowerCase()}`;
+        if (await check(url)) found.set(p.sku, url);
+      }),
+    );
+  }
+  if (!found.size) return store;
+  const products = store.products.map((p) => (found.has(p.sku) ? { ...p, photoUrl: found.get(p.sku)! } : p));
+  const bySku = new Map(products.map((p) => [p.sku, p]));
+  return { ...store, products, live: products.filter((p) => p.availability !== "out_of_stock"), bySku, packs: store.packs };
+}

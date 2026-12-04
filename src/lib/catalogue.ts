@@ -1,7 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { ApiCatalogue, type ApiCatalogue as Catalogue } from "./types";
-import { buildCatalogue, type Store } from "./store";
+import { borrowPhotos, buildCatalogue, type Store } from "./store";
 import { z } from "zod";
 import { BEST, TRENDING } from "./popular";
 
@@ -49,8 +49,26 @@ async function fetchCatalogue(): Promise<Catalogue | null> {
 
 /** Today's catalogue, grouped for the site; `ok` is false when the admin couldn't be reached. */
 export async function getStore(): Promise<Store> {
-  return buildCatalogue(await fetchCatalogue());
+  const store = buildCatalogue(await fetchCatalogue());
+  return PHOTOS_FROM ? borrowPhotos(store, PHOTOS_FROM, hasPhoto) : store;
 }
+
+/**
+ * Preview only: the preview database has few photos, so a product without one
+ * shows the live website's photo of the same SKU, when the live site has one.
+ * Never on production (it is keyed to the `preview` branch deploy).
+ */
+const PHOTOS_FROM = process.env.VERCEL_GIT_COMMIT_REF === "preview" ? "https://www.minimoatelier.in" : null;
+
+async function hasPhoto(url: string) {
+  try {
+    const res = await fetch(url, { next: { revalidate: 86400, tags: ["borrowed-photos"] } });
+    return res.ok && /^image\//.test(res.headers.get("content-type") ?? "");
+  } catch {
+    return false;
+  }
+}
+
 
 const ApiPopular = z.object({ carousel: z.array(z.string()).default([]), trending: z.array(z.string()), best: z.array(z.string()) });
 
