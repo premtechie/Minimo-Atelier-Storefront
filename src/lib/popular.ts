@@ -30,3 +30,13 @@ export function pick(skus: string[], bySku: Map<string, Product>, n = 8) {
     return c && c.availability !== "out_of_stock" && c.photoUrl ? [c] : [];
   }).slice(0, n);
 }
+
+/** The first list topped up to n from the others, in order, without repeating a product. */
+export function fillTo<T extends { sku: string }>(n: number, ...lists: T[][]): T[] {
+  const out: T[] = [];
+  for (const p of lists.flat()) {
+    if (out.length >= n) break;
+    if (!out.some((q) => q.sku === p.sku)) out.push(p);
+  }
+  return out;
+}

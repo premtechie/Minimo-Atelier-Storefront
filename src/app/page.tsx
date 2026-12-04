@@ -11,7 +11,7 @@ import { Trust } from "@/components/trust";
 import { getPopular, getStore } from "@/lib/catalogue";
 import { BUDGET_BANDS } from "@/lib/merch";
 import { bottleType, HERO_BOTTLES } from "@/lib/bottles";
-import { pick, withCover } from "@/lib/popular";
+import { fillTo, pick, withCover } from "@/lib/popular";
 import { featured } from "@/lib/store";
 
 export const revalidate = 60;
@@ -35,9 +35,16 @@ const JUMP_ALL = [
 
 export default async function Home() {
   const [store, popular] = await Promise.all([getStore(), getPopular()]);
-  const hero = pick(HERO_BOTTLES, store.bySku, 5);
   const live = store.live.map(withCover);
   const bottles = featured(live.filter((p) => bottleType(p) && p.photoUrl)).sort((a, b) => Number(HERO_BOTTLES.includes(b.sku)) - Number(HERO_BOTTLES.includes(a.sku)));
+  // The carousel always shows five: the chosen bottles, then other bottles with
+  // a photo, then bottles that only have the category picture.
+  const hero = fillTo(
+    5,
+    pick(HERO_BOTTLES, store.bySku, 5),
+    bottles.filter((p) => p.availability !== "out_of_stock"),
+    featured(live.filter((p) => bottleType(p) && !p.photoUrl && p.art && p.availability !== "out_of_stock")),
+  );
   const trending = pick(popular.trending, store.bySku);
   const best = pick(popular.best, store.bySku);
   const fresh = featured(live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
