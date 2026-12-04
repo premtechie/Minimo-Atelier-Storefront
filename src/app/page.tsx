@@ -11,7 +11,7 @@ import { Trust } from "@/components/trust";
 import { getStore } from "@/lib/catalogue";
 import { BUDGET_BANDS } from "@/lib/merch";
 import { bottleType, HERO_BOTTLES } from "@/lib/bottles";
-import { BEST, pick, TRENDING } from "@/lib/popular";
+import { BEST, pick, TRENDING, withCover } from "@/lib/popular";
 import { featured } from "@/lib/store";
 
 export const revalidate = 60;
@@ -36,10 +36,11 @@ const JUMP_ALL = [
 export default async function Home() {
   const store = await getStore();
   const hero = pick(HERO_BOTTLES, store.bySku, 5);
-  const bottles = featured(store.live.filter((p) => bottleType(p) && p.photoUrl)).sort((a, b) => Number(HERO_BOTTLES.includes(b.sku)) - Number(HERO_BOTTLES.includes(a.sku)));
+  const live = store.live.map(withCover);
+  const bottles = featured(live.filter((p) => bottleType(p) && p.photoUrl)).sort((a, b) => Number(HERO_BOTTLES.includes(b.sku)) - Number(HERO_BOTTLES.includes(a.sku)));
   const trending = pick(TRENDING, store.bySku);
   const best = pick(BEST, store.bySku);
-  const fresh = featured(store.live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
+  const fresh = featured(live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
   // A row of one or two looks broken: New in shows from four new arrivals.
   const showNew = fresh.length >= 4;
   const tabs = JUMP_ALL.filter((t) => (t.id === "new" ? showNew : t.id === "trending" ? trending.length > 0 : t.id === "best" ? best.length > 0 : true));
@@ -56,7 +57,7 @@ export default async function Home() {
           <div className="m-wrap">
             <Offline ok={store.ok} />
           </div>
-          <BottleHero items={hero} />
+          {hero.length > 0 && <BottleHero items={hero} />}
         </main>
         <Trust className="m-trust--in" />
       </div>
