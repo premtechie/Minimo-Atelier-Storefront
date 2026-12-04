@@ -66,6 +66,7 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
       <div className="m-hero-titlerow">
         <section className="m-facts" aria-label="Store facts">
           <figure className="m-fact m-fact--l">
+            <Link className="m-fact-hit" href="/visit-our-store" aria-label="Visit our store in Honer Vivantis" />
             <blockquote className="m-fact-text">See every pack in person before you order.</blockquote>
             <figcaption className="m-fact-foot">
               <span className="m-fact-icon">
@@ -78,6 +79,7 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
             </figcaption>
           </figure>
           <figure className="m-fact m-fact--r">
+            <Link className="m-fact-hit" href="/help/shipping" aria-label="Pickup and delivery times" />
             <blockquote className="m-fact-text" suppressHydrationWarning>
               Order today, ready by {dayAfter(2).split(",")[0]}. Wrapped by hand.
             </blockquote>
@@ -170,9 +172,9 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
       </div>
 
       <div className="m-hero-foot">
-        <span className="m-hero-pill m-hero-pill--solid">
+        <Link className="m-hero-pill m-hero-pill--solid" href="/help/shipping">
           <span className="m-strip-dot" aria-hidden="true" /> Ready in 48 h
-        </span>
+        </Link>
         <Link className="m-hero-pill m-hero-pill--shop" href="/shop/return-gifts">
           <span className="m-beam" aria-hidden="true" />
           Shop all <Icon name="arrowR" size={14} />

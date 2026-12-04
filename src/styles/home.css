@@ -95,6 +95,17 @@
     text-align: left;
     overflow: hidden;
   }
+  /* The whole fact card is a link to the page it describes. */
+  .m-fact-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: auto;
+  }
+  .m-fact:has(.m-fact-hit:hover) {
+    border-color: var(--brand);
+  }
   .m-fact--l {
     left: clamp(24px, 4vw, 72px);
   }
