@@ -54,6 +54,7 @@ import {
 } from "@/lib/delivery";
 import { useShop } from "./shop-provider";
 import { track } from "@/lib/analytics";
+import { metaInitiateCheckout, metaPurchase } from "@/lib/meta-pixel";
 import { FREE_DELIVERY_FROM } from "@/lib/merch";
 
 // Called only from the Place order handler, never while rendering.
@@ -203,6 +204,7 @@ export function CartView({
   const [magicToken, setMagicToken] = useState(() => newToken());
   const startCheckout = async () => {
     if (blocked || starting) return;
+    metaInitiateCheckout(t.total, live.length);
     if (!MAGIC_PAY) return setSheet(true);
     setStarting(true);
     track("checkout_started", { checkout: "magic" });
@@ -245,6 +247,7 @@ export function CartView({
       setMagicToken(newToken());
       track("order_placed", { delivery: r.order.delivery });
       track("order_paid");
+      metaPurchase(r.order.number, r.order.total, live.length);
       clear();
       setPlaced(saved);
     } finally {
@@ -982,6 +985,8 @@ function Checkout({
       if (del !== "pickup" && addr.trim())
         saveLastDelivery({ del, addr: addr.trim(), pin: del === "flat" ? "" : pin });
       track("order_placed", { delivery: del });
+      // Paid online: counted once Razorpay confirms (below). Pay at pickup or on delivery: counted now.
+      if (!payNow) metaPurchase(data.order.number, data.order.total, lines.length);
       setToken(newToken());
       if (payNow) {
         // Online orders count only once paid. If the shopper closes Razorpay
@@ -993,6 +998,7 @@ function Checkout({
         if (r.state === "paid") {
           saved.order = r.order;
           track("order_paid");
+          metaPurchase(r.order.number, r.order.total, lines.length);
         } else if (r.state === "closed" || (r.state === "error" && !r.charged)) {
           track(r.state === "error" ? "payment_failed" : "payment_closed");
           if (await dropUnpaid(saved)) {
