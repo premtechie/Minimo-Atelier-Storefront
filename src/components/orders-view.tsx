@@ -9,6 +9,7 @@ import { useShop } from "./shop-provider";
 import { useAccount } from "./account-provider";
 import { inr, plural } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { ONLINE_PAY, payOrder } from "@/lib/pay";
 import {
   DELIVERY_NAME,
   current,
@@ -223,18 +224,29 @@ export function OrderPlaced({ saved, onClose }: { saved: SavedOrder; onClose: ()
             </i>
             <span>Placed</span>
           </li>
-          <li>
-            <i>
-              <Icon name="clock" size={14} />
-            </i>
-            <span>We confirm stock</span>
-          </li>
-          <li>
-            <i>
-              <Icon name="tag" size={14} />
-            </i>
-            <span>You pay by UPI</span>
-          </li>
+          {o.paid_at ? (
+            <li className="on">
+              <i>
+                <Icon name="check" size={14} />
+              </i>
+              <span>Paid {inr(o.total)}</span>
+            </li>
+          ) : (
+            <>
+              <li>
+                <i>
+                  <Icon name="clock" size={14} />
+                </i>
+                <span>We confirm stock</span>
+              </li>
+              <li>
+                <i>
+                  <Icon name="tag" size={14} />
+                </i>
+                <span>{ONLINE_PAY ? "Pay online from your order page" : "You pay by UPI"}</span>
+              </li>
+            </>
+          )}
           <li>
             <i>
               <Icon name="gift" size={14} />
@@ -468,6 +480,21 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
         : [now.title, st[cur + 1]?.wait || now.done];
   const n = pieces(o);
   const paid = !!o.paid_at;
+  // Online payment (Razorpay) for an order still awaiting it, from the phone that placed it.
+  const canPay = ONLINE_PAY && !paid && o.status === "ordered" && !!s.token;
+
+  const pay = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await payOrder(s);
+      if (r.state === "paid") toast("Payment received. Thank you!");
+      else if (r.state === "error") setErr(r.message);
+      else if (r.state === "off") setErr("Online payment isn't available right now. We'll send you a UPI link once your order is confirmed.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const cancel = async () => {
     setBusy(true);
@@ -666,12 +693,25 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
                 <>
                   <Icon name="check" size={14} /> Paid
                 </>
+              ) : canPay ? (
+                <>
+                  <Icon name="clock" size={14} /> Awaiting payment
+                </>
               ) : (
                 <>
                   <Icon name="clock" size={14} /> Pay after we confirm
                 </>
               )}
             </p>
+            {canPay && (
+              <>
+                <button className="e-od-btn e-od-btn--primary e-od-paynow" onClick={() => void pay()} disabled={busy} aria-busy={busy}>
+                  {busy && !asking ? "Opening payment…" : `Pay ${inr(o.total)} now`}
+                </button>
+                <p className="e-od-paynote">UPI, cards or netbanking, through Razorpay. An online order not paid within 30 minutes is released, and its pieces go back on the shelf.</p>
+                {err && !asking && <p role="alert" className="e-od-payerr">{err}</p>}
+              </>
+            )}
           </section>
           <section className="e-od-sec e-od-box e-od-help">
             <h2>Need help with this order?</h2>

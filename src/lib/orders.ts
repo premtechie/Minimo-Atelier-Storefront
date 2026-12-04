@@ -80,6 +80,19 @@ export function saveOrders(list: SavedOrder[]) {
   window.dispatchEvent(new Event("mm:orders"));
 }
 
+/**
+ * The delivery address of the newest courier or flat order on this phone, as
+ * stored JSON (a stable snapshot for useSyncExternalStore), so checkout can
+ * fill it in; null when there is none.
+ */
+export function lastOrderDeliveryRaw(): string | null {
+  const o = savedOrders()
+    .map((s) => s.order)
+    .filter((x): x is Order => !!x && x.delivery !== "pickup" && !!x.address?.line)
+    .sort((a, b) => b.placed_at.localeCompare(a.placed_at))[0];
+  return o ? JSON.stringify({ del: o.delivery, addr: o.address!.line, pin: o.address!.pin }) : null;
+}
+
 export function rememberOrder(o: SavedOrder) {
   saveOrders([o, ...savedOrders().filter((x) => x.number !== o.number)]);
 }
@@ -95,7 +108,7 @@ export function steps(o: Order): Step[] {
   const s: Step[] = [
     { key: "placed", title: "Order placed", done: `We have your order and ${o.phone ? `updates go to ${fmtPhone(o.phone)}` : "it is saved on this phone"}.`, wait: "", icon: "bag", day: 0, at: o.placed_at },
     { key: "confirmed", title: "Order confirmed", done: "Every piece is in stock and set aside for you.", wait: "We check every piece is in stock, usually within a few hours.", icon: "check", day: 0, at: o.confirmed_at ?? o.paid_at },
-    { key: "paid", title: "Payment received", done: `${inrPlain(o.total)} paid.`, wait: "We send you a secure UPI payment link once your order is confirmed.", icon: "tag", day: 0, at: o.paid_at },
+    { key: "paid", title: "Payment received", done: `${inrPlain(o.total)} paid.`, wait: process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1" ? "Pay securely online with the Pay now button below." : "We send you a secure UPI payment link once your order is confirmed.", icon: "tag", day: 0, at: o.paid_at },
     { key: "packed", title: "Packed & wrapped", done: o.gift_note ? "Wrapped, tagged and ready." : "Packed with a wish tag on every bag.", wait: "We pack and tag each bag by hand.", icon: "gift", day: 1, at: o.packed_at },
   ];
   if (pick) {
@@ -107,7 +120,7 @@ export function steps(o: Order): Step[] {
     s.push({ key: "done", title: "Delivered", done: "Delivered to your flat. Enjoy the party!", wait: "We bring it to your tower and flat.", icon: "heart", day: 2, at: o.shipped_at });
   } else {
     const live = o.tracking?.status;
-    s.push({ key: "shipped", title: "Shipped", done: `Handed to ${o.courier || "the courier"}.${live ? ` ${live}.` : ""}`, wait: "You get a tracking number when it ships.", icon: "box", day: o.delivery === "hyd" ? 3 : 6, at: o.shipped_at });
+    s.push({ key: "shipped", title: "Shipped", done: `Handed to ${o.courier || "the courier"}.${o.tracking_number ? ` Tracking ID ${o.tracking_number}.` : ""}${live ? ` ${live}.` : ""}`, wait: "You get a tracking number when it ships.", icon: "box", day: o.delivery === "hyd" ? 3 : 6, at: o.shipped_at });
   }
   return s;
 }

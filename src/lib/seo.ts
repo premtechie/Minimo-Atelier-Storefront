@@ -134,7 +134,12 @@ export const HOME_FAQ: [string, string][] = [
   ["Can you add the child's name on each bag?", "Yes. Every return-gift bag can carry a name tag with the birthday child's name or a thank-you note."],
   ["Is there a discount on bulk return gifts?", "Yes. 15 or more of the same bag take 5% off, and 25 or more take 10% off. Schools and class parties can ask for a quote on the bulk orders page."],
   ["Can I see the return gifts before ordering?", "Visit our store inside Honer Vivantis to see the packs and bags, or ask on WhatsApp for photos of anything on the site."],
-  ["How do I pay?", "Nothing is charged on the website. We confirm your order and stock first, then send a UPI payment link on WhatsApp."],
+  [
+    "How do I pay?",
+    process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1"
+      ? "Online, when you place your order: UPI, cards, netbanking or wallets through Razorpay. We never see your card or UPI PIN."
+      : "Nothing is charged on the website. We confirm your order and stock first, then send a UPI payment link on WhatsApp.",
+  ],
 ];
 
 /** Search copy for each return-gift price band (the ?budget= pages). */

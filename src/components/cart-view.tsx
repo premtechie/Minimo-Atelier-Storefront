@@ -2,16 +2,56 @@
 
 import { SafeImg } from "./safe-img";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { addLine, cartTotals, couponSaving, freeDelivery, mrpGross, type AppliedCoupon as Applied, lineRate, lineTotal, shortages, unitPrice, type CartLine, type PriceLookup } from "@/lib/cart";
-import { newToken, rememberOrder, type Order, type SavedOrder } from "@/lib/orders";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  addLine,
+  cartTotals,
+  couponSaving,
+  freeDelivery,
+  mrpGross,
+  type AppliedCoupon as Applied,
+  lineRate,
+  lineTotal,
+  shortages,
+  unitPrice,
+  type CartLine,
+  type PriceLookup,
+} from "@/lib/cart";
+import {
+  lastOrderDeliveryRaw,
+  newToken,
+  rememberOrder,
+  type Order,
+  type SavedOrder,
+} from "@/lib/orders";
 import { OrderPlaced } from "./orders-view";
+import {
+  MAGIC_PAY,
+  ONLINE_PAY,
+  payMagic,
+  payOrder,
+  dropUnpaid,
+} from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
 import { useAccount } from "./account-provider";
 import { useAddresses } from "./account-view";
 import { Icon } from "./icon";
-import { etaText, fetchQuote, isPin, savePin, savedPin, shortDate, SPEED_NAME, type Quote, type Speed } from "@/lib/delivery";
+import {
+  etaText,
+  fetchQuote,
+  isPin,
+  savePin,
+  savedPin,
+  lastDeliveryRaw,
+  parseLastDelivery,
+  saveLastDelivery,
+  type LastDelivery,
+  shortDate,
+  SPEED_NAME,
+  type Quote,
+  type Speed,
+} from "@/lib/delivery";
 import { useShop } from "./shop-provider";
 import { track } from "@/lib/analytics";
 import { FREE_DELIVERY_FROM } from "@/lib/merch";
@@ -22,10 +62,19 @@ const placedAt = () => Date.now();
 /*
  * The cart and its checkout sheet, in the approved design's markup: its mm-
  * classes are d- here and its plain classes e-; rules in styles/design/cart.css.
- * Nothing is charged on the site: the order is placed in the shop's admin and paid by UPI once confirmed.
+ * The order is placed in the shop's admin, then paid online through Razorpay
+ * where that is switched on (lib/pay.ts); otherwise it is paid by a UPI link
+ * once the shop confirms. There is no "order on WhatsApp, pay later".
  */
 
-export type CartPair = { sku: string; name: string; price: number; img: string; cap: number; filler: boolean };
+export type CartPair = {
+  sku: string;
+  name: string;
+  price: number;
+  img: string;
+  cap: number;
+  filler: boolean;
+};
 
 type Delivery = "pickup" | "flat" | "hyd" | "india";
 const DELIVERY: { id: Delivery; label: string; tag: string }[] = [
@@ -35,29 +84,58 @@ const DELIVERY: { id: Delivery; label: string; tag: string }[] = [
   { id: "india", label: "Pan-India", tag: "Courier" },
 ];
 
+const noSub = () => () => {};
+// The address of the last order placed from checkout, else of the newest delivery order on this phone.
+const lastAddressRaw = () => lastDeliveryRaw() ?? lastOrderDeliveryRaw();
+const addressLine = (a: { line1: string; line2: string; city: string }) =>
+  [a.line1, a.line2, a.city].filter(Boolean).join(", ").slice(0, 160);
+
 function dayName(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  return d.toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  });
 }
 
-export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[] }) {
+export function CartView({
+  items,
+  pairs,
+}: {
+  items: LiteItem[];
+  pairs: CartPair[];
+}) {
   const { cart, ready, setQty, remove, replace, clear, toast } = useShop();
   const byId = useMemo(() => new Map(items.map((x) => [x.id, x])), [items]);
   const lookup = useMemo<PriceLookup>(
     () => (sku) => {
       const x = byId.get(sku);
-      return x ? { price: x.price, cap: x.cap ?? Infinity, name: x.name, mrp: x.mrp } : undefined;
+      return x
+        ? { price: x.price, cap: x.cap ?? Infinity, name: x.name, mrp: x.mrp }
+        : undefined;
     },
     [byId],
   );
 
   // Re-price every line from today's catalogue; a price kept in the browser is never trusted.
-  const priced = useMemo(() => cart.map((l) => ({ line: l, today: unitPrice(l, lookup) })), [cart, lookup]);
+  const priced = useMemo(
+    () => cart.map((l) => ({ line: l, today: unitPrice(l, lookup) })),
+    [cart, lookup],
+  );
   useEffect(() => {
     if (!ready) return;
-    const changed = priced.some(({ line, today }) => today !== null && today !== line.price);
-    if (changed) replace(priced.map(({ line, today }) => (today !== null ? { ...line, price: today } : line)));
+    const changed = priced.some(
+      ({ line, today }) => today !== null && today !== line.price,
+    );
+    if (changed)
+      replace(
+        priced.map(({ line, today }) =>
+          today !== null ? { ...line, price: today } : line,
+        ),
+      );
   }, [priced, ready, replace]);
 
   const live = priced.filter((x) => x.today !== null).map((x) => x.line);
@@ -87,10 +165,16 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ code: v, amount: t.total }),
       });
-      const data = (await res.json().catch(() => ({}))) as { coupon?: Applied; error?: { message?: string } };
+      const data = (await res.json().catch(() => ({}))) as {
+        coupon?: Applied;
+        error?: { message?: string };
+      };
       if (!res.ok || !data.coupon) {
         setApplied(null);
-        setCouponMsg(data.error?.message || "We couldn't check that code just now. Please try again.");
+        setCouponMsg(
+          data.error?.message ||
+            "We couldn't check that code just now. Please try again.",
+        );
         return;
       }
       setApplied(data.coupon);
@@ -111,6 +195,75 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
   const [giftNote, setGiftNote] = useState("");
   const blocked = !live.length || short.length > 0;
 
+  // Checkout: Razorpay's Magic Checkout sheet where the shop has it on,
+  // otherwise (or if it can't start) the cart's own two-step sheet.
+  const { openSignIn } = useAccount();
+  const [starting, setStarting] = useState(false);
+  const [refunded, setRefunded] = useState("");
+  const [magicToken, setMagicToken] = useState(() => newToken());
+  const startCheckout = async () => {
+    if (blocked || starting) return;
+    if (!MAGIC_PAY) return setSheet(true);
+    setStarting(true);
+    track("checkout_started", { checkout: "magic" });
+    try {
+      const r = await payMagic({
+        token: magicToken,
+        gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
+        lines: live.map((l) => ({
+          name: lineName(l),
+          qty: l.qty,
+          parts: l.parts,
+          note: l.note,
+          detail: l.kind === "build" ? l.detail : undefined,
+          bulk: l.bulk !== false,
+          image: l.image,
+        })),
+      });
+      if (r.state === "off" || (r.state === "error" && !r.opened))
+        return setSheet(true);
+      if (r.state === "sign_in") return openSignIn({ reason: "checkout" });
+      if (r.state === "closed") return;
+      if (r.state === "refunded") {
+        setMagicToken(newToken());
+        track("payment_refunded");
+        return setRefunded(r.message);
+      }
+      if (r.state === "error") {
+        track("payment_failed");
+        return toast(r.message, { href: "/orders", label: "Your orders" });
+      }
+      const saved: SavedOrder = {
+        number: r.order.number,
+        token: magicToken,
+        at: placedAt(),
+        images: live.map((l) => l.image),
+        order: r.order,
+      };
+      rememberOrder(saved);
+      setMagicToken(newToken());
+      track("order_placed", { delivery: r.order.delivery });
+      track("order_paid");
+      clear();
+      setPlaced(saved);
+    } finally {
+      setStarting(false);
+    }
+  };
+  // "Buy now" on a product lands here with ?buy=1 and goes straight to checkout.
+  const buyNow = useRef(false);
+  useEffect(() => {
+    if (buyNow.current || !ready || !live.length) return;
+    if (new URLSearchParams(window.location.search).get("buy") !== "1") return;
+    const t = setTimeout(() => {
+      buyNow.current = true;
+      window.history.replaceState(null, "", "/cart");
+      void startCheckout();
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, live.length]);
+
   // The bottom Checkout bar is there whenever the summary's own Checkout
   // button is off screen (above it, below it, or over the footer), and steps
   // aside while that button is in view, so there is never two at once.
@@ -119,7 +272,9 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
   useEffect(() => {
     const el = cta.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setCtaSeen(e.isIntersecting), { rootMargin: "-110px 0px -90px 0px" });
+    const io = new IntersectionObserver(([e]) => setCtaSeen(e.isIntersecting), {
+      rootMargin: "-110px 0px -90px 0px",
+    });
     io.observe(el);
     return () => io.disconnect();
   }, [ready, cart.length]);
@@ -127,10 +282,16 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
 
   const hrefFor = (l: CartLine) => {
     if (l.kind === "build") return "/build";
-    const it = byId.get(l.kind === "pack" ? `pack:${l.ref}` : (l.ref ?? l.parts[0]?.sku ?? ""));
+    const it = byId.get(
+      l.kind === "pack" ? `pack:${l.ref}` : (l.ref ?? l.parts[0]?.sku ?? ""),
+    );
     return it?.href ?? "/shop/return-gifts";
   };
-  const inCart = new Set(cart.flatMap((l) => (l.kind === "product" ? [l.ref ?? l.parts[0]?.sku] : [])));
+  const inCart = new Set(
+    cart.flatMap((l) =>
+      l.kind === "product" ? [l.ref ?? l.parts[0]?.sku] : [],
+    ),
+  );
   const addons = pairs.filter((p) => !inCart.has(p.sku)).slice(0, 3);
   const n = cart.length;
 
@@ -140,7 +301,9 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
         <Icon name="arrowL" size={16} /> Back
       </Link>
       <p className="d-eyebrow">Cart</p>
-      <h1 className="d-h1 d-cart-title">Your cart{ready && n ? ` · ${plural(n, "item", "items")}` : ""}</h1>
+      <h1 className="d-h1 d-cart-title">
+        Your cart{ready && n ? ` · ${plural(n, "item", "items")}` : ""}
+      </h1>
       {!ready ? (
         <div className="m-cart-wait" aria-busy="true" />
       ) : !n ? (
@@ -165,19 +328,38 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
             <div className="d-cart-items">
               {gone.length > 0 && (
                 <p className="m-cart-warn" role="alert">
-                  {plural(gone.length, "item is", "items are")} no longer sold and won&apos;t be ordered: {gone.map((l) => l.name).join(", ")}.{" "}
-                  <button className="d-ci-rm" onClick={() => gone.forEach((l) => remove(l.key))}>
+                  {plural(gone.length, "item is", "items are")} no longer sold
+                  and won&apos;t be ordered:{" "}
+                  {gone.map((l) => l.name).join(", ")}.{" "}
+                  <button
+                    className="d-ci-rm"
+                    onClick={() => gone.forEach((l) => remove(l.key))}
+                  >
                     Remove
                   </button>
                 </p>
               )}
               {short.length > 0 && (
                 <p className="m-cart-warn" role="alert">
-                  Not enough in stock today: {short.map((s) => `${s.name} (you need ${s.need}, we have ${s.have})`).join("; ")}. Lower the quantity, or ask us on WhatsApp.
+                  Not enough in stock today:{" "}
+                  {short
+                    .map(
+                      (s) =>
+                        `${s.name} (you need ${s.need}, we have ${s.have})`,
+                    )
+                    .join("; ")}
+                  . Lower the quantity, or ask us on WhatsApp.
                 </p>
               )}
               {live.map((l) => (
-                <Line key={l.key} l={l} href={hrefFor(l)} cap={capFor(l, lookup)} setQty={setQty} remove={remove} />
+                <Line
+                  key={l.key}
+                  l={l}
+                  href={hrefFor(l)}
+                  cap={capFor(l, lookup)}
+                  setQty={setQty}
+                  remove={remove}
+                />
               ))}
               <Link className="d-cont" href="/shop/return-gifts">
                 ← Continue shopping
@@ -193,7 +375,8 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                     <span>
                       {fd.reached ? (
                         <>
-                          <Icon name="check" size={14} /> Free delivery in Hyderabad and across India
+                          <Icon name="check" size={14} /> Free delivery in
+                          Hyderabad and across India
                         </>
                       ) : (
                         <>
@@ -207,9 +390,16 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                       aria-label="Progress to free delivery"
                       aria-valuemin={0}
                       aria-valuemax={FREE_DELIVERY_FROM}
-                      aria-valuenow={Math.min(FREE_DELIVERY_FROM, Math.round(t.total))}
+                      aria-valuenow={Math.min(
+                        FREE_DELIVERY_FROM,
+                        Math.round(t.total),
+                      )}
                     >
-                      <span style={{ width: `${Math.min(100, (t.total / FREE_DELIVERY_FROM) * 100)}%` }} />
+                      <span
+                        style={{
+                          width: `${Math.min(100, (t.total / FREE_DELIVERY_FROM) * 100)}%`,
+                        }}
+                      />
                     </span>
                   </div>
                 )}
@@ -217,12 +407,19 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                   <div className="d-sum-row">
                     <span>Subtotal</span>
                     <span>
-                      {youSave > 0 && <s>{inr(Math.max(atMrp, t.gross))}</s>} {inr(t.total)}
+                      {youSave > 0 && <s>{inr(Math.max(atMrp, t.gross))}</s>}{" "}
+                      {inr(t.total)}
                     </span>
                   </div>
                   <div className="d-sum-row">
                     <span>Delivery</span>
-                    <span>{fd.reached ? "Free" : "Free pickup"}</span>
+                    <span>
+                      {MAGIC_PAY
+                        ? "Picked in checkout"
+                        : fd.reached
+                          ? "Free"
+                          : "Free pickup"}
+                    </span>
                   </div>
                   {youSave > 0 && (
                     <div className="d-sum-row is-save">
@@ -243,11 +440,19 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                   <span>Total</span>
                   <strong>{inr(toPay)}</strong>
                 </div>
-                <button ref={cta} className="d-sum-cta" disabled={blocked} onClick={() => setSheet(true)}>
+                <button
+                  ref={cta}
+                  className="d-sum-cta"
+                  disabled={blocked || starting}
+                  onClick={startCheckout}
+                >
                   Checkout <Icon name="arrowR" size={16} />
                 </button>
                 <p className="d-sum-secure">
-                  <Icon name="lock" size={13} /> Nothing charged now · Pay by UPI once we confirm
+                  <Icon name="lock" size={13} />{" "}
+                  {ONLINE_PAY
+                    ? "Secure payment by Razorpay · UPI, cards, netbanking"
+                    : "Nothing charged now · Pay by UPI once we confirm"}
                 </p>
                 {addons.length > 0 && (
                   <section className="d-cart-addons" aria-labelledby="h-addons">
@@ -258,7 +463,13 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                       {addons.map((x) => (
                         <li key={x.sku} className="d-freeship-add">
                           <span className="d-freeship-thumb">
-                            <SafeImg src={x.img} alt="" loading="lazy" decoding="async" draggable={false} />
+                            <SafeImg
+                              src={x.img}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              draggable={false}
+                            />
                           </span>
                           <span className="d-freeship-info">
                             <span className="d-freeship-name">{x.name}</span>
@@ -271,9 +482,25 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                             className="d-freeship-btn"
                             aria-label={`Add ${x.name}`}
                             onClick={() => {
-                              const qty = Math.max(1, Math.min(x.filler ? 10 : 1, x.cap));
-                              replace(addLine(cart, { key: `product:${x.sku}:${Date.now()}`, kind: "product", ref: x.sku, name: x.name, price: x.price, qty, image: x.img, parts: [{ sku: x.sku, qty: 1 }] }));
-                              toast(`Added ${qty > 1 ? `${qty} × ` : ""}${x.name}`);
+                              const qty = Math.max(
+                                1,
+                                Math.min(x.filler ? 10 : 1, x.cap),
+                              );
+                              replace(
+                                addLine(cart, {
+                                  key: `product:${x.sku}:${Date.now()}`,
+                                  kind: "product",
+                                  ref: x.sku,
+                                  name: x.name,
+                                  price: x.price,
+                                  qty,
+                                  image: x.img,
+                                  parts: [{ sku: x.sku, qty: 1 }],
+                                }),
+                              );
+                              toast(
+                                `Added ${qty > 1 ? `${qty} × ` : ""}${x.name}`,
+                              );
                             }}
                           >
                             <Icon name="plus" size={13} /> Add
@@ -283,41 +510,65 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                     </ul>
                   </section>
                 )}
-                <form
-                  className="d-coupon"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (applied) removeCoupon();
-                    else void applyCoupon();
-                  }}
-                >
-                  <input
-                    className="d-coupon-input"
-                    value={coupon}
-                    onChange={(e) => {
-                      setCoupon(e.target.value.slice(0, 24));
-                      // Editing the code takes the applied one off until Apply is pressed again.
-                      if (applied) setApplied(null);
-                      setCouponMsg("");
-                    }}
-                    placeholder="Coupon code"
-                    aria-label="Coupon code"
-                    autoComplete="off"
-                    readOnly={checkingCoupon}
-                  />
-                  <button disabled={checkingCoupon} aria-busy={checkingCoupon}>
-                    {checkingCoupon ? "Checking…" : applied ? "Remove" : "Apply"}
-                  </button>
-                </form>
-                <p className="d-coupon-msg" data-ok={applied && saving > 0 ? "" : undefined} aria-live="polite">
-                  {applied
-                    ? saving > 0
-                      ? `${applied.code} applied: ${applied.percent}% off, up to ${inr(applied.cap)}. You save ${inr(saving)}.`
-                      : `Add ${inr(applied.min_bill - t.total)} more to use ${applied.code} (on orders of ${inr(applied.min_bill)} or more).`
-                    : couponMsg}
-                </p>
+                {MAGIC_PAY ? (
+                  <p className="d-coupon-msg is-note">
+                    Have a coupon? Apply it in the next step, along with your
+                    address and delivery.
+                  </p>
+                ) : (
+                  <>
+                    <form
+                      className="d-coupon"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (applied) removeCoupon();
+                        else void applyCoupon();
+                      }}
+                    >
+                      <input
+                        className="d-coupon-input"
+                        value={coupon}
+                        onChange={(e) => {
+                          setCoupon(e.target.value.slice(0, 24));
+                          // Editing the code takes the applied one off until Apply is pressed again.
+                          if (applied) setApplied(null);
+                          setCouponMsg("");
+                        }}
+                        placeholder="Coupon code"
+                        aria-label="Coupon code"
+                        autoComplete="off"
+                        readOnly={checkingCoupon}
+                      />
+                      <button
+                        disabled={checkingCoupon}
+                        aria-busy={checkingCoupon}
+                      >
+                        {checkingCoupon
+                          ? "Checking…"
+                          : applied
+                            ? "Remove"
+                            : "Apply"}
+                      </button>
+                    </form>
+                    <p
+                      className="d-coupon-msg"
+                      data-ok={applied && saving > 0 ? "" : undefined}
+                      aria-live="polite"
+                    >
+                      {applied
+                        ? saving > 0
+                          ? `${applied.code} applied: ${applied.percent}% off, up to ${inr(applied.cap)}. You save ${inr(saving)}.`
+                          : `Add ${inr(applied.min_bill - t.total)} more to use ${applied.code} (on orders of ${inr(applied.min_bill)} or more).`
+                        : couponMsg}
+                    </p>
+                  </>
+                )}
                 <div className="d-gift" data-on={gift ? "" : undefined}>
-                  <button className="d-gift-toggle" aria-pressed={gift} onClick={() => setGift(!gift)}>
+                  <button
+                    className="d-gift-toggle"
+                    aria-pressed={gift}
+                    onClick={() => setGift(!gift)}
+                  >
                     <Icon name="gift" size={18} />
                     <span className="d-gift-label">
                       Make it a gift <small>with a card note</small>
@@ -327,7 +578,15 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
                   <div className="d-gift-reveal">
                     <div>
                       <div className="d-gift-note">
-                        <textarea rows={3} maxLength={150} placeholder="Add a note for the card" aria-label="Gift note" value={giftNote} onChange={(e) => setGiftNote(e.target.value)} tabIndex={gift ? 0 : -1} />
+                        <textarea
+                          rows={3}
+                          maxLength={150}
+                          placeholder="Add a note for the card"
+                          aria-label="Gift note"
+                          value={giftNote}
+                          onChange={(e) => setGiftNote(e.target.value)}
+                          tabIndex={gift ? 0 : -1}
+                        />
                       </div>
                     </div>
                   </div>
@@ -340,7 +599,12 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
               <span>Total</span>
               <strong>{inr(toPay)}</strong>
             </div>
-            <button className="d-cart-bar-btn" disabled={blocked} onClick={() => setSheet(true)} tabIndex={barHidden ? -1 : 0}>
+            <button
+              className="d-cart-bar-btn"
+              disabled={blocked || starting}
+              onClick={startCheckout}
+              tabIndex={barHidden ? -1 : 0}
+            >
               Checkout <Icon name="arrowR" size={16} />
             </button>
           </div>
@@ -362,24 +626,86 @@ export function CartView({ items, pairs }: { items: LiteItem[]; pairs: CartPair[
         }}
       />
       {placed && <OrderPlaced saved={placed} onClose={() => setPlaced(null)} />}
+      {refunded && (
+        <>
+          <div
+            className="e-overlay open"
+            onClick={() => setRefunded("")}
+            aria-hidden="true"
+          />
+          <div
+            className="e-sheet open"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="h-refund"
+            data-kind="pre"
+          >
+            <div className="dz d-pre">
+              <div className="d-pre-top">
+                <p className="d-eyebrow">Payment refunded</p>
+                <button
+                  className="d-sheet-close"
+                  onClick={() => setRefunded("")}
+                  aria-label="Close"
+                >
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+              <h2 className="d-precheckout-title" id="h-refund">
+                We couldn&apos;t make your order
+              </h2>
+              <p className="d-pre-note">{refunded}</p>
+              <button className="d-sum-cta" onClick={() => setRefunded("")}>
+                Back to your bag
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-const lineName = (l: CartLine) => (l.kind === "pack" && !/pack$/i.test(l.name) ? `${l.name} pack` : l.name);
+const lineName = (l: CartLine) =>
+  l.kind === "pack" && !/pack$/i.test(l.name) ? `${l.name} pack` : l.name;
 
 function capFor(l: CartLine, lookup: PriceLookup) {
-  return Math.min(...l.parts.map((p) => Math.floor((lookup(p.sku)?.cap ?? 0) / p.qty)));
+  return Math.min(
+    ...l.parts.map((p) => Math.floor((lookup(p.sku)?.cap ?? 0) / p.qty)),
+  );
 }
 
-function Line({ l, href, cap, setQty, remove }: { l: CartLine; href: string; cap: number; setQty: (k: string, q: number) => void; remove: (k: string) => void }) {
+function Line({
+  l,
+  href,
+  cap,
+  setQty,
+  remove,
+}: {
+  l: CartLine;
+  href: string;
+  cap: number;
+  setQty: (k: string, q: number) => void;
+  remove: (k: string) => void;
+}) {
   const rate = lineRate(l);
-  const note = [l.note ? `Name: ${l.note}` : "", rate > 0 ? `${Math.round(rate * 100)}% bulk` : ""].filter(Boolean).join(" · ");
+  const note = [
+    l.note ? `Name: ${l.note}` : "",
+    rate > 0 ? `${Math.round(rate * 100)}% bulk` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="d-cart-item">
       <Link className="d-cart-item-thumb" href={href} aria-label={lineName(l)}>
         {l.image && (
-          <SafeImg src={l.image} alt="" loading="lazy" decoding="async" draggable={false} />
+          <SafeImg
+            src={l.image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
         )}
       </Link>
       <div className="d-ci-body">
@@ -389,7 +715,9 @@ function Line({ l, href, cap, setQty, remove }: { l: CartLine; href: string; cap
               {lineName(l)}
             </Link>
             {note && <span className="d-ci-var">{note}</span>}
-            {(l.kind === "build" || l.kind === "product") && l.detail && <span className="d-ci-var">{l.detail}</span>}
+            {(l.kind === "build" || l.kind === "product") && l.detail && (
+              <span className="d-ci-var">{l.detail}</span>
+            )}
             <span className="d-ci-var">
               {inr(l.price)} {l.kind === "product" ? "each" : "per guest"}
             </span>
@@ -401,11 +729,20 @@ function Line({ l, href, cap, setQty, remove }: { l: CartLine; href: string; cap
         </div>
         <div className="d-ci-ctl">
           <div className="d-mini-step">
-            <button onClick={() => (l.qty > 1 ? setQty(l.key, l.qty - 1) : remove(l.key))} aria-label={`One less ${l.name}`}>
+            <button
+              onClick={() =>
+                l.qty > 1 ? setQty(l.key, l.qty - 1) : remove(l.key)
+              }
+              aria-label={`One less ${l.name}`}
+            >
               <Icon name="minus" size={14} />
             </button>
             <span aria-live="polite">{l.qty}</span>
-            <button onClick={() => setQty(l.key, l.qty + 1)} disabled={l.qty >= cap} aria-label={`One more ${l.name}`}>
+            <button
+              onClick={() => setQty(l.key, l.qty + 1)}
+              disabled={l.qty >= cap}
+              aria-label={`One more ${l.name}`}
+            >
               <Icon name="plus" size={14} />
             </button>
           </div>
@@ -445,14 +782,18 @@ function Checkout({
 }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
-  const [del, setDel] = useState<Delivery>("pickup");
-  const [addr, setAddr] = useState("");
-  const [pin, setPin] = useState("");
+  // What the shopper chose or typed; null until they do, so a returning
+  // shopper's address (below) fills in without typing it again.
+  const [delIn, setDel] = useState<Delivery | null>(null);
+  const [addrIn, setAddr] = useState<string | null>(null);
+  const [pinIn, setPin] = useState<string | null>(null);
   const [mob, setMob] = useState("");
   // Courier prices (Velocity, through the admin) for Hyderabad and pan-India.
   const [got, setGot] = useState<{ k: string; q: Quote } | null>(null);
   const [speed, setSpeed] = useState<Speed>("standard");
   const [updates, setUpdates] = useState(true);
+  const payNow = ONLINE_PAY;
+  const [paying, setPaying] = useState(false);
   const [err, setErr] = useState("");
   const [err2, setErr2] = useState("");
   // One secret per checkout: it identifies this order to the shop, and a
@@ -467,11 +808,35 @@ function Checkout({
   const phone = signedIn ? account.phone : mob;
   const { list: addresses } = useAddresses(signedIn && open);
   const [picked, setPicked] = useState<string | null>(null);
+  // A returning shopper doesn't type their address again: their saved default
+  // (signed in) or the address of their last order on this phone fills in.
+  const lastRaw = useSyncExternalStore(noSub, lastAddressRaw, () => null);
+  const defaultAddress = addresses?.find((a) => a.is_default) ?? addresses?.[0];
+  const suggested = useMemo<LastDelivery | null>(
+    () =>
+      defaultAddress
+        ? {
+            del: defaultAddress.pin.startsWith("500") ? "hyd" : "india",
+            addr: addressLine(defaultAddress),
+            pin: defaultAddress.pin,
+          }
+        : parseLastDelivery(lastRaw),
+    [defaultAddress, lastRaw],
+  );
+  const del: Delivery = delIn ?? suggested?.del ?? "pickup";
+  const fits =
+    !!suggested && del !== "pickup" && (suggested.del === "flat") === (del === "flat");
+  const addr = addrIn ?? (fits ? suggested.addr : "");
+  const pin = pinIn ?? (fits && del !== "flat" ? suggested.pin : "");
+  const pickedId =
+    picked ??
+    (addrIn === null && fits && defaultAddress ? defaultAddress.id : null);
   const pickAddress = (a: NonNullable<typeof addresses>[number]) => {
     setPicked(a.id);
-    setAddr([a.line1, a.line2, a.city].filter(Boolean).join(", ").slice(0, 160));
+    setAddr(addressLine(a));
     setPin(a.pin);
-    if (del === "pickup" || del === "flat") setDel(a.pin.startsWith("500") ? "hyd" : "india");
+    if (del === "pickup" || del === "flat")
+      setDel(a.pin.startsWith("500") ? "hyd" : "india");
     setErr("");
   };
 
@@ -480,7 +845,13 @@ function Checkout({
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", k);
     document.body.style.overflow = "hidden";
-    const f = setTimeout(() => box.current?.querySelector<HTMLElement>("button, input, a")?.focus({ preventScroll: true }), 50);
+    const f = setTimeout(
+      () =>
+        box.current
+          ?.querySelector<HTMLElement>("button, input, a")
+          ?.focus({ preventScroll: true }),
+      50,
+    );
     return () => {
       clearTimeout(f);
       document.removeEventListener("keydown", k);
@@ -496,29 +867,41 @@ function Checkout({
   const mobRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (step !== 2) return;
-    const f = setTimeout(() => mobRef.current?.focus({ preventScroll: true }), 400);
+    const f = setTimeout(
+      () => mobRef.current?.focus({ preventScroll: true }),
+      400,
+    );
     return () => clearTimeout(f);
   }, [step]);
   const needAddr = !pick;
   const needPin = del === "hyd" || del === "india";
   const d = DELIVERY.find((x) => x.id === del)!;
 
-  const pieceKey = lines.map((l) => l.parts.map((p) => `${p.sku}x${p.qty * l.qty}`).join(",")).join(",");
-  const pinOk = needPin && isPin(pin) && (del !== "hyd" || pin.startsWith("500"));
+  const pieceKey = lines
+    .map((l) => l.parts.map((p) => `${p.sku}x${p.qty * l.qty}`).join(","))
+    .join(",");
+  const pinOk =
+    needPin && isPin(pin) && (del !== "hyd" || pin.startsWith("500"));
   const quoteKey = `${pin}|${pieceKey}`;
   const quote = pinOk && got?.k === quoteKey ? got.q : null;
   useEffect(() => {
     if (!pinOk) return;
     let live = true;
-    const pieces = lines.flatMap((l) => l.parts.map((p) => ({ sku: p.sku, qty: p.qty * l.qty })));
-    void fetchQuote(pin, pieces).then((q) => live && setGot({ k: quoteKey, q }));
+    const pieces = lines.flatMap((l) =>
+      l.parts.map((p) => ({ sku: p.sku, qty: p.qty * l.qty })),
+    );
+    void fetchQuote(pin, pieces).then(
+      (q) => live && setGot({ k: quoteKey, q }),
+    );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pinOk, quoteKey]);
   const priced = needPin && quote?.available ? quote : null;
-  const options = priced ? [priced.standard, priced.express].filter((o) => o !== null) : [];
+  const options = priced
+    ? [priced.standard, priced.express].filter((o) => o !== null)
+    : [];
   const chosen = options.find((o) => o.speed === speed) ?? options[0] ?? null;
   const checking = pinOk && quote === null;
   const ship = freeShip ? 0 : (chosen?.price ?? 0);
@@ -532,7 +915,11 @@ function Checkout({
         : pin.startsWith("500")
           ? `By ${dayName(3)}`
           : "In 4–7 days";
-  const where = pick ? "Pickup at our store" : del === "flat" ? "To your flat in Honer Vivantis" : `Delivering to ${pin}`;
+  const where = pick
+    ? "Pickup at our store"
+    : del === "flat"
+      ? "To your flat in Honer Vivantis"
+      : `Delivering to ${pin}`;
 
   const pos = (p: 1 | 2) => (p === step ? "on" : p < step ? "left" : "right");
   const place = async () => {
@@ -558,19 +945,64 @@ function Checkout({
           gift_note: giftNote,
           coupon,
           ...(chosen ? { speed: chosen.speed } : {}),
-          lines: lines.map((l) => ({ name: lineName(l), qty: l.qty, parts: l.parts, note: l.note, detail: l.kind === "build" || l.kind === "product" ? l.detail : undefined, bulk: l.bulk !== false })),
+          lines: lines.map((l) => ({
+            name: lineName(l),
+            qty: l.qty,
+            parts: l.parts,
+            note: l.note,
+            detail:
+              l.kind === "build" || l.kind === "product" ? l.detail : undefined,
+            bulk: l.bulk !== false,
+          })),
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { order?: Order; error?: { code?: string; message?: string } };
+      const data = (await res.json().catch(() => ({}))) as {
+        order?: Order;
+        error?: { code?: string; message?: string };
+      };
       if (res.status === 401 && data.error?.code === "sign_in_required") {
         openSignIn({ reason: "checkout" });
         throw new Error("Please sign in to place your order.");
       }
-      if (!res.ok || !data.order) throw new Error(data.error?.message || "We couldn't place your order just now. Please try again.");
-      const saved: SavedOrder = { number: data.order.number, token, at: placedAt(), images: lines.map((l) => l.image), order: data.order };
+      if (!res.ok || !data.order)
+        throw new Error(
+          data.error?.message ||
+            "We couldn't place your order just now. Please try again.",
+        );
+      const saved: SavedOrder = {
+        number: data.order.number,
+        token,
+        at: placedAt(),
+        images: lines.map((l) => l.image),
+        order: data.order,
+      };
       rememberOrder(saved);
+      if (del !== "pickup" && addr.trim())
+        saveLastDelivery({ del, addr: addr.trim(), pin: del === "flat" ? "" : pin });
       track("order_placed", { delivery: del });
       setToken(newToken());
+      if (payNow) {
+        // Online orders count only once paid. If the shopper closes Razorpay
+        // or the payment doesn't go through, the order is withdrawn and the
+        // bag stays as it was, ready to try again.
+        setPaying(true);
+        const r = await payOrder(saved);
+        setPaying(false);
+        if (r.state === "paid") {
+          saved.order = r.order;
+          track("order_paid");
+        } else if (r.state === "closed" || (r.state === "error" && !r.charged)) {
+          track(r.state === "error" ? "payment_failed" : "payment_closed");
+          if (await dropUnpaid(saved)) {
+            setErr2(
+              r.state === "error"
+                ? `${r.message} No order was placed; your bag is still here.`
+                : "Payment wasn't completed, so no order was placed. Your bag is still here when you're ready.",
+            );
+            return;
+          }
+        }
+      }
       setStep(1);
       onPlaced(saved);
     } catch (e) {
@@ -581,11 +1013,26 @@ function Checkout({
     }
   };
   const step1 = () => {
-    if (needAddr && addr.trim().length < 4) return setErr(del === "flat" ? "Add your tower and flat number." : "Add your delivery address.");
-    if (needPin && !/^\d{6}$/.test(pin)) return setErr("Enter a 6-digit PIN code.");
-    if (del === "hyd" && !pin.startsWith("500")) return setErr("That PIN is outside Hyderabad. Pick Pan-India instead.");
+    if (needAddr && addr.trim().length < 4)
+      return setErr(
+        del === "flat"
+          ? "Add your tower and flat number."
+          : "Add your delivery address.",
+      );
+    if (needPin && !/^\d{6}$/.test(pin))
+      return setErr("Enter a 6-digit PIN code.");
+    if (del === "hyd" && !pin.startsWith("500"))
+      return setErr("That PIN is outside Hyderabad. Pick Pan-India instead.");
     if (needPin && checking) return setErr("Checking delivery prices…");
-    if (needPin && quote && !quote.available && quote.reason === "not_serviceable") return setErr("Couriers don't reach this PIN code yet. Message us on WhatsApp and we'll find a way.");
+    if (
+      needPin &&
+      quote &&
+      !quote.available &&
+      quote.reason === "not_serviceable"
+    )
+      return setErr(
+        "Couriers don't reach this PIN code yet. Message us on WhatsApp and we'll find a way.",
+      );
     if (needPin) savePin(pin);
     setErr("");
     track("checkout_delivery_chosen", { checkout_delivery: del });
@@ -594,24 +1041,48 @@ function Checkout({
 
   return (
     <>
-      <div className={`e-overlay ${open ? "open" : ""}`} onClick={onClose} aria-hidden="true" />
-      <div ref={box} className={`e-sheet ${open ? "open" : ""}`} data-clarity-mask="true" role="dialog" aria-modal="true" aria-labelledby="h-co" data-kind="pre" inert={!open}>
+      <div
+        className={`e-overlay ${open ? "open" : ""}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        ref={box}
+        className={`e-sheet ${open ? "open" : ""}`}
+        data-clarity-mask="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="h-co"
+        data-kind="pre"
+        inert={!open}
+      >
         <div className="dz d-pre">
           <div className="d-pre-drag">
             <span className="d-sheet-handle" />
             <div className="d-pre-top">
               <p className="d-eyebrow">Almost there</p>
-              <button className="d-sheet-close" onClick={onClose} aria-label="Close">
+              <button
+                className="d-sheet-close"
+                onClick={onClose}
+                aria-label="Close"
+              >
                 <Icon name="x" size={16} />
               </button>
             </div>
           </div>
           <div className="d-pc-track">
             <div className="d-pc-panel" data-pos={pos(1)} inert={step !== 1}>
-              <h2 className="d-precheckout-title" id={step === 1 ? "h-co" : undefined}>
+              <h2
+                className="d-precheckout-title"
+                id={step === 1 ? "h-co" : undefined}
+              >
                 Where should we deliver?
               </h2>
-              <div className="d-pre-opts" role="radiogroup" aria-label="Delivery">
+              <div
+                className="d-pre-opts"
+                role="radiogroup"
+                aria-label="Delivery"
+              >
                 {DELIVERY.map((o) => (
                   <label key={o.id} className="d-pre-opt">
                     <input
@@ -623,30 +1094,52 @@ function Checkout({
                         setDel(o.id);
                         setErr("");
                         // The last pincode checked on a product page fills in here.
-                        if (!pin && (o.id === "hyd" || o.id === "india")) setPin(savedPin());
+                        if (!pin && (o.id === "hyd" || o.id === "india"))
+                          setPin(savedPin());
                       }}
                     />
                     <span>{o.label}</span>
                   </label>
                 ))}
               </div>
-              {needAddr && del !== "flat" && signedIn && addresses && addresses.length > 0 && (
-                <div className="a-saved" role="group" aria-label="Saved addresses">
-                  {addresses.map((a) => (
-                    <button key={a.id} type="button" aria-pressed={picked === a.id} onClick={() => pickAddress(a)}>
-                      {a.is_default ? "★ " : ""}
-                      {a.line1}, {a.pin}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {needAddr &&
+                del !== "flat" &&
+                signedIn &&
+                addresses &&
+                addresses.length > 0 && (
+                  <div
+                    className="a-saved"
+                    role="group"
+                    aria-label="Saved addresses"
+                  >
+                    {addresses.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        aria-pressed={pickedId === a.id}
+                        onClick={() => pickAddress(a)}
+                      >
+                        {a.is_default ? "★ " : ""}
+                        {a.line1}, {a.pin}
+                      </button>
+                    ))}
+                  </div>
+                )}
               {needAddr && (
                 <div className="d-phone-field d-precheckout-pin">
                   <input
                     value={addr}
                     onChange={(e) => setAddr(e.target.value.slice(0, 160))}
-                    placeholder={del === "flat" ? "Tower and flat number" : "Delivery address"}
-                    aria-label={del === "flat" ? "Tower and flat number" : "Delivery address"}
+                    placeholder={
+                      del === "flat"
+                        ? "Tower and flat number"
+                        : "Delivery address"
+                    }
+                    aria-label={
+                      del === "flat"
+                        ? "Tower and flat number"
+                        : "Delivery address"
+                    }
                     autoComplete={del === "flat" ? "off" : "street-address"}
                   />
                 </div>
@@ -654,7 +1147,9 @@ function Checkout({
               <div className="d-phone-field d-precheckout-pin">
                 <input
                   value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  onChange={(e) =>
+                    setPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
                   onKeyDown={(e) => e.key === "Enter" && step1()}
                   inputMode="numeric"
                   maxLength={6}
@@ -667,7 +1162,12 @@ function Checkout({
                 </span>
               </div>
               {needPin && (checking || options.length > 0) && (
-                <div className="d-ship-opts" role="radiogroup" aria-label="Delivery speed" aria-busy={checking}>
+                <div
+                  className="d-ship-opts"
+                  role="radiogroup"
+                  aria-label="Delivery speed"
+                  aria-busy={checking}
+                >
                   {checking ? (
                     <>
                       <span className="d-pin-skel" />
@@ -676,14 +1176,25 @@ function Checkout({
                   ) : (
                     options.map((o) => (
                       <label key={o.speed} className="d-ship-opt">
-                        <input type="radio" name="co-speed" value={o.speed} checked={chosen?.speed === o.speed} onChange={() => setSpeed(o.speed)} />
+                        <input
+                          type="radio"
+                          name="co-speed"
+                          value={o.speed}
+                          checked={chosen?.speed === o.speed}
+                          onChange={() => setSpeed(o.speed)}
+                        />
                         <span className="d-ship-opt-body">
                           <span>
-                            {SPEED_NAME[o.speed]} {o.speed === "express" && <Icon name="sparkle" size={12} />}
+                            {SPEED_NAME[o.speed]}{" "}
+                            {o.speed === "express" && (
+                              <Icon name="sparkle" size={12} />
+                            )}
                           </span>
                           <small>
                             {etaText(o, pin)}
-                            {shortDate(o.by) ? `, arrives by ${shortDate(o.by)}` : ""}
+                            {shortDate(o.by)
+                              ? `, arrives by ${shortDate(o.by)}`
+                              : ""}
                           </small>
                         </span>
                         <span className="d-ship-opt-price">
@@ -723,11 +1234,19 @@ function Checkout({
                       {lines.slice(0, 2).map((l) => (
                         <span key={l.key} className="d-pc-thumb">
                           {l.image && (
-                            <SafeImg src={l.image} alt="" loading="lazy" decoding="async" draggable={false} />
+                            <SafeImg
+                              src={l.image}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              draggable={false}
+                            />
                           )}
                         </span>
                       ))}
-                      {lines.length > 2 && <span className="d-pc-more">+{lines.length - 2}</span>}
+                      {lines.length > 2 && (
+                        <span className="d-pc-more">+{lines.length - 2}</span>
+                      )}
                       <span className="d-pc-done-mark">
                         <Icon name="check" size={12} />
                       </span>
@@ -739,14 +1258,20 @@ function Checkout({
                       </p>
                       <ul className="d-pc-tags">
                         <li>
-                          <Icon name="check" size={11} /> {chosen ? `${SPEED_NAME[chosen.speed]} · ${inr(chosen.price)}` : d.tag}
+                          <Icon name="check" size={11} />{" "}
+                          {chosen
+                            ? `${SPEED_NAME[chosen.speed]} · ${inr(chosen.price)}`
+                            : d.tag}
                         </li>
                         <li>
                           <Icon name="tag" size={11} /> Wrapped &amp; tagged
                         </li>
                       </ul>
                     </div>
-                    <button className="d-pin-link d-pc-change" onClick={() => setStep(1)}>
+                    <button
+                      className="d-pin-link d-pc-change"
+                      onClick={() => setStep(1)}
+                    >
                       Change
                     </button>
                   </div>
@@ -755,8 +1280,12 @@ function Checkout({
                       <h2 className="d-precheckout-title" id="h-co">
                         Sign in to place your order
                       </h2>
-                      <p className="d-pre-legal" style={{ marginTop: 0, textAlign: "left" }}>
-                        One quick code on your mobile, then your orders, addresses and wishlist stay with you on any device.
+                      <p
+                        className="d-pre-legal"
+                        style={{ marginTop: 0, textAlign: "left" }}
+                      >
+                        One quick code on your mobile, then your orders,
+                        addresses and wishlist stay with you on any device.
                       </p>
                     </>
                   ) : signedIn ? (
@@ -765,7 +1294,11 @@ function Checkout({
                         Ordering as
                       </h2>
                       <div className="a-who">
-                        <span className="a-avatar">{(account.first_name || "M").slice(0, 1).toUpperCase()}</span>
+                        <span className="a-avatar">
+                          {(account.first_name || "M")
+                            .slice(0, 1)
+                            .toUpperCase()}
+                        </span>
                         <span className="a-who-txt">
                           <b>{account.name || "Your account"}</b>
                           +91 {account.phone}
@@ -774,23 +1307,29 @@ function Checkout({
                     </>
                   ) : (
                     <>
-                    <h2 className="d-precheckout-title" id="h-co">
-                      Your mobile number
-                    </h2>
-                    <div className="d-phone-field">
-                      <span className="d-phone-field-prefix">+91</span>
-                      <input
-                        ref={mobRef}
-                        value={mob}
-                        onChange={(e) => setMob(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                        onKeyDown={(e) => e.key === "Enter" && !busy && void place()}
-                        inputMode="numeric"
-                        maxLength={10}
-                        placeholder="10-digit mobile"
-                        autoComplete="tel-national"
-                        aria-label="Mobile number"
-                      />
-                    </div>
+                      <h2 className="d-precheckout-title" id="h-co">
+                        Your mobile number
+                      </h2>
+                      <div className="d-phone-field">
+                        <span className="d-phone-field-prefix">+91</span>
+                        <input
+                          ref={mobRef}
+                          value={mob}
+                          onChange={(e) =>
+                            setMob(
+                              e.target.value.replace(/\D/g, "").slice(0, 10),
+                            )
+                          }
+                          onKeyDown={(e) =>
+                            e.key === "Enter" && !busy && void place()
+                          }
+                          inputMode="numeric"
+                          maxLength={10}
+                          placeholder="10-digit mobile"
+                          autoComplete="tel-national"
+                          aria-label="Mobile number"
+                        />
+                      </div>
                     </>
                   )}
                   <p className="d-precheckout-err" aria-live="polite">
@@ -798,18 +1337,45 @@ function Checkout({
                   </p>
                   {ship > 0 && (
                     <p className="d-ship-note">
-                      Total {inr(itemsTotal + ship)}, with {inr(ship)} {SPEED_NAME[chosen!.speed].toLowerCase()} delivery
+                      Total {inr(itemsTotal + ship)}, with {inr(ship)}{" "}
+                      {SPEED_NAME[chosen!.speed].toLowerCase()} delivery
                     </p>
                   )}
                   <div className="d-pc-actions">
-                    <button className="d-sum-cta d-precheckout-cta" onClick={() => void place()} disabled={busy} aria-busy={busy}>
-                      {gate ? "Sign in to continue" : busy ? "Placing your order…" : "Place order"} {!busy && <Icon name="arrowR" size={16} />}
+                    <button
+                      className="d-sum-cta d-precheckout-cta"
+                      onClick={() => void place()}
+                      disabled={busy}
+                      aria-busy={busy}
+                    >
+                      {gate
+                        ? "Sign in to continue"
+                        : paying
+                          ? "Waiting for payment…"
+                          : busy
+                            ? "Placing your order…"
+                            : payNow
+                              ? "Continue to payment"
+                              : "Place order"}{" "}
+                      {!busy && <Icon name="arrowR" size={16} />}
                     </button>
                   </div>
                   <label className="d-pc-optin">
-                    <input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} /> Order updates on WhatsApp
+                    <input
+                      type="checkbox"
+                      checked={updates}
+                      onChange={(e) => setUpdates(e.target.checked)}
+                    />{" "}
+                    Order updates on WhatsApp
                   </label>
-                  <p className="d-pre-legal">Nothing is charged now. We confirm stock, then send you a UPI link.{signedIn ? "" : " Your number is used only for this order."}</p>
+                  <p className="d-pre-legal">
+                    {payNow
+                      ? "Pay securely by UPI, card or netbanking through Razorpay. We never see your card or UPI PIN."
+                      : "Nothing is charged now. We confirm stock, then send you a UPI link."}
+                    {signedIn
+                      ? ""
+                      : " Your number is used only for this order."}
+                  </p>
                 </>
               )}
             </div>
