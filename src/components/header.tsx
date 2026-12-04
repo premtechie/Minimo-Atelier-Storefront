@@ -26,7 +26,7 @@ const PILLS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "All", icon: "grid" },
   { href: "/shop/return-gifts", label: "Return gifts", icon: "gift" },
   { href: "/build", label: "Build your own", icon: "wand" },
-  { href: "/shop/kids", label: "Kids' favourites", icon: "bottle" },
+  { href: "/search?q=bottle", label: "Bottles", icon: "bottle" },
   { href: "/for-her", label: "For her", icon: "earring" },
   { href: "/jewellery", label: "Jewellery", icon: "gem" },
   { href: "/for-him", label: "For him", icon: "watch" },
