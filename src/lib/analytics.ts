@@ -143,11 +143,37 @@ export type WaContext = {
   source: string;
   /** Short code that is also tagged on the Clarity recording. */
   ref: string;
+  /** The product or pack on screen when the button was tapped. */
+  item?: SeenItem;
+  /** The collection on screen, e.g. "Return gifts under ₹99". */
+  collection?: string;
+  /** Other products and packs looked at earlier this visit, newest first. */
+  recent?: SeenItem[];
 };
+
+export type SeenItem = {
+  kind: "product" | "pack";
+  /** SKU for a product, pack id for a pack. */
+  code: string;
+  name: string;
+  /** The chosen variant, e.g. "Colour: Pink". */
+  detail?: string;
+  /** Full address of its page. */
+  url: string;
+};
+
+const named = (i: SeenItem) => `${i.name}${i.detail ? ` (${i.detail})` : ""}`;
+/** "Unicorn Bottle (SKU BOT-012)": the name the chat reader knows, plus the code to look it up. */
+export const seenLabel = (i: SeenItem) => `${named(i)} (${i.kind === "pack" ? "Pack" : "SKU"} ${i.code})`;
 
 /** The lines added under the shopper's message, so the chat itself says where it came from. */
 export function waFooter(c: WaContext): string {
-  return [`—`, `Sent from minimoatelier.in`, `Page: ${c.page}`, `Button: ${c.button}`, `Came via: ${c.source}`, `Ref: ${c.ref}`].join("\n");
+  const lines = [`—`, `Sent from minimoatelier.in`, `Page: ${c.page}`];
+  if (c.item) lines.push(`${c.item.kind === "pack" ? "Pack" : "Product"}: ${seenLabel(c.item)}`, `Link: ${c.item.url}`);
+  if (c.collection) lines.push(`Collection: ${c.collection}`);
+  if (c.recent?.length) lines.push(`${c.item ? "Also looked at" : "Looked at"}: ${c.recent.map(seenLabel).join("; ")}`);
+  lines.push(`Button: ${c.button}`, `Came via: ${c.source}`, `Ref: ${c.ref}`);
+  return lines.join("\n");
 }
 
 /** Is this link a chat with the shop (wa.me/<number> or api.whatsapp.com/send?phone=)? A share link to a friend has no number. */

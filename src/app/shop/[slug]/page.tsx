@@ -1,3 +1,4 @@
+import { NoteCollection } from "@/components/note-seen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -101,6 +102,7 @@ export default async function Collection({ params, searchParams }: { params: Pro
   return (
     <>
       <InnerHeader />
+      <NoteCollection name={title} />
       <main id="main" className="m-wrap m-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
         <Offline ok={store.ok} />

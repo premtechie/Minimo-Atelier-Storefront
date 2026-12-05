@@ -1,4 +1,4 @@
-import { bulkRate } from "./merch";
+import { bulkRate, COMBO_RATE } from "./merch";
 
 /*
  * The cart lives in the shopper's browser (localStorage). Each line keeps the
@@ -29,6 +29,8 @@ export type CartLine = {
   bulk?: boolean;
   /** A gift hamper sold as one product: never earns free delivery. */
   hamper?: boolean;
+  /** A ready-made return gift combo: COMBO_RATE off, on top of any bulk discount. */
+  combo?: boolean;
 };
 
 export type PriceLookup = (sku: string) => { price: number; cap: number; name: string; mrp?: number | null } | undefined;
@@ -45,8 +47,8 @@ export function unitPrice(line: Pick<CartLine, "parts">, lookup: PriceLookup): n
 }
 
 /** Bulk discount only applies to return gifts: packs, builds of many bags, or many of one piece. */
-export const lineRate = (line: Pick<CartLine, "qty" | "bulk">) => (line.bulk === false ? 0 : bulkRate(line.qty));
-export const lineTotal = (line: Pick<CartLine, "price" | "qty" | "bulk">) => line.price * line.qty * (1 - lineRate(line));
+export const lineRate = (line: Pick<CartLine, "qty" | "bulk" | "combo">) => (line.combo ? COMBO_RATE : 0) + (line.bulk === false ? 0 : bulkRate(line.qty));
+export const lineTotal = (line: Pick<CartLine, "price" | "qty" | "bulk" | "combo">) => line.price * line.qty * (1 - lineRate(line));
 
 export function cartTotals(lines: CartLine[]) {
   const gross = lines.reduce((s, l) => s + l.price * l.qty, 0);

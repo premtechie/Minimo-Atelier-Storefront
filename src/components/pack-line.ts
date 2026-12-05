@@ -13,11 +13,12 @@ export function packLine(k: ResolvedPack, qty: number, note?: string): CartLine 
     kind: "pack",
     ref: k.id,
     name: k.name,
-    price: k.price,
+    price: k.gross,
     qty,
     image: k.art,
     parts,
     note: note || undefined,
-    detail: [...k.parts.map((x) => x.product.name), k.bagProduct.name, k.tagProduct?.name].filter(Boolean).join(", "),
+    ...(k.combo ? { combo: true } : {}),
+    detail: [...k.parts.map((x, i) => x.product.name + (k.items[i]?.variant ? ` (${k.items[i].variant})` : "")), k.bagProduct.name, k.tagProduct?.name].filter(Boolean).join(", "),
   };
 }
