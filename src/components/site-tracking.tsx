@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { metaPageView, metaSearch, metaViewContent } from "@/lib/meta-pixel";
 import { isShopChat, isWhatsApp, keepRecording, landingSource, newRef, pageLabel, SITE_ENV, slug, track, withFooter, type SeenItem, type WaContext } from "@/lib/analytics";
 
 const KEY = "minimo-visit-v1";
@@ -154,9 +155,14 @@ export function SiteTracking() {
     };
     const name = views[a];
     if (name) track(name, a === "product" || a === "packs" || a === "shop" ? { [`viewed_${a}`]: decodeURIComponent(b) } : undefined);
+    metaPageView();
+    if (b && (a === "product" || a === "packs")) metaViewContent(decodeURIComponent(b), a === "packs" ? "pack" : "product");
     if (a === "search") {
       const q = new URLSearchParams(location.search).get("q")?.trim();
-      if (q) track("search", { search_term: q.slice(0, 40) });
+      if (q) {
+        track("search", { search_term: q.slice(0, 40) });
+        metaSearch(q);
+      }
     }
   }, [path]);
 
