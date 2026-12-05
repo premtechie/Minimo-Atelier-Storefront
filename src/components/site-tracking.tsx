@@ -72,6 +72,17 @@ function buttonName(a: HTMLAnchorElement | null, fallback = "WhatsApp link") {
   return named.replace(/\s+/g, " ").trim().slice(0, 50) || fallback;
 }
 
+/** Saves the tap in the admin's WhatsApp enquiries list. Fire-and-forget: a beacon survives the page going to WhatsApp. */
+function logEnquiry(c: WaContext) {
+  try {
+    const short = (i: SeenItem) => ({ kind: i.kind, code: i.code, name: i.name, detail: i.detail });
+    const body = JSON.stringify({ ref: c.ref, button: c.button, page: c.page, source: c.source, path: location.pathname, item: c.item ? short(c.item) : null, collection: c.collection ?? null, recent: (c.recent ?? []).map(short) });
+    navigator.sendBeacon?.("/api/wa-enquiry", new Blob([body], { type: "application/json" }));
+  } catch {
+    /* never in the way of the chat */
+  }
+}
+
 /** Records a WhatsApp tap and returns the link with "where from" lines added (for shop chats). */
 export function waTap(href: string, button: string): string {
   const v = visit();
@@ -84,6 +95,7 @@ export function waTap(href: string, button: string): string {
   track("whatsapp_click", { wa_ref: v.ref, wa_button: button, wa_page: ctx.page, wa_product: about ? `${about.code} ${about.name}` : "", wa_collection: ctx.collection ?? "" });
   track(`whatsapp_${slug(button)}`);
   keepRecording("whatsapp_click");
+  logEnquiry(ctx);
   return withFooter(href, ctx);
 }
 
