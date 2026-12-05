@@ -1,5 +1,5 @@
 import type { ApiCatalogue, Pack, Product, ResolvedPack, Section } from "./types";
-import { cardArtFor, cutoutFor, herGroupFor, PACKS, roleFor, sectionsFor, tabFor } from "./merch";
+import { cardArtFor, COMBO_RATE, cutoutFor, herGroupFor, PACKS, roleFor, sectionsFor, tabFor } from "./merch";
 import { productHref } from "./format";
 
 export type Store = {
@@ -57,9 +57,10 @@ export function resolvePack(pack: Pack, bySku: Map<string, Product>): ResolvedPa
     parts.push({ product, qty: it.qty });
   }
   const all = [...parts, { product: bagProduct, qty: 1 }, ...(tagProduct ? [{ product: tagProduct, qty: 1 }] : [])];
-  const price = all.reduce((s, x) => s + x.product.price * x.qty, 0);
+  const gross = all.reduce((s, x) => s + x.product.price * x.qty, 0);
+  const price = pack.combo ? Math.round(gross * (1 - COMBO_RATE)) : gross;
   const canMake = Math.min(...all.map((x) => Math.floor(stockCap(x.product) / x.qty)));
-  return { ...pack, price, parts, bagProduct, tagProduct, canMake };
+  return { ...pack, price, gross, parts, bagProduct, tagProduct, canMake };
 }
 
 export function buildCatalogue(data: ApiCatalogue | null): Store {
@@ -85,3 +86,4 @@ export function pairsFor(store: Store, opts: { skip: Set<string>; bags: number; 
   const extras = featured(sameTab.length >= opts.extras ? sameTab : pool).slice(0, opts.extras);
   return [...bags, ...extras].map((p) => ({ sku: p.sku, name: p.name, price: p.price, img: (p.photoUrl ?? p.art)!, href: productHref(p.sku), cap: stockCap(p) }));
 }
+

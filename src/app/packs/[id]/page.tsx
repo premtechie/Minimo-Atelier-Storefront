@@ -59,7 +59,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
     { sku: k.bagProduct.sku, qty: 1 },
     ...(k.tagProduct ? [{ sku: k.tagProduct.sku, qty: 1 }] : []),
   ];
-  const detail = [...k.parts.map((x) => x.product.name), k.bagProduct.name, k.tagProduct?.name].filter(Boolean).join(", ");
+  const detail = [...k.parts.map((x, i) => x.product.name + (k.items[i]?.variant ? ` (${k.items[i].variant})` : "")), k.bagProduct.name, k.tagProduct?.name].filter(Boolean).join(", ");
   const pic = (p: Product) => (p.photoUrl ? { src: p.photoUrl, sample: false } : p.art ? { src: p.art, sample: true } : null);
   const images: GalleryImage[] = [{ src: k.art, alt: k.name, sample: true }];
   for (const x of [...k.parts.map((y) => y.product), k.bagProduct]) {
@@ -100,10 +100,10 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
           <div className="d-pdp-grid d-pdp-grid--fold">
             <Gallery images={images} wishId={`pack:${k.id}`} name={k.name} />
             <BuyBox
-              eyebrow="Return gifts"
-              badge="Ready-made · wrapped & tagged"
+              eyebrow={k.combo ? `Return gift combo · ${k.combo.for}, ${k.combo.ages}` : "Return gifts"}
+              badge={k.combo ? `${k.combo.point} combo · 10% off the items` : "Ready-made · wrapped & tagged"}
               title={k.name}
-              item={{ kind: "pack", ref: k.id, name: k.name, price: k.price, image: k.art, parts, detail, max: k.canMake, bulk: true, nameTag: true }}
+              item={{ kind: "pack", ref: k.id, name: k.name, price: k.gross, image: k.art, parts, detail, max: k.canMake, bulk: true, nameTag: true, ...(k.combo ? { combo: true } : {}) }}
             />
           </div>
         </section>

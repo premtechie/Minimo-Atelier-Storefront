@@ -12,21 +12,104 @@ import { waLink } from "@/lib/whatsapp";
 import { FullTour } from "./store-tour";
 import { openSearch } from "./search-sheet";
 
-/** `wide`: only in the top bar from 1024px; narrower screens reach it from the menu. */
-export const NAV: { href: string; label: string; wide?: boolean }[] = [
-  { href: "/shop/return-gifts", label: "Shop" },
-  { href: "/build", label: "Build your own" },
-  { href: "/for-her", label: "For her" },
-  { href: "/jewellery", label: "Jewellery" },
-  { href: "/for-him", label: "For him" },
+type Drop = { links: [string, string][]; feat: "bottles" | "shop" };
+/** The inner-page menu. `wide`: only in the top bar from 1024px; narrower screens reach it from the menu. */
+export const NAV: { href: string; label: string; wide?: boolean; drop?: Drop }[] = [
+  {
+    href: "/c/bottles",
+    label: "Bottles",
+    drop: {
+      links: [["All bottles & tumblers", "/c/bottles"], ["1200 ml tumblers", "/c/bottles?type=tumbler"], ["Kids sippers", "/c/bottles?type=sipper"], ["Glass", "/c/bottles?type=glass"], ["Flasks", "/c/bottles?type=flask"], ["Toppers & charms", "/c/bottles?type=topper"]],
+      feat: "bottles",
+    },
+  },
+  { href: "/c/trending", label: "Trending" },
+  { href: "/c/best-sellers", label: "Best sellers" },
+  {
+    href: "/shop/all",
+    label: "Shop",
+    drop: {
+      links: [["New in", "/c/new"], ["Stationery", "/c/stationery"], ["Toys", "/c/toys"], ["Hair & jewellery", "/c/hair-jewellery"], ["Bags, lunch & home", "/c/bags-home"], ["Under ₹99", "/c/under-99"]],
+      feat: "shop",
+    },
+  },
+  { href: "/shop/return-gifts", label: "Return gifts" },
   { href: "/visit-our-store", label: "Visit store", wide: true },
 ];
+
+type Feat = { name: string; href: string; img: string | null };
+let featCache: Promise<Record<string, Feat[]>> | null = null;
+/** The drop-down pictures, fetched once on the first hover or focus. */
+function useFeat(on: boolean) {
+  const [feat, setFeat] = useState<Record<string, Feat[]> | null>(null);
+  useEffect(() => {
+    if (!on || feat) return;
+    featCache ??= fetch("/api/menu")
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+    let live = true;
+    featCache.then((f) => live && setFeat(f));
+    return () => {
+      live = false;
+    };
+  }, [on, feat]);
+  return feat;
+}
+
+function NavItem({ n, path }: { n: (typeof NAV)[number]; path: string }) {
+  const [hot, setHot] = useState(false);
+  const feat = useFeat(hot);
+  const current = path === n.href.split("?")[0] || (n.label === "Shop" && (path.startsWith("/shop/all") || (path.startsWith("/c/") && !/^\/c\/(bottles|trending|best-sellers)/.test(path)))) || (n.label === "Bottles" && path.startsWith("/c/bottles"));
+  if (!n.drop)
+    return (
+      <Link href={n.href} className={n.wide ? "m-nav-wide" : undefined} aria-current={current ? "page" : undefined}>
+        {n.label}
+      </Link>
+    );
+  const d = n.drop;
+  const pics = feat?.[d.feat] ?? [];
+  return (
+    <div
+      className="m-nav-dd"
+      onPointerEnter={() => setHot(true)}
+      onFocus={() => setHot(true)}
+      onKeyDown={(e) => e.key === "Escape" && (document.activeElement as HTMLElement | null)?.blur()}
+    >
+      <Link href={n.href} aria-current={current ? "page" : undefined} aria-haspopup="true">
+        {n.label}
+        <svg className="m-nav-caret" viewBox="0 0 10 6" width="9" height="6" aria-hidden="true">
+          <path d="M0 0h10L5 6z" fill="currentColor" />
+        </svg>
+      </Link>
+      <div className="m-mega" role="menu">
+        <ul>
+          {d.links.map(([label, href]) => (
+            <li key={href}>
+              <Link href={href} role="menuitem">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="m-mega-feat">
+          {pics.map((f) => (
+            <Link key={f.href} href={f.href} role="menuitem">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {f.img && <img src={f.img} alt="" loading="lazy" decoding="async" />}
+              <span>{f.name}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const PILLS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "All", icon: "grid" },
   { href: "/shop/return-gifts", label: "Return gifts", icon: "gift" },
   { href: "/build", label: "Build your own", icon: "wand" },
-  { href: "/shop/kids", label: "Kids' favourites", icon: "bottle" },
+  { href: "/search?q=bottle", label: "Bottles", icon: "bottle" },
   { href: "/for-her", label: "For her", icon: "earring" },
   { href: "/jewellery", label: "Jewellery", icon: "gem" },
   { href: "/for-him", label: "For him", icon: "watch" },
@@ -34,6 +117,10 @@ const PILLS: { href: string; label: string; icon: IconName }[] = [
 
 const MENU: { href: string; label: string }[] = [
   { href: "/shop/return-gifts", label: "Shop all" },
+  { href: "/c/bottles", label: "Bottles & tumblers" },
+  { href: "/c/trending", label: "Trending" },
+  { href: "/c/best-sellers", label: "Best sellers" },
+  { href: "/c/new", label: "New in" },
   { href: "/build", label: "Build your own" },
   { href: "/shop/kids", label: "Kids' favourites" },
   { href: "/for-her", label: "For her" },
@@ -274,9 +361,7 @@ export function InnerHeader() {
           <Logo className="m-logo--in" />
           <nav className="m-hin-nav" aria-label="Main">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={n.wide ? "m-nav-wide" : undefined} aria-current={path === n.href || path.startsWith(n.href + "/") || (n.label === "Shop" && path.startsWith("/shop/")) ? "page" : undefined}>
-                {n.label}
-              </Link>
+              <NavItem key={n.href} n={n} path={path} />
             ))}
           </nav>
           <div className="m-hin-icons">

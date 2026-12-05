@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Allura, DM_Sans, Montserrat, Varela_Round } from "next/font/google";
 import { Clarity } from "@/components/clarity";
+import { Suspense } from "react";
 import { Footer } from "@/components/footer";
+import { NavProgress } from "@/components/nav-progress";
 import { SiteTracking } from "@/components/site-tracking";
 import { WaFab } from "@/components/wa-fab";
 import { SearchSheet } from "@/components/search-sheet";
@@ -46,6 +48,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-IN" className={`${display.variable} ${ui.variable} ${badge.variable} ${script.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(siteGraph()) }} />
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <ShopProvider>
           <AccountProvider>
             <a className="m-skip" href="#main">
