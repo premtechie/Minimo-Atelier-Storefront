@@ -85,6 +85,7 @@ export function BottleHero({ items }: { items: Product[] }) {
       <div className="m-hero-titlerow">
         <section className="m-facts" aria-label="Store facts">
           <figure className="m-fact m-fact--l">
+            <Link className="m-fact-hit" href="/visit-our-store" aria-label="Visit our store in Honer Vivantis" />
             <blockquote className="m-fact-text">See every bottle in person before you order.</blockquote>
             <figcaption className="m-fact-foot">
               <span className="m-fact-icon">
@@ -97,6 +98,7 @@ export function BottleHero({ items }: { items: Product[] }) {
             </figcaption>
           </figure>
           <figure className="m-fact m-fact--r">
+            <Link className="m-fact-hit" href="/help/shipping" aria-label="Pickup and delivery times" />
             <blockquote className="m-fact-text" suppressHydrationWarning>
               Order today, ready by {dayAfter(2).split(",")[0]}. Wrapped by hand.
             </blockquote>
