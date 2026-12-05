@@ -31,3 +31,9 @@ For every pull request:
    verified. Never push to `main` or `storefront-v1` directly.
 5. After a release, merge the production branch back into `preview` so the
    previews match production plus whatever is still being tested.
+
+## Design rules
+
+Read `DESIGN.md` before building or restyling any UI. It lists the colours,
+type, radii, shadows and component rules. Use the CSS variables it names
+instead of raw values.
