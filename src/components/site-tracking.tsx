@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { metaPageView, metaSearch, metaViewContent } from "@/lib/meta-pixel";
-import { isShopChat, isWhatsApp, keepRecording, landingSource, newRef, pageLabel, SITE_ENV, slug, track, withFooter, type WaContext } from "@/lib/analytics";
+import { isShopChat, isWhatsApp, keepRecording, landingSource, newRef, pageLabel, SITE_ENV, slug, track, withFooter, type SeenItem, type WaContext } from "@/lib/analytics";
 
 const KEY = "minimo-visit-v1";
 type Visit = { source: string; landing: string; ref: string };
@@ -30,6 +30,42 @@ export function visit(): Visit {
   return v;
 }
 
+/* What this visit has looked at, so a chat started from the menu or the home page still names the products. */
+const SEEN = "minimo-seen-v1";
+type Seen = { path: string; item?: SeenItem; collection?: string };
+
+function seenList(): Seen[] {
+  try {
+    const l = JSON.parse(sessionStorage.getItem(SEEN) || "[]");
+    return Array.isArray(l) ? (l as Seen[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Notes the product, pack or collection on this page (newest first, a short list kept for the tab). */
+export function noteSeen(s: Omit<Seen, "path">) {
+  try {
+    const path = location.pathname;
+    const same = (x: Seen) => (s.item ? x.item?.kind === s.item.kind && x.item.code === s.item.code : x.path === path);
+    const list = [{ ...s, path }, ...seenList().filter((x) => !same(x))].slice(0, 8);
+    sessionStorage.setItem(SEEN, JSON.stringify(list));
+  } catch {
+    /* private mode: the chat still says which page */
+  }
+}
+
+/** The product or collection on this page, and up to three other products looked at before it. */
+export function seenContext(path: string): Pick<WaContext, "item" | "collection" | "recent"> {
+  const list = seenList();
+  const here = list.find((x) => x.path === path);
+  const recent = list
+    .filter((x) => x.item && x !== here)
+    .map((x) => x.item!)
+    .slice(0, 3);
+  return { item: here?.item, collection: here?.collection, recent };
+}
+
 /** What to call a WhatsApp button: its data-wa-source, else its label or text. */
 function buttonName(a: HTMLAnchorElement | null, fallback = "WhatsApp link") {
   const named = a?.dataset.waSource || a?.getAttribute("aria-label") || a?.textContent || "";
@@ -39,12 +75,13 @@ function buttonName(a: HTMLAnchorElement | null, fallback = "WhatsApp link") {
 /** Records a WhatsApp tap and returns the link with "where from" lines added (for shop chats). */
 export function waTap(href: string, button: string): string {
   const v = visit();
-  const ctx: WaContext = { button, page: pageLabel(location.pathname), source: v.source, ref: v.ref };
+  const ctx: WaContext = { button, page: pageLabel(location.pathname), source: v.source, ref: v.ref, ...seenContext(location.pathname) };
   if (!isShopChat(href)) {
     track("whatsapp_share", { wa_share_from: ctx.page });
     return href;
   }
-  track("whatsapp_click", { wa_ref: v.ref, wa_button: button, wa_page: ctx.page });
+  const about = ctx.item ?? ctx.recent?.[0];
+  track("whatsapp_click", { wa_ref: v.ref, wa_button: button, wa_page: ctx.page, wa_product: about ? `${about.code} ${about.name}` : "", wa_collection: ctx.collection ?? "" });
   track(`whatsapp_${slug(button)}`);
   keepRecording("whatsapp_click");
   return withFooter(href, ctx);
