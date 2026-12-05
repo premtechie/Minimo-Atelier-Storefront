@@ -19,6 +19,7 @@ import { waLink } from "@/lib/whatsapp";
 import { DeliveryCheck } from "./delivery-check";
 import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
+import { noteSeen } from "./site-tracking";
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
@@ -238,6 +239,11 @@ export function BuyBox({
     io.observe(el);
     return () => io.disconnect();
   }, []);
+  // So a WhatsApp chat started here, or later from the menu, names this product.
+  useEffect(() => {
+    if (item.kind !== "product" && item.kind !== "pack") return;
+    noteSeen({ item: { kind: item.kind, code: item.ref, name: item.name, detail: item.detail, url: location.origin + location.pathname } });
+  }, [item.kind, item.ref, item.name, item.detail]);
   const set = (n: number) => setQ(Math.max(1, Math.min(item.max, Math.min(999, Math.round(n) || 1))));
   const rate = (item.combo ? COMBO_RATE : 0) + (item.bulk ? bulkRate(q) : 0);
   const now = item.price * (1 - rate);
