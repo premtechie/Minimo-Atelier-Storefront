@@ -150,3 +150,5 @@
 .a-google { margin-top: 0; gap: 10px; }
 .a-or { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-size: 12px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 1.2px; }
 .a-or::before, .a-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+/* Never taller than what iOS Safari actually shows between its toolbars. */
+.a-sheet { max-height: min(92svh, calc(100dvh - 16px)); overscroll-behavior: contain; }

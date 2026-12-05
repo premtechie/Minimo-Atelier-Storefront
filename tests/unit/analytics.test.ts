@@ -59,6 +59,21 @@ describe("WhatsApp links", () => {
     expect(text).toContain("Page: Cart");
   });
 
+  it("names the product on screen, with its code and link", () => {
+    const item = { kind: "product" as const, code: "BOT-012", name: "Unicorn Bottle", detail: "Colour: Pink", url: "https://www.minimoatelier.in/product/BOT-012" };
+    const text = new URL(withFooter("https://wa.me/917396463639", { ...ctx, page: "Product page (BOT-012)", item, recent: [{ kind: "pack", code: "k7", name: "Space pack", url: "x" }] })).searchParams.get("text")!;
+    expect(text).toContain("Page: Product page (BOT-012)\nProduct: Unicorn Bottle (Colour: Pink) (SKU BOT-012)\nLink: https://www.minimoatelier.in/product/BOT-012\nAlso looked at: Space pack (Pack k7)\nButton:");
+  });
+
+  it("lists what was looked at when the chat starts elsewhere, and names a collection", () => {
+    const recent = [
+      { kind: "product" as const, code: "A-1", name: "Lamp", url: "x" },
+      { kind: "product" as const, code: "B-2", name: "Bag", url: "y" },
+    ];
+    const text = new URL(withFooter("https://wa.me/917396463639", { ...ctx, button: "Menu: WhatsApp", collection: "Return gifts under ₹99", recent })).searchParams.get("text")!;
+    expect(text).toBe("Hi Minimo Atelier!\n\n—\nSent from minimoatelier.in\nPage: Home page\nCollection: Return gifts under ₹99\nLooked at: Lamp (SKU A-1); Bag (SKU B-2)\nButton: Menu: WhatsApp\nCame via: Instagram\nRef: MA-ABCDE");
+  });
+
   it("makes readable refs and slugs", () => {
     expect(newRef(() => 0)).toBe("MA-AAAAA");
     expect(newRef()).toMatch(/^MA-[A-HJ-NP-Z2-9]{5}$/);

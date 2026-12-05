@@ -340,3 +340,21 @@
 .d-unlock.is-done .d-unlock-bar > span { background: #3d6a4b; }
 @media (prefers-reduced-motion: reduce) { .d-unlock-bar > span { transition: none; } }
 .d-ship-opt-price s { font-weight: 400; color: var(--fg-muted); margin-right: 4px; }
+
+/* Short phone screens (and iOS Safari's floating toolbar): the delivery sheet scrolls inside itself
+   and its main button stays pinned to the bottom, so it can never be pushed out of view. */
+.e-sheet[data-kind="pre"] { max-height: min(86svh, calc(100dvh - 16px)); }
+.e-sheet[data-kind="pre"] .d-pre { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 0; }
+.e-sheet[data-kind="pre"] .d-pre-drag { position: sticky; top: 0; z-index: 3; background: var(--e-surface, #fff); }
+.e-sheet[data-kind="pre"] .d-pc-track { overflow: hidden; }
+@supports (overflow: clip) { .e-sheet[data-kind="pre"] .d-pc-track { overflow: clip; } }
+.e-sheet[data-kind="pre"] .d-pc-foot,
+.e-sheet[data-kind="pre"] .d-pc-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -4px; padding: 10px 4px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--e-surface, #fff); box-shadow: 0 -12px 12px -10px rgba(74, 46, 34, .14); }
+.e-sheet[data-kind="pre"] .d-pc-foot .d-precheckout-cta { margin-top: 0; }
+.e-sheet[data-kind="pre"] .d-precheckout-pills { margin-bottom: 6px; }
+@media (min-width: 760px) {
+  .e-sheet[data-kind="pre"] { max-height: calc(100dvh - 48px); }
+  .e-sheet[data-kind="pre"] .d-pc-foot, .e-sheet[data-kind="pre"] .d-pc-actions { padding-bottom: 16px; }
+}
+.e-sheet[data-kind="pre"] { padding-bottom: 0; }
+.e-sheet[data-kind="pre"] .d-pc-foot, .e-sheet[data-kind="pre"] .d-pc-actions { margin-top: 8px; }

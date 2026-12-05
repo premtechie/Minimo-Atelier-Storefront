@@ -217,6 +217,7 @@ export function CartView({
           note: l.note,
           detail: l.kind === "build" ? l.detail : undefined,
           bulk: l.bulk !== false,
+          ...(l.combo ? { combo: true } : {}),
           image: l.image,
         })),
       });
@@ -953,6 +954,7 @@ function Checkout({
             detail:
               l.kind === "build" || l.kind === "product" ? l.detail : undefined,
             bulk: l.bulk !== false,
+          ...(l.combo ? { combo: true } : {}),
           })),
         }),
       });
@@ -1222,9 +1224,11 @@ function Checkout({
                   <Icon name="clock" size={14} /> Ready in 48 h
                 </li>
               </ul>
-              <button className="d-sum-cta d-precheckout-cta" onClick={step1}>
-                Check delivery
-              </button>
+              <div className="d-pc-foot">
+                <button className="d-sum-cta d-precheckout-cta" onClick={step1}>
+                  Check delivery
+                </button>
+              </div>
             </div>
             <div className="d-pc-panel" data-pos={pos(2)} inert={step === 1}>
               {step === 2 && (

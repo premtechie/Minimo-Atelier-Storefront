@@ -336,6 +336,100 @@ export const PACKS: Pack[] = [
     bag: "BROW-002", tag: "TAGS-001",
     items: [{ sku: "MAGI-001", qty: 1 }, { sku: "ERAS-004", qty: 1 }, { sku: "GPEN-001", qty: 1 }, { sku: "CLAW-015", qty: 1 }],
   },
+
+  // Themed return gift combos (Dec 2026): a boys' and a girls' combo at each
+  // price point, 10% off the items total (COMBO_RATE). Generic art only.
+  {
+    id: "little-hero-pack", name: "Little Hero Pack", theme: "Action hero", art: "/art/cards/mini-puzzle.webp",
+    combo: { for: "Boys", ages: "4–8", point: "₹99" },
+    blurb: "A mini puzzle, action hero stickers, a themed pencil pack and push pencils in a thank-you bag.",
+    bag: "ROU-002", tag: "TAGS-001",
+    items: [{ sku: "PUZZ-001", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Action Hero" }, { sku: "PENCI-001", qty: 1 }, { sku: "PUSH-001", qty: 1 }],
+  },
+  {
+    id: "unicorn-tumbler", name: "Unicorn Tumbler", theme: "Unicorn", art: "/art/cards/unicorn-dreams.webp",
+    combo: { for: "Girls", ages: "3–8", point: "₹99" },
+    blurb: "A unicorn pouch, hair clips, soft hair ties and cute stickers packed inside a straw cap tumbler.",
+    bag: "BOTT-013", tag: "TAGS-001",
+    items: [{ sku: "POUCH-001", qty: 1, variant: "Unicorn" }, { sku: "CLAW-015", qty: 1 }, { sku: "HAIRT-001", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Cute Friends" }],
+  },
+  {
+    id: "space-explorer", name: "Space Explorer", theme: "Space", art: "/art/cards/little-astronaut.webp",
+    combo: { for: "Boys", ages: "4–8", point: "₹149" },
+    blurb: "A space pouch, a space stationery gift set, push pencils and action hero stickers in a space-theme bag.",
+    bag: "BROW-001", tag: "TAGS-001",
+    items: [{ sku: "POUCH-001", qty: 1, variant: "Space" }, { sku: "GIFT-001", qty: 1, variant: "Space (Navy)" }, { sku: "PUSH-001", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Action Hero" }],
+  },
+  {
+    id: "mermaid-lagoon", name: "Mermaid Lagoon", theme: "Mermaid", art: "/art/cards/brown-themed-bag.webp",
+    combo: { for: "Girls", ages: "4–8", point: "₹149" },
+    blurb: "An ice cream sharpener, hair clips, pearl hair ties and ice cream erasers in a mermaid bag.",
+    bag: "BROW-002", tag: "TAGS-001",
+    items: [{ sku: "SHAR-002", qty: 1, variant: "Mermaid" }, { sku: "CLAW-015", qty: 1 }, { sku: "HAIRT-002", qty: 1 }, { sku: "ERAS-005", qty: 1 }],
+  },
+  {
+    id: "racing-champ", name: "Racing Champ", theme: "Cars", art: "/art/cards/toy-car.webp",
+    combo: { for: "Boys", ages: "3–8", point: "₹199" },
+    blurb: "An alphabet toy car, push pencils and a mini puzzle in a paper bag.",
+    bag: "PACK-004", tag: "TAGS-001",
+    items: [{ sku: "TCAR-008", qty: 1 }, { sku: "PUSH-001", qty: 1 }, { sku: "PUZZ-001", qty: 1 }],
+  },
+  {
+    id: "little-princess", name: "Little Princess", theme: "Princess", art: "/art/cards/cartoon-hair-ties-4.webp",
+    combo: { for: "Girls", ages: "4–8", point: "₹199" },
+    blurb: "A princess metal pencil box, a hair tie and bracelet set, cute stickers and hair clips in a paper bag.",
+    bag: "PACK-004", tag: "TAGS-001",
+    items: [{ sku: "PENC-001", qty: 1, variant: "Princess" }, { sku: "HAIRT-008", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Cute Friends" }, { sku: "CLAW-015", qty: 1 }],
+  },
+  {
+    id: "dino-discovery", name: "Dino Discovery", theme: "Dino", art: "/art/cards/stationery-kit.webp",
+    combo: { for: "Boys", ages: "3–7", point: "₹249" },
+    blurb: "A dino stationery gift box, push pencils, a mini puzzle and a pop-it keychain in a large paper bag.",
+    bag: "PACK-002", tag: "TAGS-001",
+    items: [{ sku: "GIFT-002", qty: 1, variant: "Dino (Green)" }, { sku: "PUSH-001", qty: 1 }, { sku: "PUZZ-001", qty: 1 }, { sku: "KEYC-009", qty: 1 }],
+  },
+  {
+    id: "purple-dreams", name: "Purple Dreams", theme: "Pastel purple", art: "/art/cards/cat-sharpener.webp",
+    combo: { for: "Girls", ages: "6–12", point: "₹249" },
+    blurb: "A unicorn metal pencil box, a purple cat sharpener, a hair tie and bracelet set and cute stickers in a heart translucent bag.",
+    bag: "PACK-007", tag: "TAGS-001",
+    items: [{ sku: "PENC-001", qty: 1, variant: "Unicorn" }, { sku: "SHAR-003", qty: 1, variant: "Purple" }, { sku: "HAIRT-008", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Cute Friends" }],
+  },
+  {
+    id: "jungle-lunch-buddy", name: "Jungle Lunch Buddy", theme: "Dino and tiger", art: "/art/cards/lunch-box.webp",
+    combo: { for: "Boys", ages: "4–10", point: "₹299" },
+    blurb: "A small lunch bag, a triangle ruler, push pencils, action hero stickers, a pop-it keychain and a mini puzzle in a large paper bag.",
+    bag: "PACK-002", tag: "TAGS-001",
+    items: [{ sku: "LUNC-001", qty: 1, variant: "Dino or Tiger" }, { sku: "SCAL-002", qty: 1 }, { sku: "PUSH-001", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Action Hero" }, { sku: "KEYC-009", qty: 1 }, { sku: "PUZZ-001", qty: 1 }],
+  },
+  {
+    id: "pastel-glam", name: "Pastel Glam", theme: "Pastel", art: "/art/cards/heart-translucent-bag.webp",
+    combo: { for: "Girls", ages: "7–12", point: "₹299" },
+    blurb: "A small zip wallet, pearl hair ties, ice cream earrings and a hair tie and bracelet set in a heart translucent bag.",
+    bag: "PACK-007", tag: "TAGS-001",
+    items: [{ sku: "WML-001", qty: 1 }, { sku: "HAIRT-002", qty: 1 }, { sku: "EARR-027", qty: 1 }, { sku: "HAIRT-008", qty: 1 }],
+  },
+  {
+    id: "rocket-ride-hamper", name: "Rocket Ride Hamper", theme: "Space", art: "/art/cards/space-push-pencils.webp",
+    combo: { for: "Boys", ages: "4–10", point: "₹300+" },
+    blurb: "A space stationery gift box, a big zip pouch, a straw cap tumbler, a space pouch, push pencils and action hero stickers in a large paper bag.",
+    bag: "PACK-002", tag: "TAGS-001",
+    items: [{ sku: "GIFT-002", qty: 1, variant: "Space (Navy)" }, { sku: "ZIPP-001", qty: 1 }, { sku: "BOTT-013", qty: 1 }, { sku: "POUCH-001", qty: 1, variant: "Space" }, { sku: "PUSH-001", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Action Hero" }],
+  },
+  {
+    id: "pastel-unicorn-hamper", name: "Pastel Unicorn Hamper", theme: "Unicorn", art: "/art/cards/unicorn-pencil-pack.webp",
+    combo: { for: "Girls", ages: "4–10", point: "₹300+" },
+    blurb: "A pink stationery gift box, a unicorn metal pencil box, a unicorn ice cream sharpener, pearl hair ties and cute stickers in a heart translucent bag.",
+    bag: "PACK-007", tag: "TAGS-001",
+    items: [{ sku: "GIFT-002", qty: 1, variant: "Pink" }, { sku: "PENC-001", qty: 1, variant: "Unicorn" }, { sku: "SHAR-002", qty: 1, variant: "Unicorn" }, { sku: "HAIRT-002", qty: 1 }, { sku: "STIC-001", qty: 1, variant: "Cute Friends" }],
+  },
+  {
+    id: "super-racer-box", name: "Super Racer Box", theme: "Cars", art: "/art/cards/jute-window-bag.webp",
+    combo: { for: "Boys", ages: "4–10", point: "₹300+" },
+    blurb: "An alphabet toy car, a straw cap tumbler, a giraffe pen, ice cream erasers and a pop-it keychain in a jute bag.",
+    bag: "JUT-001", tag: "TAGS-001",
+    items: [{ sku: "TCAR-008", qty: 1 }, { sku: "BOTT-013", qty: 1 }, { sku: "GPEN-001", qty: 1 }, { sku: "ERAS-005", qty: 1 }, { sku: "KEYC-009", qty: 1 }],
+  },
 ];
 
 export const BUDGET_BANDS: { id: string; label: string; min: number; max: number; art: string }[] = [
@@ -353,6 +447,9 @@ export const HER_BANDS = [
 ];
 
 /** Bulk discount for return gifts (plan 9.3; owner to confirm). */
+/** Ready-made return gift combos are this much off their items total (the admin applies the same 10%). */
+export const COMBO_RATE = 0.1;
+
 export const BULK_RULES: [number, number][] = [
   [25, 0.1],
   [15, 0.05],
