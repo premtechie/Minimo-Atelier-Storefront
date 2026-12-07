@@ -271,7 +271,8 @@ export function BuyBox({
   const addNow = () => add(line());
   const unit = item.kind === "pack" ? "per guest" : "per piece";
   const more = item.combo ? "% more off" : "% off";
-  const next = q < LOW_N ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : "Best bulk price applied.";
+  // A bulk step past today's stock can't be reached, so it isn't offered.
+  const next = q < LOW_N && LOW_N <= item.max ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N && TOP_N <= item.max ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : q >= TOP_N ? "Best bulk price applied." : "";
   const save = item.price * q * rate;
   // Say the stock limit here, before the cart: when it is low, and always once
   // the picker (or the cart's) has reached it.
@@ -366,8 +367,12 @@ export function BuyBox({
                   · <span className="save">you save {inr(save)}</span>
                 </>
               )}
-              <br />
-              <span className="muted small">{next}</span>
+              {next && (
+                <>
+                  <br />
+                  <span className="muted small">{next}</span>
+                </>
+              )}
             </p>
           ) : null}
           {stock && (
