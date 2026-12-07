@@ -170,6 +170,8 @@ export type BuyItem = {
 
 const [[TOP_N, TOP_R], [LOW_N, LOW_R]] = BULK_RULES;
 const CHIPS = [10, 15, 20, 25, 30];
+/** "Only N left" shows on the product page at this many or fewer. */
+const LOW_STOCK = 20;
 const pct = (r: number) => Math.round(r * 100);
 
 function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
@@ -271,6 +273,21 @@ export function BuyBox({
   const more = item.combo ? "% more off" : "% off";
   const next = q < LOW_N ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : "Best bulk price applied.";
   const save = item.price * q * rate;
+  // Say the stock limit here, before the cart: when it is low, and always once
+  // the picker (or the cart's) has reached it.
+  const capped = Number.isFinite(item.max) && item.max > 0;
+  const atCap = capped && Math.max(q, inCart?.qty ?? 0) >= item.max;
+  const stock = !capped
+    ? null
+    : atCap
+      ? item.kind === "pack"
+        ? `That's the most we can make today: ${item.max}.`
+        : `That's all we have right now: only ${item.max} left.`
+      : item.max <= LOW_STOCK
+        ? item.kind === "pack"
+          ? `We can make ${item.max} today.`
+          : `Only ${item.max} left.`
+        : null;
 
   return (
     <div className="d-pdp-buybox">
@@ -352,12 +369,19 @@ export function BuyBox({
               <br />
               <span className="muted small">{next}</span>
             </p>
-          ) : (
-            Number.isFinite(item.max) && (
-              <p className="d-bulk-live">
-                <span className="muted small">Only {item.max} left in the store.</span>
-              </p>
-            )
+          ) : null}
+          {stock && (
+            <p className="d-pdp-stock" role="status">
+              {stock}
+              {atCap && (
+                <>
+                  {" "}
+                  <a data-wa-source="Product: need more than in stock" href={waLink(`Hi Minimo, I need more than ${item.max} × ${item.name}${item.detail ? ` (${item.detail})` : ""}. Can you arrange more?`)} target="_blank" rel="noopener">
+                    Need more? Ask us on WhatsApp
+                  </a>
+                </>
+              )}
+            </p>
           )}
         </div>
       )}

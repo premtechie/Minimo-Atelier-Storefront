@@ -13,6 +13,10 @@ describe("store", () => {
     expect(stockCap({ availability: "out_of_stock", left: null })).toBe(0);
     expect(stockCap({ availability: "few_left", left: 3 })).toBe(3);
     expect(stockCap({ availability: "in_stock", left: null })).toBe(Infinity);
+    // The admin's max_qty caps every product, not only the few-left ones.
+    expect(stockCap({ availability: "in_stock", left: null, max_qty: 12 })).toBe(12);
+    expect(stockCap({ availability: "few_left", left: 2, max_qty: 2 })).toBe(2);
+    expect(stockCap({ availability: "out_of_stock", left: null, max_qty: 0 })).toBe(0);
   });
 
   it("hides sold-out products and packs that can't be made", () => {
