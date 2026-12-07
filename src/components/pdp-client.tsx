@@ -174,10 +174,11 @@ const CHIPS = [10, 15, 20, 25, 30];
 const LOW_STOCK = 20;
 const pct = (r: number) => Math.round(r * 100);
 
-function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
+function Ticket({ q, set, max }: { q: number; set: (n: number) => void; max: number }) {
   const rate = bulkRate(q);
   const target = q < LOW_N ? LOW_N : TOP_N;
-  const need = q < LOW_N ? LOW_N - q : q < TOP_N ? TOP_N - q : 0;
+  // A step past today's stock isn't offered.
+  const need = q < LOW_N ? LOW_N - q : q < TOP_N && TOP_N <= max ? TOP_N - q : 0;
   return (
     <div className="d-ticket-wrap d-ticket-in" key={`${rate}-${need}`}>
       <button type="button" className="d-ticket" onClick={() => set(target)} aria-label={`Bulk offer: ${need ? `add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : "best bulk price unlocked"}`}>
@@ -189,7 +190,7 @@ function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
         </span>
         <span className="d-ticket-body">
           <span className="d-ticket-eyebrow">{rate ? "Bulk price applied" : "Bulk offer"}</span>
-          <span className="d-ticket-cond">{need ? `Add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : "Best bulk price unlocked"}</span>
+          <span className="d-ticket-cond">{need ? `Add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : q >= TOP_N ? "Best bulk price unlocked" : "Bulk price applied"}</span>
         </span>
         <span className="d-ticket-code">
           <span className="d-ticket-code-face">
@@ -320,10 +321,10 @@ export function BuyBox({
           <span className="d-pdp-per">{unit}</span>
         </p>
         {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
-        {item.bulk && !soldOut && (
+        {item.bulk && !soldOut && item.max >= LOW_N && (
           <div className="d-pdp-offers">
             <div className="d-ticket-rail">
-              <Ticket q={q} set={set} />
+              <Ticket q={q} set={set} max={item.max} />
             </div>
           </div>
         )}
