@@ -39,9 +39,13 @@ export function toProduct(p: ApiCatalogue["products"][number]): Product {
   };
 }
 
-/** What a shopper may order of one product: a few left means exactly that many. */
-export function stockCap(p: Pick<Product, "availability" | "left">) {
+/**
+ * What a shopper may order of one product: what the admin says one order can
+ * take, or with an older admin, a few left means exactly that many.
+ */
+export function stockCap(p: Pick<Product, "availability" | "left" | "max_qty">) {
   if (p.availability === "out_of_stock") return 0;
+  if (typeof p.max_qty === "number") return Math.max(0, Math.floor(p.max_qty));
   if (p.availability === "few_left") return p.left ?? 1;
   return Infinity;
 }
