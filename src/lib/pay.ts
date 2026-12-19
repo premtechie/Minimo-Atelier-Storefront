@@ -2,6 +2,7 @@
 
 import type { Order, SavedOrder } from "./orders";
 import { saveOrders, savedOrders } from "./orders";
+import { orderSource } from "./attribution";
 
 /*
  * Paying for an order online through Razorpay Checkout (UPI, cards,
@@ -162,7 +163,7 @@ export type MagicResult =
  */
 export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string }): Promise<MagicResult> {
   const lines = input.lines.map((l) => ({ ...l, image: l.image ? new URL(l.image, window.location.origin).href : undefined }));
-  const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note });
+  const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note, source: orderSource() });
   const code = start.data.error?.code;
   if (code === "magic_off" || code === "payments_off") return { state: "off" };
   if (code === "sign_in_required") return { state: "sign_in" };
