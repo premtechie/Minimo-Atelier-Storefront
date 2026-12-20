@@ -28,7 +28,36 @@ export function Crumbs({ trail, back }: { trail: [string, string | null][]; back
   );
 }
 
-export function Story({ name, lede, body, specs, fast }: { name: string; lede: string; body: string; specs: [IconName, string, string][]; fast?: boolean }) {
+/**
+ * The shop's own description, as written in the admin: a blank line starts a
+ * new paragraph and lines starting "- " (or "• ") are bullet points.
+ */
+export function Description({ text }: { text: string }) {
+  const blocks = text.split(/\n\s*\n/).map((b) => b.split("\n").map((l) => l.trim()).filter(Boolean)).filter((b) => b.length);
+  const bullet = /^[-•*]\s+/;
+  return (
+    <div className="d-story-desc">
+      {blocks.map((lines, i) => {
+        const items = lines.filter((l) => bullet.test(l));
+        if (items.length === lines.length)
+          return (
+            <ul key={i} className="d-story-list">
+              {items.map((l, j) => (
+                <li key={j}>{l.replace(bullet, "")}</li>
+              ))}
+            </ul>
+          );
+        return (
+          <p key={i} className="d-story-body">
+            {lines.join(" ")}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Story({ name, lede, body, description, specs, fast }: { name: string; lede: string; body: string; description?: string | null; specs: [IconName, string, string][]; fast?: boolean }) {
   return (
     <section className="d-story" aria-labelledby="h-about">
       <div className="d-story-inner">
@@ -37,7 +66,7 @@ export function Story({ name, lede, body, specs, fast }: { name: string; lede: s
           <p className="d-story-lede" id="h-about">
             {lede}
           </p>
-          <p className="d-story-body">{body}</p>
+          {description ? <Description text={description} /> : <p className="d-story-body">{body}</p>}
           <ul className="d-story-points">
             {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24 hours" : "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
               <li key={t}>

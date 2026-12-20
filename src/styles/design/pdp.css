@@ -214,6 +214,9 @@
 .d-story-text .d-eyebrow { margin: 0px 0px 12px; }
 .d-story-lede { margin: 0px; max-width: 34ch; font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 26px); font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; color: var(--brand); text-wrap: pretty; }
 .d-story-body { margin: 14px 0px 0px; max-width: 60ch; font-size: 15px; line-height: 1.7; color: var(--fg-soft); }
+.d-story-desc .d-story-body { white-space: normal; }
+.d-story-list { list-style: disc; margin: 14px 0px 0px; padding: 0px 0px 0px 20px; max-width: 60ch; display: grid; gap: 6px; font-size: 15px; line-height: 1.6; color: var(--fg-soft); }
+.d-story-list li::marker { color: var(--mm-brand-soft); }
 .d-story-points { list-style: none; margin: 24px 0px 0px; padding: 0px; display: grid; gap: 12px; }
 .d-story-points li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--fg); }
 .d-story-tick { flex-shrink: 0; width: 22px; height: 22px; margin-top: 0px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-elev); border: 1px solid var(--mm-primary-200); color: var(--brand); }

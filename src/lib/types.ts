@@ -35,6 +35,15 @@ export const ApiProduct = z.object({
    */
   max_qty: z.number().optional(),
   material: z.string().nullable(),
+  /**
+   * The product description the shop wrote in the admin: a blank line starts a
+   * new paragraph, a line starting "- " is a bullet. Null or missing (older
+   * admin) when there is none. Kept off Product (see Store.descriptions) so
+   * product cards don't carry it to the browser.
+   */
+  description: z.string().nullable().optional(),
+  /** How much it holds, as the shop writes it ("710 ml"); null or missing when not set. */
+  capacity: z.string().nullable().optional(),
   is_new: z.boolean(),
   /**
    * "Compare prices": the same item on Amazon, Flipkart and Meesho, checked by
@@ -66,7 +75,7 @@ export type BuilderRole = "packaging" | "tag" | "filler" | "hero" | "none";
 export type ProductVariant = { name: string; swatch: string | null; available: boolean; photoUrls: string[] };
 
 /** A product as the storefront uses it: the admin's fields plus where it sits on the site. */
-export type Product = ApiProduct & {
+export type Product = Omit<ApiProduct, "description"> & {
   /** Absolute URL of the shop's own photo (its product shot when it has one), or null. */
   photoUrl: string | null;
   /** The product page's further photos, after the main one. */

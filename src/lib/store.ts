@@ -10,6 +10,12 @@ export type Store = {
   live: Product[];
   bySku: Map<string, Product>;
   packs: ResolvedPack[];
+  /**
+   * Each product's description by SKU, for its own page only. It is kept off
+   * Product because product cards are client components: on Product it would
+   * be sent to the browser with every card on every list.
+   */
+  descriptions: Map<string, string>;
 };
 
 /** "{id}-{version}" from the admin → this site's URL for that photo, or nothing when malformed. */
@@ -20,7 +26,10 @@ function photoUrls(sku: string, list: string[]) {
   });
 }
 
-export function toProduct(p: ApiCatalogue["products"][number]): Product {
+export function toProduct(api: ApiCatalogue["products"][number]): Product {
+  // The description stays in Store.descriptions, off the cards (see Store).
+  const { description, ...p } = api;
+  void description;
   const morePhotoUrls = photoUrls(p.sku, p.more_photos ?? []);
   const variantList = (p.variants ?? []).map((v) => ({ name: v.name, swatch: v.swatch, available: v.available, photoUrls: photoUrls(p.sku, v.photos) }));
   const ofVariants = new Set(variantList.flatMap((v) => v.photoUrls));
@@ -72,7 +81,8 @@ export function buildCatalogue(data: ApiCatalogue | null): Store {
   const products = (data?.products ?? []).map((p) => toProduct(p));
   const bySku = new Map(products.map((p) => [p.sku, p]));
   const packs = PACKS.map((k) => resolvePack(k, bySku)).filter((k): k is ResolvedPack => !!k && k.canMake > 0);
-  return { ok: !!data, products, live: products.filter((p) => p.availability !== "out_of_stock"), bySku, packs };
+  const descriptions = new Map((data?.products ?? []).flatMap((p) => (p.description?.trim() ? [[p.sku, p.description.trim()] as const] : [])));
+  return { ok: !!data, products, live: products.filter((p) => p.availability !== "out_of_stock"), bySku, packs, descriptions };
 }
 
 export const inSection = (list: Product[], s: Section) => list.filter((p) => p.sections.includes(s));
