@@ -54,7 +54,7 @@ export function ReviewOrder({ link }: { link: string }) {
         {page.items.map((it) => (
           <li key={it.sku}>
             {/* eslint-disable-next-line @next/next/no-img-element -- the product's own photo */}
-            <img src={`/img/${it.sku}`} alt="" width={64} height={64} loading="lazy" />
+            <img src={`/img/${it.sku}`} alt="" width={64} height={64} loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
             <span className="rq-order-name">{it.name}</span>
             {it.review === "published" ? (
               <span className="rq-order-done">

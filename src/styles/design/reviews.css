@@ -253,3 +253,8 @@
 .rq-order-name { flex: 1; min-width: 140px; color: var(--fg); }
 .rq-order-done { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--ok-tint); color: var(--ok); font-size: 13px; }
 .rq-order-edit { min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--bg-elev); color: var(--fg-soft); font: inherit; font-size: 14px; cursor: pointer; }
+@media (max-width: 719px) {
+  .rq-card { grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 22px 18px 22px 14px; }
+  .rq-q { width: 22px; height: 19px; }
+  .rq-text { font-size: 16px; }
+}
