@@ -92,7 +92,7 @@ const TAG: Record<Delivery, string> = {
   hyd: "Courier delivery",
   india: "Courier delivery",
 };
-const FREE_LINE = `Free delivery on single gifts above ${inr(FREE_DELIVERY_FROM)} (packs and hampers excluded)`;
+const FREE_LINE = `Free standard delivery on single gifts from ${inr(FREE_DELIVERY_FROM)} (packs and hampers excluded)`;
 
 const noSub = () => () => {};
 // The address of the last order placed from checkout, else of the newest delivery order on this phone.
@@ -1015,7 +1015,9 @@ function Checkout({
     : [];
   const chosen = options.find((o) => o.speed === speed) ?? options[0] ?? null;
   const checking = pinOk && quote === null;
-  const ship = freeShip ? 0 : (chosen?.price ?? 0);
+  // Free delivery covers Standard; Express is still charged.
+  const free = (o: { speed: string } | null) => freeShip && o?.speed === "standard";
+  const ship = free(chosen) ? 0 : (chosen?.price ?? 0);
   const when = chosen
     ? shortDate(chosen.by)
       ? `${etaText(chosen, pin)} · by ${shortDate(chosen.by)}`
@@ -1269,7 +1271,7 @@ function Checkout({
                           </small>
                         </span>
                         <span className="d-ship-opt-price">
-                          {freeShip ? (
+                          {free(o) ? (
                             <>
                               <s>{inr(o.price)}</s> Free
                             </>
