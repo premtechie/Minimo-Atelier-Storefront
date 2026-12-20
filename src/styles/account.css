@@ -29,6 +29,7 @@
 .a-benefits { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 0; list-style: none; }
 .a-benefits li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px 5px 7px; border-radius: 999px; background: #faf7f4; border: 1px solid var(--line); font-size: 12px; color: var(--fg-soft); }
 .a-benefits svg { color: var(--cocoa-500); }
+.a-quick { margin: -10px 0 16px; font-size: 13.5px; line-height: 1.45; color: var(--fg-soft); }
 .a-phone { display: flex; height: 52px; }
 .a-phone-prefix { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--bg-sunken); border: 1px solid var(--line-strong); border-right: 0; border-radius: 12px 0 0 12px; font-size: 14px; color: var(--fg-soft); white-space: nowrap; }
 .a-phone input { flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 0 12px 12px 0; padding: 13px 14px; font: inherit; font-size: 16px; color: var(--fg); background: #fff; outline: none; transition: border-color var(--t2) var(--ease), box-shadow var(--t2) var(--ease); }
