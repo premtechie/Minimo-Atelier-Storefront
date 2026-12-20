@@ -1352,7 +1352,7 @@ export function Studio({ data, start }: { data: StudioData; start: StudioStart }
                 </button>
               </div>
               <p className="st-done-note">
-                Ready in 48 hours. Every {rg ? "bag is packed the same way" : "hamper is packed by hand"} from what is in our store today. Bulk savings show in your cart.
+                Packed in 48 hours. Every {rg ? "bag is packed the same way" : "hamper is packed by hand"} from what is in our store today. Bulk savings show in your cart.
               </p>
             </div>
           )}

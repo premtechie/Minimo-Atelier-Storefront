@@ -16,6 +16,7 @@ import { abs, breadcrumbs, ldJson, pageMeta, STORE_ID } from "@/lib/seo";
 import type { Product } from "@/lib/types";
 import type { IconName } from "@/components/icon";
 import { compareFor, compareSnippet } from "@/lib/compare";
+import { bottleType } from "@/lib/bottles";
 
 export const revalidate = 60;
 
@@ -61,8 +62,8 @@ function describe(p: Product) {
 }
 function base(p: Product) {
   return isGift(p)
-    ? `Buy ${p.name} as a birthday return gift for ${inr(p.price)} a piece. ${p.category}${p.material ? `, ${p.material}` : ""}. Mix it into a return-gift bag, gift-wrapped and name-tagged in 48 hours. Pickup or delivery in Hyderabad, courier across India.`
-    : `Buy ${p.name} for ${inr(p.price)} at Minimo Atelier, Hyderabad. ${p.category}${p.material ? `, ${p.material}` : ""}. Gift-wrapped with a card, ready in 48 hours. Pickup or delivery in Hyderabad, courier across India.`;
+    ? `Buy ${p.name} as a birthday return gift for ${inr(p.price)} a piece. ${p.category}${p.material ? `, ${p.material}` : ""}. Mix it into a return-gift bag, gift-wrapped and name-tagged in 48 hours. Delivered by courier across India.`
+    : `Buy ${p.name} for ${inr(p.price)} at Minimo Atelier, Hyderabad. ${p.category}${p.material ? `, ${p.material}` : ""}. Gift-wrapped with a card, packed in 48 hours. Delivered by courier across India.`;
 }
 
 type SpecRow = [IconName, string, string];
@@ -71,6 +72,8 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const { store, p } = await find((await params).sku);
   if (!p) notFound();
   const gift = p.sections.includes("return-gifts");
+  // Bottles ship in 24–36 h; everything else is packed in 48 h.
+  const fast = bottleType(p) !== null;
   // Jewellery's breadcrumb leads to the Jewellery page rather than For her.
   const sec = p.sections.includes("jewellery") ? "jewellery" : p.sections[0] ?? "kids";
   const secName = { "return-gifts": "Return gifts", kids: "Kids' favourites", "for-her": "For her", "for-him": "For him", jewellery: "Jewellery" }[sec];
@@ -152,11 +155,12 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
               badge={p.is_new ? "New arrival" : null}
               compare={compareFor(p.price, p.price_check)}
               rating={rated ? <RatingLink average={rated.average} count={rated.count} /> : null}
-              item={{ kind: "product", ref: p.sku, name: p.name, price: p.price, image: p.photoUrl ?? p.art, parts: [{ sku: p.sku, qty: 1 }], max: cap, bulk: gift, nameTag: false, mrp: p.mrp, hamper: p.category_slug === "gift-hampers" }}
+              item={{ kind: "product", ref: p.sku, name: p.name, price: p.price, image: p.photoUrl ?? p.art, parts: [{ sku: p.sku, qty: 1 }], max: cap, bulk: gift, nameTag: false, mrp: p.mrp, hamper: p.category_slug === "gift-hampers", fast }}
             />
           </div>
         </section>
         <Story
+          fast={fast}
           name={p.name}
           lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
           description={store.descriptions.get(p.sku)}
@@ -165,12 +169,12 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             ...(p.capacity ? [["bottle", "Capacity", p.capacity] as SpecRow] : []),
             ["box", "Sold as", "Per piece"],
             ["grid", "In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
-            ["clock", "Ready in", "48 hours"],
+            fast ? ["clock", "Ships in", "24–36 hours"] : ["clock", "Packed in", "48 hours"],
             ["tag", "Category", p.category + (p.material ? ` · ${p.material}` : "")],
           ]}
         />
         <Care id="h-care" eyebrow="Care" title="Keeps looking new" items={care} />
-        <Faq />
+        <Faq fast={fast} />
         <Suspense>
           <ReviewsSection sku={p.sku} name={p.name} initial={reviews} />
         </Suspense>

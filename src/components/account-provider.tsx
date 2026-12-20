@@ -534,6 +534,7 @@ function SignInSheet({ open, reason, config, onClose, onDone }: { open: boolean;
             <Icon name="box" size={13} /> Order tracking
           </li>
         </ul>
+        {reason === "checkout" && <p className="a-quick">Quick phone check with a one-time code, then pay by UPI or card. No password needed.</p>}
         {open && <SignInFlow key={round} config={config} onDone={onDone} handleLink />}
         <p className="a-legal">
           By continuing you agree to our <Link href="/help/terms">Terms</Link> and <Link href="/help/privacy">Privacy Policy</Link>.

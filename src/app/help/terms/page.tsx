@@ -57,7 +57,7 @@ export default function Terms() {
             {ONLINE_PAY
               ? "You pay online when you place your order, by UPI, card, netbanking or wallet through Razorpay. "
               : "You pay by UPI after we confirm. "}
-            Delivery options, charges and timings are on <Link href="/help/shipping">Shipping &amp; pickup</Link>. Cancellations, returns and refunds follow our <Link href="/help/returns">Returns &amp; refunds policy</Link>.
+            Delivery options, charges and timings are on <Link href="/help/shipping">Shipping</Link>. Cancellations, returns and refunds follow our <Link href="/help/returns">Returns &amp; refunds policy</Link>.
           </p>
         </section>
 

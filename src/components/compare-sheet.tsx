@@ -15,7 +15,7 @@ import { Icon } from "./icon";
  * Platform names are plain text (no logos: they are licensed marks).
  */
 
-const PERKS = ["Gift-wrapped by hand", "Ready in 48 h", "Free store pickup"];
+const PERKS = ["Gift-wrapped by hand", "Packed in 48 h", "Delivery across India"];
 
 function useCountUp(to: number, run: boolean) {
   const [n, setN] = useState(to);
@@ -115,7 +115,7 @@ export function ComparePrice({
       ? { icon: "₹", title: "Lowest price we found", sub: compare.saving > 0 ? `Save ${inr(compare.saving)} vs other apps` : "Same as the lowest on other apps", cta: "Compare" }
       : compare.state === "only"
         ? { icon: "✦", title: "Only at Minimo", sub: "Not found on other apps", cta: "Compare" }
-        : { icon: "♡", title: "Why buy from Minimo", sub: "Gift-wrapped, ready in 48 h", cta: "See why" };
+        : { icon: "♡", title: "Why buy from Minimo", sub: "Gift-wrapped, tracked delivery", cta: "See why" };
 
   const out = (site: string) => {
     track("compare_outbound", { ...tags, compare_site: site });
@@ -282,12 +282,12 @@ export function ComparePrice({
                   Checked by hand before it&apos;s packed
                 </li>
                 <li>
-                  <Icon name="store" size={18} />
-                  See it in our store, free pickup
+                  <Icon name="truck" size={18} />
+                  Tracked delivery across India
                 </li>
                 <li>
                   <Icon name="clock" size={18} />
-                  Ready in 48 hours
+                  Packed in 48 hours
                 </li>
               </ul>
               <a className="d-cmp-seen" data-wa-source="Compare: seen it cheaper" href={waLink(`Hi Minimo, I've seen ${name} cheaper somewhere. Can you help?`)} target="_blank" rel="noopener">

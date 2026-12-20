@@ -113,7 +113,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
           body={k.blurb}
           specs={[
             ["user", "Bulk price", "From 15 guests"],
-            ["clock", "Ready in", "48 hours"],
+            ["clock", "Packed in", "48 hours"],
             ["bag", "Bag", k.bagProduct.name],
             ["tag", "Tag", "Paper wish tag"],
           ]}
@@ -128,7 +128,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
             { label: "Wish tag with your child's name", icon: "tag" as const },
           ]}
         />
-        <Faq />
+        <Faq customise />
         <PackReviews name={k.name} items={k.parts.map(({ product: p }) => ({ sku: p.sku, name: p.name, rating: p.rating }))} />
         {pairs.length > 0 && <Pairs self={{ name: k.name, price: k.price, img: k.art }} pairs={pairs} />}
         <Related title="You may also like">

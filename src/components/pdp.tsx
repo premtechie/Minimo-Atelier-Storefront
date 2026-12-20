@@ -57,7 +57,7 @@ export function Description({ text }: { text: string }) {
   );
 }
 
-export function Story({ name, lede, body, description, specs }: { name: string; lede: string; body: string; description?: string | null; specs: [IconName, string, string][] }) {
+export function Story({ name, lede, body, description, specs, fast }: { name: string; lede: string; body: string; description?: string | null; specs: [IconName, string, string][]; fast?: boolean }) {
   return (
     <section className="d-story" aria-labelledby="h-about">
       <div className="d-story-inner">
@@ -68,7 +68,7 @@ export function Story({ name, lede, body, description, specs }: { name: string; 
           </p>
           {description ? <Description text={description} /> : <p className="d-story-body">{body}</p>}
           <ul className="d-story-points">
-            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", "Ready in 48 hours, 24 h rush when stock allows"].map((t) => (
+            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24–36 hours" : "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
               <li key={t}>
                 <span className="d-story-tick">
                   <Icon name="check" size={12} />
@@ -132,12 +132,18 @@ export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: strin
 
 const FAQ: [string, string][] = [
   ["Can I change what is inside?", "Yes. Tap “Customise this pack” and swap anything for what is in stock."],
-  ["Is it ready in time?", "48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
-  ["Delivery and pickup", "Free pickup at our store inside Honer Vivantis, free delivery to flats in Honer Vivantis, and courier across Hyderabad and India."],
-  ["Can I see it first?", "Visit the store inside Honer Vivantis, or ask on WhatsApp for photos."],
+  ["Is it ready in time?", "Packed in 48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
+  ["How is it delivered?", "By tracked courier to any PIN code in India. Enter your PIN above to see the price and date."],
 ];
 
-export function Faq() {
+const FAQ_FAST: [string, string] = ["How soon does it ship?", "Bottles ship in 24–36 hours, tracked to your door."];
+
+/**
+ * "Can I change what is inside?" only where there is something to change: a
+ * pack, with its "Customise this pack" button. Single products don't offer it.
+ */
+export function Faq({ fast, customise }: { fast?: boolean; customise?: boolean } = {}) {
+  const list = (fast ? FAQ.map((f, i) => (i === 1 ? FAQ_FAST : f)) : FAQ).filter((_, i) => customise || i !== 0);
   return (
     <section className="d-faq" aria-labelledby="h-faq">
       <div className="d-care-inner">
@@ -146,7 +152,7 @@ export function Faq() {
           Good to know
         </h2>
         <div className="d-faq-list">
-          {FAQ.map(([q, a]) => (
+          {list.map(([q, a]) => (
             <details key={q} className="d-faq-item">
               <summary>
                 {q}

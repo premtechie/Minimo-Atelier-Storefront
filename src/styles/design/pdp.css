@@ -384,6 +384,9 @@
 .d-chip.is-on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .d-bulk-live { margin: 0 !important; font-size: 12.5px; color: var(--fg-muted); }
 .d-bulk-live b, .d-bulk-live strong { color: var(--brand); }
+.d-pdp-stock { margin: 8px 0 0 !important; font-size: 13px; font-weight: 500; color: var(--amber); }
+.d-pdp-stock a { color: var(--wa); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.d-pdp-stock a:focus-visible { outline: none; box-shadow: var(--shadow-ring); border-radius: var(--radius-sm); }
 .d-qstep { display: inline-flex; align-items: center; height: 48px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: #fff; overflow: hidden; }
 .d-qstep button { width: 44px; height: 100%; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--brand); cursor: pointer; }
 .d-qstep button:active { background: var(--brand-tint); }
@@ -498,3 +501,31 @@ a.d-set-btn { text-decoration: none; align-items: center; }
 .d-var-opt:disabled { cursor: not-allowed; opacity: .45; }
 .d-var-opt:disabled::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 1.5px solid var(--fg-muted); transform: rotate(-35deg); }
 .d-var-opt:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ---------- Checkout fixes from the Meta ad review, Dec 2026 ---------- */
+/* Delivery cost, right under the price. */
+.d-pdp-delline { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0 !important; font-size: 13px; line-height: 1.4; color: var(--fg-muted); }
+.d-pdp-delline svg { flex: none; margin-top: 1px; color: var(--mm-brand-soft); }
+/* "In cart · View": the in-cart state of the first button, in place of a second stepper. */
+/* Beats ".dz a { color: inherit }" so link buttons keep their colours. */
+.dz a.d-addcart, .d-pdp-sticky a.d-addcart { color: #fff; }
+.dz a.d-addcart.d-addcart--in { color: var(--brand); }
+a.d-addcart { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.d-addcart--in { background: #fff; color: var(--brand); border: 1px solid var(--line-strong); box-shadow: none; }
+/* Sticky Add to cart / Buy now bar on phones and tablets, while the main buttons are off screen. */
+.d-pdp-sticky { display: none; }
+@media (max-width: 899px) {
+  .d-pdp-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(74, 46, 34, 0.08); translate: 0 110%; transition: translate var(--dur-3) var(--ease-out); }
+  .d-pdp-sticky.show { translate: 0 0; }
+  .d-pdp-sticky-price { display: flex; flex-direction: column; gap: 2px; padding-right: 4px; min-width: 0; }
+  .d-pdp-sticky-price strong { font: 600 16px/1.1 var(--font-sans); color: var(--price); font-variant-numeric: tabular-nums; }
+  .d-pdp-sticky-price small { font-size: 11px; color: var(--fg-muted); white-space: nowrap; }
+  .d-pdp-sticky .d-addcart, .d-pdp-sticky .d-liquid-btn { height: 46px; width: 100%; min-width: 0; padding: 0 10px; font-size: 14.5px; white-space: nowrap; }
+  .d-pdp-sticky .d-liquid-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand); font-weight: 600; text-decoration: none; }
+  .d-pdp-sticky .d-liquid-btn-label { display: inline-flex; align-items: center; gap: 6px; }
+  body:has(.d-pdp-sticky.show) .m-wafab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.d-pdp-sticky.show) .d-toast--mobile { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .d-pdp-sticky { transition: none; }
+}

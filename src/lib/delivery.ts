@@ -12,6 +12,18 @@ export type Quote =
 
 export type Piece = { sku: string; qty: number };
 
+/**
+ * What one gift costs to courier, from Velocity's rates through the admin
+ * (checked 20 Dec 2026 for one piece from the store's PIN 500019): ₹32 to any
+ * Hyderabad PIN; ₹43 to ₹48 Standard to most of India and ₹63 to the North East
+ * and J&K, Express from ₹59. More pieces cost more, so the site says "from".
+ * Shown under the price; checkout always prices the real cart.
+ */
+export const SHIP_FROM = { hyd: 32, india: 43 } as const;
+
+/** How the admin files a PIN ("hyd" keeps Hyderabad as the city); never shown or asked. */
+export const zoneOf = (pin: string): "hyd" | "india" => (pin.startsWith("500") ? "hyd" : "india");
+
 export const isPin = (pin: string) => /^[1-9]\d{5}$/.test(pin);
 
 const cache = new Map<string, Promise<Quote>>();

@@ -29,6 +29,11 @@ export const ApiProduct = z.object({
   you_save: z.number(),
   availability: z.enum(["in_stock", "few_left", "out_of_stock"]),
   left: z.number().nullable(),
+  /**
+   * The most one order can take today (0 when sold out). Missing from an older
+   * admin, when only a few left is said.
+   */
+  max_qty: z.number().optional(),
   material: z.string().nullable(),
   /**
    * The product description the shop wrote in the admin: a blank line starts a
