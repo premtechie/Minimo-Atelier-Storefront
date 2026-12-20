@@ -69,7 +69,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const { store, p } = await find((await params).sku);
   if (!p) notFound();
   const gift = p.sections.includes("return-gifts");
-  // Bottles ship in 24–36 h; everything else is packed in 48 h.
+  // Bottles ship in 24 h; everything else is packed in 48 h.
   const fast = bottleType(p) !== null;
   // Jewellery's breadcrumb leads to the Jewellery page rather than For her.
   const sec = p.sections.includes("jewellery") ? "jewellery" : p.sections[0] ?? "kids";
@@ -164,7 +164,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           specs={[
             ["box", "Sold as", "Per piece"],
             ["grid", "In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
-            fast ? ["clock", "Ships in", "24–36 hours"] : ["clock", "Packed in", "48 hours"],
+            fast ? ["clock", "Ships in", "24 hours"] : ["clock", "Packed in", "48 hours"],
             ["tag", "Category", p.category + (p.material ? ` · ${p.material}` : "")],
           ]}
         />

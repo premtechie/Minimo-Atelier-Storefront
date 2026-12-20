@@ -94,14 +94,14 @@ export function BottleHero({ items }: { items: Product[] }) {
           <figure className="m-fact m-fact--r">
             <Link className="m-fact-hit" href="/help/shipping" aria-label="Delivery times" />
             <blockquote className="m-fact-text">
-              Order today, it ships within 36 hours. Wrapped by hand.
+              Order today, it ships within 24 hours. Wrapped by hand.
             </blockquote>
             <figcaption className="m-fact-foot">
               <span className="m-fact-icon">
                 <Icon name="clock" size={13} />
               </span>
               <span className="m-fact-who">
-                <span className="m-fact-name">Ships in 24–36 h</span>
+                <span className="m-fact-name">Ships in 24 h</span>
                 <span className="m-fact-where">Tracked across India</span>
               </span>
             </figcaption>
