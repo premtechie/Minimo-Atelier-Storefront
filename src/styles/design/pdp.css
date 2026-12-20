@@ -529,3 +529,10 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
 @media (prefers-reduced-motion: reduce) {
   .d-pdp-sticky { transition: none; }
 }
+
+/* In hand (see components/in-hand.tsx). The rail and photos are in home.css. */
+.d-inhand { border-top: 1px solid var(--line); }
+.d-inhand-inner { max-width: var(--container); margin: 0px auto; padding: 48px 16px 56px; --gutter: 16px; }
+@media (min-width: 768px) {
+  .d-inhand-inner { padding: 64px 24px 72px; --gutter: 24px; }
+}

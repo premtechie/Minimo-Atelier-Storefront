@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Care, Crumbs, Faq, Related, Story, type CareItem } from "@/components/pdp";
 import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
+import { InHandGallery } from "@/components/in-hand";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
 import { fetchReviews } from "@/lib/reviews-server";
 import { getStore } from "@/lib/catalogue";
@@ -159,6 +160,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             />
           </div>
         </section>
+        <InHandGallery name={p.name} photos={p.inHandUrls} />
         <Story
           fast={fast}
           name={p.name}

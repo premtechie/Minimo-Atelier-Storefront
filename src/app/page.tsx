@@ -4,6 +4,7 @@ import { HomeHeader } from "@/components/header";
 import { BottleHero } from "@/components/bottle-hero";
 import { BottleShelf } from "@/components/bottle-shelf";
 import { HomeJump } from "@/components/home-jump";
+import { InHandStrip, inHandPicks } from "@/components/in-hand";
 import { Offline } from "@/components/offline";
 import { SeoIntro } from "@/components/seo-intro";
 import { Trust } from "@/components/trust";
@@ -47,6 +48,8 @@ export default async function Home() {
   );
   const trending = pick(popular.trending, store.bySku);
   const best = pick(popular.best, store.bySku);
+  // In-hand photos: the carousel's bottles first, then any other product that has them.
+  const inHand = inHandPicks(fillTo(Infinity, hero, live));
   const fresh = featured(live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
   // A row of one or two looks broken: New in shows from four new arrivals.
   const showNew = fresh.length >= 4;
@@ -87,6 +90,8 @@ export default async function Home() {
           <BottleShelf items={bottles} />
         </div>
       </section>
+
+      <InHandStrip picks={inHand} />
 
       {trending.length > 0 && (
         <section className="m-sec m-sec--jump m-sec--best" id="trending" aria-labelledby="h-trending">

@@ -23,6 +23,12 @@ export const ApiProduct = z.object({
   photo_version: z.number().nullable(),
   /** More photos for the product page, in order, as "{id}-{version}". Served at /img/{sku}/{id}. */
   more_photos: z.array(z.string()).optional(),
+  /**
+   * The shop's in-hand lifestyle photos, as "{id}-{version}", served like
+   * more_photos. Shown as product photos in an "In hand" gallery, never as
+   * customer reviews. Missing from an older admin.
+   */
+  in_hand: z.array(z.string()).optional(),
   price: z.number(),
   mrp: z.number().nullable(),
   percent_off: z.number(),
@@ -82,6 +88,8 @@ export type Product = Omit<ApiProduct, "description"> & {
   morePhotoUrls: string[];
   /** The further photos that belong to the product itself, not to one of its variants. */
   ownPhotoUrls: string[];
+  /** The shop's in-hand lifestyle photos (see ApiProduct.in_hand). */
+  inHandUrls: string[];
   /** Its variants with their photo URLs (empty when it has none). */
   variantList: ProductVariant[];
   /** Illustration used until the shop photographs it (clearly a placeholder). */

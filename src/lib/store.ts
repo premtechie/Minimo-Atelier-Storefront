@@ -39,6 +39,7 @@ export function toProduct(api: ApiCatalogue["products"][number]): Product {
     photoUrl: p.photo_version ? `/img/${p.sku.toLowerCase()}?v=${p.photo_version}` : null,
     morePhotoUrls,
     ownPhotoUrls: morePhotoUrls.filter((u) => !ofVariants.has(u)),
+    inHandUrls: photoUrls(p.sku, p.in_hand ?? []),
     variantList,
     art: cardArtFor(p.category_slug, p.name),
     cutout: cutoutFor(p.category_slug),
