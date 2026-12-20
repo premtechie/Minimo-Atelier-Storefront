@@ -256,7 +256,7 @@ export function CartView({
 
   // Checkout: Razorpay's Magic Checkout sheet where the shop has it on,
   // otherwise (or if it can't start) the cart's own two-step sheet.
-  const { openSignIn } = useAccount();
+  const { openSignIn, account } = useAccount();
   const [starting, setStarting] = useState(false);
   const [refunded, setRefunded] = useState("");
   const [magicToken, setMagicToken] = useState(() => newToken());
@@ -270,6 +270,7 @@ export function CartView({
       const r = await payMagic({
         token: magicToken,
         gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
+        prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
         lines: live.map((l) => ({
           name: lineName(l),
           qty: l.qty,
