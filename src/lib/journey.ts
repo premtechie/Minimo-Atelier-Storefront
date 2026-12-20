@@ -71,6 +71,12 @@ export function noteStep(k: string, l?: string, now = Date.now()) {
     const last = list[list.length - 1];
     // React effects can run twice (dev, or a quick re-render): one page view is enough.
     if (k === "page" && last?.k === "page" && last.p === p && now - last.t < 2000) return;
+    // On a link inside the site the product page names itself before the page view is noted: make that the page view.
+    if (k === "page" && last?.k === "product_named" && last.p === p && now - last.t < 2000) {
+      last.k = "page";
+      write(list);
+      return;
+    }
     list.push(l ? { t: now, k, p, l: clipText(l) } : { t: now, k, p });
     write(list);
   } catch {
