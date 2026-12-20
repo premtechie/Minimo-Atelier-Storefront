@@ -32,6 +32,7 @@ export default function Privacy() {
             <li>What you order, name tags and gift notes, and your order history.</li>
             <li>Reviews and photos you choose to post.</li>
             <li>How the site is used, through Microsoft Clarity. What you type, and your phone, address and order screens, are masked and never recorded.</li>
+            <li>Which pages and products you open on a visit and steps like adding to cart, kept by us for 30 days under a random visit code, with your town and browser. Never your name, phone or what you type.</li>
           </ul>
           <p>Your cart, wishlist and last PIN code are kept only in your own browser. We never see or store card or bank details: {ONLINE_PAY ? "payments go through Razorpay, and your card or UPI PIN never reaches us." : "you pay by UPI in your own app."}</p>
         </section>
