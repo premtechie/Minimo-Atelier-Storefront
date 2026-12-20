@@ -173,7 +173,7 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
 
       <div className="m-hero-foot">
         <Link className="m-hero-pill m-hero-pill--solid" href="/help/shipping">
-          <span className="m-strip-dot" aria-hidden="true" /> Bottles ship in 24–36 h
+          <span className="m-strip-dot" aria-hidden="true" /> Ships in 24 hours
         </Link>
         <Link className="m-hero-pill m-hero-pill--shop" href="/shop/return-gifts">
           <span className="m-beam" aria-hidden="true" />
