@@ -34,6 +34,8 @@ export async function relay(path: string, body: unknown, onOk?: (data: Record<st
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(body),
     });
+    // A 204 (a saved WhatsApp tap or visit) has no body, and a JSON response can't carry that status.
+    if (res.status === 204) return new NextResponse(null, { status: 204, headers: NO_STORE });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = (data as { error?: { code?: string; message?: string } }).error;
