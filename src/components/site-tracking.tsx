@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { noteAdClick } from "@/lib/attribution";
+import { flushJourney, nameThisPage, noteStep } from "@/lib/journey";
 import { metaPageView, metaSearch, metaViewContent } from "@/lib/meta-pixel";
 import { isShopChat, isWhatsApp, keepRecording, landingSource, newRef, pageLabel, SITE_ENV, slug, track, withFooter, type SeenItem, type WaContext } from "@/lib/analytics";
 
@@ -51,6 +52,7 @@ export function noteSeen(s: Omit<Seen, "path">) {
     const same = (x: Seen) => (s.item ? x.item?.kind === s.item.kind && x.item.code === s.item.code : x.path === path);
     const list = [{ ...s, path }, ...seenList().filter((x) => !same(x))].slice(0, 8);
     sessionStorage.setItem(SEEN, JSON.stringify(list));
+    if (s.item) nameThisPage(`${s.item.name}${s.item.detail ? ` (${s.item.detail})` : ""} · ${s.item.code}`);
   } catch {
     /* private mode: the chat still says which page */
   }
@@ -130,13 +132,23 @@ export function SiteTracking() {
     };
     document.addEventListener("click", onTap, true);
     document.addEventListener("auxclick", onTap, true);
+    // The journey goes in one beacon when the tab is hidden or closed (lib/journey.ts).
+    const flush = () => flushJourney(visit());
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
     return () => {
       document.removeEventListener("click", onTap, true);
       document.removeEventListener("auxclick", onTap, true);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
     };
   }, []);
 
   useEffect(() => {
+    noteStep("page", pageLabel(path));
     const [, a = "", b = ""] = path.split("/");
     const views: Record<string, string> = {
       "": "home_view",

@@ -5,6 +5,8 @@
  * test visits can be filtered out of the live numbers.
  */
 
+import { journeyWorthy, noteStep } from "./journey";
+
 declare global {
   interface Window {
     clarity?: (...args: unknown[]) => void;
@@ -39,6 +41,8 @@ function clarity(): ((...args: unknown[]) => void) | null {
 
 /** Names a step in Clarity (e.g. "order_placed") so it can be filtered and used in funnels. */
 export function track(event: string, tags?: Record<string, string>) {
+  // The same step goes in this visit's journey for the hourly visitor report (lib/journey.ts).
+  if (journeyWorthy(event)) noteStep(event, Object.values(tags ?? {}).find((v) => !!v));
   try {
     const c = clarity();
     if (!c) return;
