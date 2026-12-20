@@ -56,6 +56,7 @@ import { useShop } from "./shop-provider";
 import { track } from "@/lib/analytics";
 import { metaInitiateCheckout, metaPurchase } from "@/lib/meta-pixel";
 import { FREE_DELIVERY_FROM } from "@/lib/merch";
+import { orderSource } from "@/lib/attribution";
 
 // Called only from the Place order handler, never while rendering.
 const placedAt = () => Date.now();
@@ -948,6 +949,7 @@ function Checkout({
           updates,
           gift_note: giftNote,
           coupon,
+          source: orderSource(),
           ...(chosen ? { speed: chosen.speed } : {}),
           lines: lines.map((l) => ({
             name: lineName(l),

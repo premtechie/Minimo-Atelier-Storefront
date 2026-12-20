@@ -7,6 +7,7 @@ import { MetaPixel } from "@/components/meta-pixel";
 import { NavProgress } from "@/components/nav-progress";
 import { SiteTracking } from "@/components/site-tracking";
 import { WaFab } from "@/components/wa-fab";
+import { WebAnalytics } from "@/components/web-analytics";
 import { SearchSheet } from "@/components/search-sheet";
 import { ShopProvider } from "@/components/shop-provider";
 import { AccountProvider } from "@/components/account-provider";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Clarity />
         <MetaPixel />
         <SiteTracking />
+        <WebAnalytics />
       </body>
     </html>
   );

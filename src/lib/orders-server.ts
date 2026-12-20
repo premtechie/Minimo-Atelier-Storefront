@@ -59,3 +59,16 @@ export async function readBody(req: NextRequest) {
 }
 
 export const bad = (message = "Something in this request isn't right.") => NextResponse.json({ error: { code: "bad_request", message } }, { status: 400, headers: NO_STORE });
+
+const SOURCE_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "landing", "at"] as const;
+
+/** The ad click the browser sent with an order (lib/attribution.ts), trimmed to known text fields, or undefined. */
+export function adSource(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const k of SOURCE_KEYS) {
+    const v = (raw as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.trim()) out[k] = v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, k === "fbclid" || k === "gclid" ? 255 : 120);
+  }
+  return Object.keys(out).length ? out : undefined;
+}

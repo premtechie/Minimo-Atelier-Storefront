@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { noteAdClick } from "@/lib/attribution";
 import { metaPageView, metaSearch, metaViewContent } from "@/lib/meta-pixel";
 import { isShopChat, isWhatsApp, keepRecording, landingSource, newRef, pageLabel, SITE_ENV, slug, track, withFooter, type SeenItem, type WaContext } from "@/lib/analytics";
 
@@ -115,6 +116,8 @@ export function SiteTracking() {
 
   useEffect(() => {
     const v = visit();
+    // A tagged ad click is kept with the browser, so the order can say it came from the ad.
+    noteAdClick();
     // Clarity's script may still be loading: its stub queues these until it is ready.
     track("visit", { traffic_source: v.source, landing_page: v.landing, wa_ref: v.ref, site_env: SITE_ENV || "unknown" });
 
