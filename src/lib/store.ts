@@ -1,6 +1,7 @@
 import type { ApiCatalogue, Pack, Product, ResolvedPack, Section } from "./types";
 import { cardArtFor, COMBO_RATE, cutoutFor, herGroupFor, PACKS, roleFor, sectionsFor, tabFor } from "./merch";
 import { productHref } from "./format";
+import { pairCandidates } from "./pairings";
 
 export type Store = {
   ok: boolean;
@@ -81,13 +82,32 @@ export function featured(list: Product[]) {
   return [...list].sort((a, b) => Number(!!b.photoUrl) - Number(!!a.photoUrl) || Number(b.is_new) - Number(a.is_new) || a.price - b.price);
 }
 
-/** "Goes well with" picks: other bags and little extras that are in stock and have a picture. */
-export function pairsFor(store: Store, opts: { skip: Set<string>; bags: number; extras: number; tab?: string | null }) {
+/**
+ * "Goes well with" picks. With a product, its researched pairings come first
+ * (src/lib/pairings.ts); when fewer than wanted are in stock, or for the cart
+ * and packs, the rest are gift bags and little extras as before.
+ */
+export function pairsFor(store: Store, opts: { skip: Set<string>; bags: number; extras: number; tab?: string | null; sku?: string }) {
   const ok = (p: Product) => !opts.skip.has(p.sku) && stockCap(p) > 0 && !!(p.photoUrl ?? p.art);
-  const bags = featured(store.live.filter((p) => p.role === "packaging" && ok(p))).slice(0, opts.bags);
-  const pool = store.live.filter((p) => p.role === "filler" && ok(p));
-  const sameTab = opts.tab ? pool.filter((p) => p.tab === opts.tab) : [];
-  const extras = featured(sameTab.length >= opts.extras ? sameTab : pool).slice(0, opts.extras);
-  return [...bags, ...extras].map((p) => ({ sku: p.sku, name: p.name, price: p.price, img: (p.photoUrl ?? p.art)!, href: productHref(p.sku), cap: stockCap(p) }));
+  const want = opts.bags + opts.extras;
+  const curated = opts.sku
+    ? pairCandidates(opts.sku).flatMap((s) => {
+        const p = store.bySku.get(s);
+        return p && ok(p) ? [p] : [];
+      }).slice(0, want)
+    : [];
+  let picks: Product[];
+  if (curated.length >= want) picks = curated;
+  else if (curated.length > 0) {
+    // Top up from the same shelf rather than with unrelated extras.
+    const have = new Set(curated.map((p) => p.sku));
+    const more = featured(store.live.filter((p) => ok(p) && !have.has(p.sku) && p.tab === opts.tab && p.role !== "packaging"));
+    picks = [...curated, ...more].slice(0, want);
+  } else {
+    const bags = featured(store.live.filter((p) => p.role === "packaging" && ok(p))).slice(0, opts.bags);
+    const pool = store.live.filter((p) => p.role === "filler" && ok(p));
+    const sameTab = opts.tab ? pool.filter((p) => p.tab === opts.tab) : [];
+    picks = [...bags, ...featured(sameTab.length >= opts.extras ? sameTab : pool).slice(0, opts.extras)];
+  }
+  return picks.map((p) => ({ sku: p.sku, name: p.name, price: p.price, img: (p.photoUrl ?? p.art)!, href: productHref(p.sku), cap: stockCap(p) }));
 }
-

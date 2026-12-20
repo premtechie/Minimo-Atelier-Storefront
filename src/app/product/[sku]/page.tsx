@@ -121,7 +121,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const main: GalleryImage[] = p.photoUrl ? [{ src: p.photoUrl, alt: p.name, sample: false, fallback: p.art }] : p.art ? [{ src: p.art, alt: p.name, sample: true }] : [];
   // The shop's further photos follow the main one; a broken one just hides.
   const images: GalleryImage[] = [...main, ...p.morePhotoUrls.map((src, i) => ({ src, alt: `${p.name}, photo ${i + 2}`, sample: false }))];
-  const pairs = pairsFor(store, { skip: new Set([p.sku]), bags: gift ? 1 : 0, extras: gift ? 2 : 3, tab: p.tab });
+  const pairs = pairsFor(store, { skip: new Set([p.sku]), bags: gift ? 1 : 0, extras: gift ? 2 : 3, tab: p.tab, sku: p.sku });
   const care: CareItem[] = [
     { icon: "drop", label: "Wipe with a dry cloth" },
     { icon: "sun", label: "Keep out of direct sun" },
