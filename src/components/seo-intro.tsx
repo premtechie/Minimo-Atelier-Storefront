@@ -22,8 +22,8 @@ export function SeoIntro() {
             return-gift pack, or <Link href="/build">build your own bag</Link> from what is in our store today and see the price per child as you go.
           </p>
           <p>
-            Every bag is gift-wrapped and name-tagged, and ready in 48 hours. Pick up free at our store inside Honer Vivantis, Gopanpally, or get it delivered across
-            Hyderabad (Nallagandla, Tellapur, Gachibowli, Kondapur, Kokapet, Narsingi) and by courier anywhere in India. For first birthdays, class parties and school
+            Every bag is gift-wrapped and name-tagged, and packed in 48 hours, then sent by tracked courier to any PIN code in
+            India. For first birthdays, class parties and school
             events, see <Link href="/bulk-orders">bulk return gifts</Link> or our <Link href="/return-gift-ideas">return gift ideas by age and budget</Link>.
           </p>
           <nav className="m-seo-links" aria-label="Return gifts by budget">

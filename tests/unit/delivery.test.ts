@@ -29,3 +29,16 @@ describe("delivery time", () => {
     expect(etaText({ speed: "express", by: null }, "110001", now)).toBe("3–5 days");
   });
 });
+
+import { SHIP_FROM, zoneOf } from "@/lib/delivery";
+
+describe("delivery zone and fees", () => {
+  it("reads Hyderabad or Pan-India from the PIN, as the admin does", () => {
+    expect(zoneOf("500032")).toBe("hyd");
+    expect(zoneOf("560001")).toBe("india");
+    expect(zoneOf("502032")).toBe("india");
+  });
+  it("quotes the cheapest single-gift courier prices", () => {
+    expect(SHIP_FROM).toEqual({ hyd: 32, india: 43 });
+  });
+});

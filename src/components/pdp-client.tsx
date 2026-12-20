@@ -17,13 +17,15 @@ import { inr } from "@/lib/format";
 import { BULK_RULES, bulkRate, COMBO_RATE } from "@/lib/merch";
 import { waLink } from "@/lib/whatsapp";
 import { DeliveryCheck } from "./delivery-check";
+import { SHIP_FROM } from "@/lib/delivery";
+import { FREE_DELIVERY_FROM } from "@/lib/merch";
 import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
 import { noteSeen } from "./site-tracking";
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
-export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wishId: string; name: string }) {
+export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]; wishId: string; name: string; fast?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { wish, toggleWish, ready } = useShop();
@@ -117,21 +119,23 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
           ))}
         </div>
       </div>
-      <PromiseTiles className="d-pdp-promise--side" />
+      <PromiseTiles className="d-pdp-promise--side" fast={fast} />
     </div>
   );
 }
 
 const PROMISE: [IconName, string, string][] = [
-  ["clock", "Ready", "in 48 h"],
-  ["pin", "Packed in", "Hyderabad"],
-  ["store", "Free store", "pickup"],
-  ["truck", "Free in Honer", "Vivantis"],
+  ["clock", "Packed", "in 48 h"],
+  ["pin", "Ships from", "Hyderabad"],
+  ["gift", "Gift-wrapped", "by hand"],
+  ["truck", "Delivery", "across India"],
 ];
-export function PromiseTiles({ className }: { className: string }) {
+/** Bottles ship in 24–36 h instead of the usual 48 h packing. */
+const FAST: [IconName, string, string] = ["clock", "Ships in", "24–36 h"];
+export function PromiseTiles({ className, fast }: { className: string; fast?: boolean }) {
   return (
     <ul className={`d-pdp-promise ${className}`}>
-      {PROMISE.map(([i, a, b]) => (
+      {(fast ? [FAST, ...PROMISE.slice(1)] : PROMISE).map(([i, a, b]) => (
         <li className="d-pdp-promise-tile" key={a}>
           <Icon name={i} size={22} />
           <span>
@@ -164,18 +168,22 @@ export type BuyItem = {
   mrp?: number | null;
   /** A gift hamper: never earns free delivery. */
   hamper?: boolean;
+  /** A bottle: ships in 24–36 h rather than being packed in 48 h. */
+  fast?: boolean;
   /** A ready-made return gift combo: COMBO_RATE off the items total, on top of the bulk offer. */
   combo?: boolean;
 };
 
 const [[TOP_N, TOP_R], [LOW_N, LOW_R]] = BULK_RULES;
 const CHIPS = [10, 15, 20, 25, 30];
+
 const pct = (r: number) => Math.round(r * 100);
 
-function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
+function Ticket({ q, set, max }: { q: number; set: (n: number) => void; max: number }) {
   const rate = bulkRate(q);
   const target = q < LOW_N ? LOW_N : TOP_N;
-  const need = q < LOW_N ? LOW_N - q : q < TOP_N ? TOP_N - q : 0;
+  // A step past today's stock isn't offered.
+  const need = q < LOW_N ? LOW_N - q : q < TOP_N && TOP_N <= max ? TOP_N - q : 0;
   return (
     <div className="d-ticket-wrap d-ticket-in" key={`${rate}-${need}`}>
       <button type="button" className="d-ticket" onClick={() => set(target)} aria-label={`Bulk offer: ${need ? `add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : "best bulk price unlocked"}`}>
@@ -187,7 +195,7 @@ function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
         </span>
         <span className="d-ticket-body">
           <span className="d-ticket-eyebrow">{rate ? "Bulk price applied" : "Bulk offer"}</span>
-          <span className="d-ticket-cond">{need ? `Add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : "Best bulk price unlocked"}</span>
+          <span className="d-ticket-cond">{need ? `Add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : q >= TOP_N ? "Best bulk price unlocked" : "Bulk price applied"}</span>
         </span>
         <span className="d-ticket-code">
           <span className="d-ticket-code-face">
@@ -229,13 +237,14 @@ export function BuyBox({
   const start = item.bulk ? Math.min(20, item.max) : 1;
   const [q, setQ] = useState(Math.max(1, start));
   const [name, setName] = useState("");
-  // The floating add-to-cart pill shows once the main buttons scroll out of view.
+  // The sticky Add to cart / Buy now bar shows whenever the main buttons are
+  // off screen (still below on a phone's first screen, or scrolled past).
   const ctaRef = useRef<HTMLDivElement>(null);
   const [float, setFloat] = useState(false);
   useEffect(() => {
     const el = ctaRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setFloat(!e.isIntersecting && e.boundingClientRect.bottom < 60), { rootMargin: "-60px 0px 0px 0px" });
+    const io = new IntersectionObserver(([e]) => setFloat(!e.isIntersecting), { rootMargin: "-60px 0px -40px 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -244,12 +253,26 @@ export function BuyBox({
     if (item.kind !== "product" && item.kind !== "pack") return;
     noteSeen({ item: { kind: item.kind, code: item.ref, name: item.name, detail: item.detail, url: location.origin + location.pathname } });
   }, [item.kind, item.ref, item.name, item.detail]);
-  const set = (n: number) => setQ(Math.max(1, Math.min(item.max, Math.min(999, Math.round(n) || 1))));
-  const rate = (item.combo ? COMBO_RATE : 0) + (item.bulk ? bulkRate(q) : 0);
-  const now = item.price * (1 - rate);
+  // Set when the shopper asks for more than today's stock; cleared when they go below it.
+  const [over, setOver] = useState(false);
   const soldOut = item.max < 1;
   const note = item.nameTag && name.trim() ? name.trim() : undefined;
   const inCart = ready ? cart.find((l) => l.kind === item.kind && l.ref === item.ref && (l.note ?? "") === (note ?? "") && (l.detail ?? "") === (item.detail ?? "")) : undefined;
+  // One quantity stepper: before adding it sets how many to add; once this is
+  // in the cart it changes the cart's quantity, so there is never a second one.
+  const qn = inCart ? inCart.qty : q;
+  const set = (n: number) => {
+    const want = Math.min(999, Math.round(n) || 1);
+    setOver(want > item.max);
+    const v = Math.max(1, Math.min(item.max, want));
+    if (inCart) setQty(inCart.key, v);
+    else setQ(v);
+  };
+  const rate = (item.combo ? COMBO_RATE : 0) + (item.bulk ? bulkRate(qn) : 0);
+  const now = item.price * (1 - rate);
+  // Courier prices from Velocity's rates (lib/delivery.ts); a single gift over
+  // the free-delivery mark ships free, as the admin charges it.
+  const freeShip = item.kind === "product" && !item.bulk && !item.hamper && now >= FREE_DELIVERY_FROM;
 
   const line = (): CartLine => ({
     key: `${item.kind}:${item.ref}:${Date.now().toString(36)}`,
@@ -269,8 +292,14 @@ export function BuyBox({
   const addNow = () => add(line());
   const unit = item.kind === "pack" ? "per guest" : "per piece";
   const more = item.combo ? "% more off" : "% off";
-  const next = q < LOW_N ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : "Best bulk price applied.";
-  const save = item.price * q * rate;
+  // A bulk step past today's stock can't be reached, so it isn't offered.
+  const next = qn < LOW_N && LOW_N <= item.max ? `Add ${LOW_N - qn} more for ${pct(LOW_R)}${more}.` : qn < TOP_N && TOP_N <= item.max ? `Add ${TOP_N - qn} more for ${pct(TOP_R)}${more}.` : qn >= TOP_N ? "Best bulk price applied." : "";
+  const save = item.price * qn * rate;
+  // Say the stock limit here, before the cart, once the shopper asks for more
+  // than there is (the plus at the limit, or typing a bigger number).
+  const capped = Number.isFinite(item.max) && item.max > 0;
+  const atCap = capped && over && qn >= item.max;
+  const stock = atCap ? (item.kind === "pack" ? `We can make only ${item.max} today.` : `Only ${item.max} in stock.`) : null;
 
   return (
     <div className="d-pdp-buybox">
@@ -301,11 +330,19 @@ export function BuyBox({
           )}
           <span className="d-pdp-per">{unit}</span>
         </p>
+        {!soldOut && (
+          <p className="d-pdp-delline">
+            <Icon name="truck" size={15} />
+            <span>
+              {freeShip ? "Free delivery across India" : `Delivery across India from ${inr(SHIP_FROM.hyd)}`}
+            </span>
+          </p>
+        )}
         {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
-        {item.bulk && !soldOut && (
+        {item.bulk && !soldOut && item.max >= LOW_N && (
           <div className="d-pdp-offers">
             <div className="d-ticket-rail">
-              <Ticket q={q} set={set} />
+              <Ticket q={qn} set={set} max={item.max} />
             </div>
           </div>
         )}
@@ -320,11 +357,11 @@ export function BuyBox({
               {item.kind === "pack" ? "Guests" : "Quantity"}
             </span>
             <div className="d-qstep sm" role="group" aria-labelledby="qty-lbl">
-              <button type="button" onClick={() => set(q - 1)} disabled={q <= 1} aria-label="One less">
+              <button type="button" onClick={() => set(qn - 1)} disabled={qn <= 1} aria-label="One less">
                 <Icon name="minus" size={15} />
               </button>
-              <input inputMode="numeric" value={q} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))} aria-label={item.kind === "pack" ? "Guests" : "Quantity"} />
-              <button type="button" onClick={() => set(q + 1)} disabled={q >= item.max} aria-label="One more">
+              <input inputMode="numeric" value={qn} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))} aria-label={item.kind === "pack" ? "Guests" : "Quantity"} />
+              <button type="button" onClick={() => set(qn + 1)} disabled={qn >= 999} aria-label="One more">
                 <Icon name="plus" size={15} />
               </button>
             </div>
@@ -333,7 +370,7 @@ export function BuyBox({
             <div className="d-qty-row">
               <div className="d-chips">
                 {CHIPS.filter((n) => n <= item.max).map((n) => (
-                  <button key={n} type="button" className={`d-chip ${n === q ? "is-on" : ""}`} onClick={() => set(n)}>
+                  <button key={n} type="button" className={`d-chip ${n === qn ? "is-on" : ""}`} onClick={() => set(n)}>
                     {n}
                   </button>
                 ))}
@@ -342,22 +379,33 @@ export function BuyBox({
           )}
           {item.bulk ? (
             <p className="d-bulk-live" aria-live="polite">
-              <b>{inr(item.price)} each</b> · {q} pcs = <b>{inr(item.price * q - save)}</b>
+              <b>{inr(item.price)} each</b> · {qn} pcs = <b>{inr(item.price * qn - save)}</b>
               {save > 0 && (
                 <>
                   {" "}
                   · <span className="save">you save {inr(save)}</span>
                 </>
               )}
-              <br />
-              <span className="muted small">{next}</span>
+              {next && (
+                <>
+                  <br />
+                  <span className="muted small">{next}</span>
+                </>
+              )}
             </p>
-          ) : (
-            Number.isFinite(item.max) && (
-              <p className="d-bulk-live">
-                <span className="muted small">Only {item.max} left in the store.</span>
-              </p>
-            )
+          ) : null}
+          {stock && (
+            <p className="d-pdp-stock" role="status">
+              {stock}
+              {atCap && (
+                <>
+                  {" "}
+                  <a data-wa-source="Product: need more than in stock" href={waLink(`Hi Minimo, I need more than ${item.max} × ${item.name}${item.detail ? ` (${item.detail})` : ""}. Can you arrange more?`)} target="_blank" rel="noopener">
+                    Need more? Ask us on WhatsApp
+                  </a>
+                </>
+              )}
+            </p>
           )}
         </div>
       )}
@@ -383,15 +431,9 @@ export function BuyBox({
         <div className="d-pdp-cta-row d-pdp-cta-row--pair" ref={ctaRef}>
           {inCart ? (
             <>
-              <div className="d-qstep" role="group" aria-label="Quantity in cart">
-                <button type="button" onClick={() => setQty(inCart.key, inCart.qty - 1)} disabled={inCart.qty <= 1} aria-label="One less">
-                  <Icon name="minus" size={16} />
-                </button>
-                <span aria-live="polite">{inCart.qty}</span>
-                <button type="button" onClick={() => setQty(inCart.key, inCart.qty + 1)} disabled={inCart.qty >= item.max} aria-label="One more">
-                  <Icon name="plus" size={16} />
-                </button>
-              </div>
+              <Link className="d-addcart d-addcart--in" href="/cart" aria-label={`In your cart: ${inCart.qty}. View cart`}>
+                <Icon name="check" size={15} /> In cart · View
+              </Link>
               <Link className="d-liquid-btn d-liquid-btn--buy d-pdp-checkout is-flowing" href="/cart?buy=1" aria-label={`Buy now: ${inCart.qty} in your cart`}>
                 <span className="d-pdp-dock-flow" />
                 <span className="d-liquid-btn-label">
@@ -422,7 +464,7 @@ export function BuyBox({
           )}
         </div>
       )}
-      <a className="d-pdp-ask" data-wa-source="Product: ask on WhatsApp" href={waLink(`Hi Minimo, I'd like ${q} × ${item.name}.`)} target="_blank" rel="noopener">
+      <a className="d-pdp-ask" data-wa-source="Product: ask on WhatsApp" href={waLink(`Hi Minimo, I'd like ${qn} × ${item.name}.`)} target="_blank" rel="noopener">
         Ask on WhatsApp
       </a>
       {item.kind === "pack" && (
@@ -437,29 +479,48 @@ export function BuyBox({
         <h2 className="d-set-title" id="h-del">
           Delivery details
         </h2>
-        <DeliveryCheck pieces={item.parts.map((p) => ({ sku: p.sku, qty: p.qty * q }))} />
+        <DeliveryCheck pieces={item.parts.map((p) => ({ sku: p.sku, qty: p.qty * qn }))} />
       </section>
-      <PromiseTiles className="d-pdp-promise--main" />
+      <PromiseTiles className="d-pdp-promise--main" fast={item.fast} />
 
-      {!soldOut &&
-        (inCart ? (
-          // Already in the cart: the pill takes the shopper to checkout instead of adding another.
-          <Link className={`d-liquid-btn d-pdp-dock d-float-cta ${float ? "show" : ""}`} tabIndex={float ? 0 : -1} aria-hidden={!float} href="/cart?buy=1">
-            <span className="d-liquid-btn-lens" />
-            <span className="d-liquid-btn-edge" />
-            <span className="d-liquid-btn-label">
-              <Icon name="sparkle" size={16} /> <span>{inCart.qty} in cart · Buy now</span>
-            </span>
-          </Link>
-        ) : (
-          <button type="button" className={`d-liquid-btn d-pdp-dock d-float-cta ${float ? "show" : ""}`} tabIndex={float ? 0 : -1} aria-hidden={!float} onClick={addNow}>
-            <span className="d-liquid-btn-lens" />
-            <span className="d-liquid-btn-edge" />
-            <span className="d-liquid-btn-label">
-              <Icon name="bag" size={16} /> <span>{inr(now * q)} · Add to cart</span>
-            </span>
-          </button>
-        ))}
+      {!soldOut && (
+        // The sticky bar: the same two buttons as above, while those are off screen.
+        <div className={`d-pdp-sticky ${float ? "show" : ""}`} aria-hidden={!float} inert={!float}>
+          <span className="d-pdp-sticky-price">
+            <strong>{inr(now * qn)}</strong>
+            <small>{inCart ? `${inCart.qty} in cart` : qn > 1 ? `${qn} × ${inr(now)}` : unit}</small>
+          </span>
+          {inCart ? (
+            <Link className="d-addcart" href="/cart">
+              View cart
+            </Link>
+          ) : (
+            <button type="button" className="d-addcart" onClick={addNow}>
+              Add to cart
+            </button>
+          )}
+          {inCart ? (
+            <Link className="d-liquid-btn d-liquid-btn--buy" href="/cart?buy=1">
+              <span className="d-liquid-btn-label">
+                <Icon name="sparkle" size={15} /> Buy now
+              </span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="d-liquid-btn d-liquid-btn--buy"
+              onClick={() => {
+                add(line());
+                router.push("/cart?buy=1");
+              }}
+            >
+              <span className="d-liquid-btn-label">
+                <Icon name="sparkle" size={15} /> Buy now
+              </span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -469,7 +530,8 @@ export type Pair = { sku: string; name: string; price: number; img: string; href
 /** "Goes well with": tick the add-ons and add them in one go. */
 export function Pairs({ self, pairs }: { self: { name: string; price: number; img: string }; pairs: Pair[] }) {
   const { cart, replace, toast, ready } = useShop();
-  const [on, setOn] = useState<Set<string>>(() => new Set(pairs.map((p) => p.sku)));
+  // Nothing is ticked until the shopper picks it: add-ons are a choice, never a default.
+  const [on, setOn] = useState<Set<string>>(() => new Set());
   // Add-ons already in the cart are marked as such and never added a second time.
   const held = new Set(ready ? cart.filter((l) => l.kind === "product").map((l) => l.ref) : []);
   const picked = pairs.filter((p) => on.has(p.sku) && !held.has(p.sku));

@@ -21,7 +21,7 @@ const script = Allura({ subsets: ["latin"], weight: "400", variable: "--font-scr
 const badge = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-badge", display: "swap" });
 
 const DESCRIPTION =
-  "Birthday return gifts for kids in Hyderabad, from under ₹99 a guest. Ready-made return-gift packs, build-your-own bags and hampers, gift-wrapped and name-tagged in 48 hours. Pickup in Gopanpally, delivery across Hyderabad and India.";
+  "Birthday return gifts for kids in Hyderabad, from under ₹99 a guest. Ready-made return-gift packs, build-your-own bags and hampers, gift-wrapped and name-tagged in 48 hours. Delivered by courier across India.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

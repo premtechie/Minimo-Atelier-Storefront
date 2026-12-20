@@ -126,14 +126,14 @@ export const HOME_FAQ: [string, string][] = [
     "Most parties we pack for spend ₹99 to ₹199 a guest. Under ₹99 gets one or two useful pieces in a bag; ₹150 to ₹199 gets a full themed bag; ₹300 and up is hamper territory for close family and teachers.",
   ],
   ["How many return gifts should I order?", "Count the children who have said yes, then add about 10% for siblings and last-minute guests. Extra bags keep well for the next party."],
-  ["How soon can I get return gifts in Hyderabad?", "Orders are ready in 48 hours as standard. Ask on WhatsApp for a 24-hour rush when the pieces are in stock."],
+  ["How soon can I get return gifts in Hyderabad?", "Orders are packed in 48 hours as standard, and bottles ship in 24–36 hours. Ask on WhatsApp for a 24-hour rush when the pieces are in stock."],
   [
     "Do you deliver return gifts in Hyderabad?",
-    "Pickup at our store inside Honer Vivantis, Gopanpally is free, and so is delivery to flats in Honer Vivantis. We also deliver across Hyderabad, including Nallagandla, Tellapur, Gachibowli, Kondapur, Kokapet and Narsingi, and courier across India.",
+    "Yes. We deliver by tracked courier to every PIN code in Hyderabad, including Nallagandla, Tellapur, Gachibowli, Kondapur, Kokapet and Narsingi, and across India. Enter your PIN code to see the price and date.",
   ],
   ["Can you add the child's name on each bag?", "Yes. Every return-gift bag can carry a name tag with the birthday child's name or a thank-you note."],
   ["Is there a discount on bulk return gifts?", "Yes. 15 or more of the same bag take 5% off, and 25 or more take 10% off. Schools and class parties can ask for a quote on the bulk orders page."],
-  ["Can I see the return gifts before ordering?", "Visit our store inside Honer Vivantis to see the packs and bags, or ask on WhatsApp for photos of anything on the site."],
+  ["Can I see more photos before ordering?", "Yes. Ask on WhatsApp for photos or a short video of anything on the site."],
   [
     "How do I pay?",
     process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1"

@@ -358,3 +358,20 @@
 }
 .e-sheet[data-kind="pre"] { padding-bottom: 0; }
 .e-sheet[data-kind="pre"] .d-pc-foot, .e-sheet[data-kind="pre"] .d-pc-actions { margin-top: 8px; }
+
+/* ---------- Delivery by default in the summary (Meta ad review, Dec 2026) ---------- */
+.d-sum-del { display: flex; flex-direction: column; gap: 8px; }
+.d-sum-del-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--brand-tint); }
+.d-sum-del-tabs button { height: 36px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--fg-soft); font: 500 13px/1 var(--font-sans); cursor: pointer; }
+.d-sum-del-tabs button.is-on { background: #fff; color: var(--brand); font-weight: 600; box-shadow: var(--shadow-sm); }
+.d-sum-del-tabs button:focus-visible { outline: none; box-shadow: var(--shadow-ring); }
+.d-sum-pin { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--fg-soft); }
+.d-sum-pin svg { color: var(--mm-brand-soft); flex: none; }
+.d-sum-pin b { color: var(--fg); }
+.d-sum-pin .d-pin-link { margin-left: auto; }
+.d-sum-pinform { display: flex; height: 42px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: #fff; overflow: hidden; }
+.d-sum-pinform input { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: none; font: 400 16px/1 var(--font-sans); color: var(--fg); outline: none; }
+.d-sum-pinform button { padding: 0 16px; border: 0; background: var(--brand); color: #fff; font: 500 13px/1 var(--font-sans); cursor: pointer; }
+.d-sum-pinerr { margin: 0; font-size: 12px; color: rgb(239, 68, 68); }
+.d-sum-note { margin: -4px 0 0; font-size: 12px; line-height: 1.4; color: var(--fg-muted); }
+.d-co-zone { margin: 6px 0 0; font-size: 12.5px; color: var(--fg-muted); }
