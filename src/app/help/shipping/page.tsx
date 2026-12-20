@@ -69,7 +69,7 @@ export default function Shipping() {
           <h2 className="h-h2" id="h-free">
             Free delivery
           </h2>
-          <p>Delivery is free when your cart comes to {inr(FREE_DELIVERY_FROM)} or more and holds only single gifts, like jewellery and gifts for her or him. It doesn&apos;t apply to return gifts, ready-made packs, return-gift bags you build, or hampers, which are priced by weight at checkout.</p>
+          <p>Standard delivery is free when your cart comes to {inr(FREE_DELIVERY_FROM)} or more and holds only single gifts, like jewellery and gifts for her or him. It doesn&apos;t apply to return gifts, ready-made packs, return-gift bags you build, or hampers, which are priced by weight at checkout. Express delivery is always charged.</p>
         </section>
 
         <section className="h-sec h-prose" aria-labelledby="h-when">

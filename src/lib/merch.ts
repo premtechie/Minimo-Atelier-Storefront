@@ -491,4 +491,4 @@ export const POLICY = {
  * rupees, for single gifts only: never return gifts, packs or hampers. The
  * admin applies the same rule when it prices the order.
  */
-export const FREE_DELIVERY_FROM = 1500;
+export const FREE_DELIVERY_FROM = 999;
