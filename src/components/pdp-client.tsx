@@ -128,7 +128,7 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
 
 const PROMISE: [IconName, string, string][] = [
   ["clock", "Packed", "in 48 h"],
-  ["pin", "Packed in", "Hyderabad"],
+  ["pin", "Ships from", "Hyderabad"],
   ["store", "Free store", "pickup"],
   ["truck", "Free in Honer", "Vivantis"],
 ];
