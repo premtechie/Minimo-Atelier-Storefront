@@ -159,7 +159,8 @@ export function SiteTracking() {
     const name = views[a];
     if (name) track(name, a === "product" || a === "packs" || a === "shop" ? { [`viewed_${a}`]: decodeURIComponent(b) } : undefined);
     metaPageView();
-    if (b && (a === "product" || a === "packs")) metaViewContent(decodeURIComponent(b), a === "packs" ? "pack" : "product");
+    // A product's ID is its SKU in capitals, as in Meta's catalogue (meta-catalogue.csv) and AddToCart.
+    if (b && (a === "product" || a === "packs")) metaViewContent(a === "packs" ? decodeURIComponent(b) : decodeURIComponent(b).toUpperCase(), a === "packs" ? "pack" : "product");
     if (a === "search") {
       const q = new URLSearchParams(location.search).get("q")?.trim();
       if (q) {
