@@ -28,6 +28,16 @@ describe("store", () => {
     expect(gone.live).toHaveLength(skus.length - 1);
   });
 
+  it("keeps descriptions off products (and so off cards), by SKU for the product page", () => {
+    const store = buildCatalogue({ categories: [], products: [p("BOTT-021", { description: "  Holds 710 ml.\n\n- Straw lid  ", capacity: "710 ml" }), p("PEN-001", { description: " " }), p("PEN-002")] });
+    expect(store.descriptions.get("BOTT-021")).toBe("Holds 710 ml.\n\n- Straw lid");
+    expect(store.descriptions.has("PEN-001")).toBe(false);
+    expect(store.descriptions.has("PEN-002")).toBe(false);
+    const bottle = store.bySku.get("BOTT-021")!;
+    expect("description" in bottle).toBe(false);
+    expect(bottle.capacity).toBe("710 ml");
+  });
+
   it("works offline with no catalogue", () => {
     expect(buildCatalogue(null)).toMatchObject({ ok: false, products: [], packs: [] });
   });
