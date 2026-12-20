@@ -81,23 +81,22 @@ export type CartPair = {
 
 type Delivery = "pickup" | "flat" | "hyd" | "india";
 /**
- * What the shopper picks. "ship" is delivery to their PIN: Hyderabad or
- * Pan-India is read from the PIN, never asked. Delivery comes first and is
- * the default; free store pickup stays one tap away.
+ * What the shopper picks: courier delivery anywhere in India (the default)
+ * or free store pickup. The shop delivers across India only, so there is no
+ * Hyderabad or flat option; the admin still files a 500xxx PIN as "hyd" so
+ * the order keeps its city, which the shopper never has to choose.
  */
-type Kind = "ship" | "flat" | "pickup";
+type Kind = "ship" | "pickup";
 const KINDS: { id: Kind; label: string }[] = [
-  { id: "ship", label: "Delivery" },
+  { id: "ship", label: "Delivery across India" },
   { id: "pickup", label: "Store pickup" },
-  { id: "flat", label: "To your flat" },
 ];
 const TAG: Record<Delivery, string> = {
   pickup: "Pick up at our store",
-  flat: "Free flat delivery",
-  hyd: "Hyderabad delivery",
-  india: "Courier across India",
+  flat: "Courier delivery",
+  hyd: "Courier delivery",
+  india: "Courier delivery",
 };
-const ZONE_NAME = { hyd: "Hyderabad", india: "Pan-India" } as const;
 const FREE_LINE = `Free delivery on single gifts above ${inr(FREE_DELIVERY_FROM)} (packs and hampers excluded)`;
 
 const noSub = () => () => {};
@@ -438,8 +437,8 @@ export function CartView({
                     <span>
                       {fd.reached ? (
                         <>
-                          <Icon name="check" size={14} /> Free delivery in
-                          Hyderabad and across India
+                          <Icon name="check" size={14} /> Free delivery
+                          across India
                         </>
                       ) : (
                         <>
@@ -499,7 +498,7 @@ export function CartView({
                         <p className="d-sum-pin">
                           <Icon name="pin" size={14} />
                           <span>
-                            To <b>{cartPin}</b> · {ZONE_NAME[zoneOf(cartPin)]}
+                            Delivering to <b>{cartPin}</b>
                           </span>
                           <button
                             type="button"
@@ -976,13 +975,9 @@ function Checkout({
         : parseLastDelivery(lastRaw),
     [defaultAddress, lastRaw],
   );
-  // Delivery unless the cart said pickup; a returning Honer Vivantis
-  // shopper's flat comes back as it was.
-  const kind: Kind =
-    kindIn ??
-    (startKind === "pickup" ? "pickup" : suggested?.del === "flat" ? "flat" : "ship");
-  const fits =
-    !!suggested && kind !== "pickup" && (suggested.del === "flat") === (kind === "flat");
+  // Delivery unless the cart said pickup. An old flat address (no PIN) isn't reused.
+  const kind: Kind = kindIn ?? (startKind === "pickup" ? "pickup" : "ship");
+  const fits = !!suggested && kind === "ship" && suggested.del !== "flat";
   const addr = addrIn ?? (fits ? suggested.addr : "");
   // The PIN priced in the cart wins over an older saved one.
   const pin =
@@ -1064,7 +1059,7 @@ function Checkout({
   const checking = pinOk && quote === null;
   const ship = freeShip ? 0 : (chosen?.price ?? 0);
   const when =
-    pick || del === "flat"
+    pick
       ? `Ready ${dayName(2)}`
       : chosen
         ? shortDate(chosen.by)
@@ -1075,9 +1070,7 @@ function Checkout({
           : "In 4–7 days";
   const where = pick
     ? "Pickup at our store"
-    : del === "flat"
-      ? "To your flat in Honer Vivantis"
-      : `Delivering to ${pin}`;
+    : `Delivering to ${pin}`;
 
   const pos = (p: 1 | 2) => (p === step ? "on" : p < step ? "left" : "right");
   const place = async () => {
@@ -1138,7 +1131,7 @@ function Checkout({
       };
       rememberOrder(saved);
       if (del !== "pickup" && addr.trim())
-        saveLastDelivery({ del, addr: addr.trim(), pin: del === "flat" ? "" : pin });
+        saveLastDelivery({ del, addr: addr.trim(), pin });
       track("order_placed", { delivery: del });
       // Paid online: counted once Razorpay confirms (below). Pay at pickup or on delivery: counted now.
       if (!payNow) metaPurchase(data.order.number, data.order.total, lines.length);
@@ -1177,10 +1170,7 @@ function Checkout({
   };
   const step1 = () => {
     if (needAddr && addr.trim().length < 4)
-      return setErr(
-        del === "flat"
-          ? "Add your tower and flat number."
-          : "Add your delivery address.",
+      return setErr("Add your delivery address.",
       );
     if (needPin && !isPin(pin))
       return setErr("Enter a 6-digit PIN code.");
@@ -1263,7 +1253,6 @@ function Checkout({
                 ))}
               </div>
               {needAddr &&
-                del !== "flat" &&
                 signedIn &&
                 addresses &&
                 addresses.length > 0 && (
@@ -1290,17 +1279,9 @@ function Checkout({
                   <input
                     value={addr}
                     onChange={(e) => setAddr(e.target.value.slice(0, 160))}
-                    placeholder={
-                      del === "flat"
-                        ? "Tower and flat number"
-                        : "Delivery address"
-                    }
-                    aria-label={
-                      del === "flat"
-                        ? "Tower and flat number"
-                        : "Delivery address"
-                    }
-                    autoComplete={del === "flat" ? "off" : "street-address"}
+                    placeholder="Delivery address"
+                    aria-label="Delivery address"
+                    autoComplete="street-address"
                   />
                 </div>
               )}
@@ -1325,7 +1306,7 @@ function Checkout({
               )}
               {needPin && isPin(pin) && (
                 <p className="d-co-zone">
-                  {del === "hyd" ? "Hyderabad delivery" : "Courier across India"} to {pin}
+                  Courier delivery to {pin}
                 </p>
               )}
               {needPin && (checking || options.length > 0) && (

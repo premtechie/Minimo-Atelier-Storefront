@@ -21,10 +21,7 @@ export type Piece = { sku: string; qty: number };
  */
 export const SHIP_FROM = { hyd: 32, india: 43 } as const;
 
-/** Last moment (IST) to order for Hyderabad delivery before Christmas 2026. */
-export const XMAS_CUTOFF = Date.parse("2026-12-22T23:59:59+05:30");
-
-/** Hyderabad delivery or the courier across India, from the PIN (as the admin decides it). */
+/** How the admin files a PIN ("hyd" keeps Hyderabad as the city); never shown or asked. */
 export const zoneOf = (pin: string): "hyd" | "india" => (pin.startsWith("500") ? "hyd" : "india");
 
 export const isPin = (pin: string) => /^[1-9]\d{5}$/.test(pin);

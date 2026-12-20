@@ -25,7 +25,7 @@ function Fallback({ pin }: { pin: string }) {
     <p className="d-pin-date">
       <Icon name="truck" size={16} />
       <span>
-        Hyderabad delivery by <strong>{dayName(3)}</strong>
+        Delivery by <strong>{dayName(3)}</strong>
       </span>
     </p>
   ) : (
@@ -127,7 +127,7 @@ export function DeliveryCheck({ pieces }: { pieces: Piece[] }) {
           ) : (
             <p className="d-pin-row">
               <span className="d-pin-date">
-                <Icon name="store" size={16} /> Free pickup or Honer Vivantis delivery
+                <Icon name="store" size={16} /> Delivery across India or free store pickup
               </span>
             </p>
           )}
