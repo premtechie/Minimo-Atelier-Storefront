@@ -105,7 +105,6 @@ const FAQ: [string, string][] = [
   ["Can I change what is inside?", "Yes. Tap “Customise this pack” and swap anything for what is in stock."],
   ["Is it ready in time?", "Packed in 48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
   ["How is it delivered?", "By tracked courier to any PIN code in India. Enter your PIN above to see the price and date."],
-  ["Can I see it first?", "Visit the store inside Honer Vivantis, or ask on WhatsApp for photos."],
 ];
 
 const FAQ_FAST: [string, string] = ["How soon does it ship?", "Bottles ship in 24–36 hours, tracked to your door."];
