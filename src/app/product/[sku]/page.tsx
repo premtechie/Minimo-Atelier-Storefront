@@ -60,8 +60,8 @@ function describe(p: Product) {
 }
 function base(p: Product) {
   return isGift(p)
-    ? `Buy ${p.name} as a birthday return gift for ${inr(p.price)} a piece. ${p.category}${p.material ? `, ${p.material}` : ""}. Mix it into a return-gift bag, gift-wrapped and name-tagged in 48 hours. Pickup or delivery in Hyderabad, courier across India.`
-    : `Buy ${p.name} for ${inr(p.price)} at Minimo Atelier, Hyderabad. ${p.category}${p.material ? `, ${p.material}` : ""}. Gift-wrapped with a card, packed in 48 hours. Pickup or delivery in Hyderabad, courier across India.`;
+    ? `Buy ${p.name} as a birthday return gift for ${inr(p.price)} a piece. ${p.category}${p.material ? `, ${p.material}` : ""}. Mix it into a return-gift bag, gift-wrapped and name-tagged in 48 hours. Delivered by courier across India.`
+    : `Buy ${p.name} for ${inr(p.price)} at Minimo Atelier, Hyderabad. ${p.category}${p.material ? `, ${p.material}` : ""}. Gift-wrapped with a card, packed in 48 hours. Delivered by courier across India.`;
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ sku: string }> }) {
