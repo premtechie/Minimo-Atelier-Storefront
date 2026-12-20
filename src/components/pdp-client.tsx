@@ -170,12 +170,14 @@ export type BuyItem = {
 
 const [[TOP_N, TOP_R], [LOW_N, LOW_R]] = BULK_RULES;
 const CHIPS = [10, 15, 20, 25, 30];
+
 const pct = (r: number) => Math.round(r * 100);
 
-function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
+function Ticket({ q, set, max }: { q: number; set: (n: number) => void; max: number }) {
   const rate = bulkRate(q);
   const target = q < LOW_N ? LOW_N : TOP_N;
-  const need = q < LOW_N ? LOW_N - q : q < TOP_N ? TOP_N - q : 0;
+  // A step past today's stock isn't offered.
+  const need = q < LOW_N ? LOW_N - q : q < TOP_N && TOP_N <= max ? TOP_N - q : 0;
   return (
     <div className="d-ticket-wrap d-ticket-in" key={`${rate}-${need}`}>
       <button type="button" className="d-ticket" onClick={() => set(target)} aria-label={`Bulk offer: ${need ? `add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : "best bulk price unlocked"}`}>
@@ -187,7 +189,7 @@ function Ticket({ q, set }: { q: number; set: (n: number) => void }) {
         </span>
         <span className="d-ticket-body">
           <span className="d-ticket-eyebrow">{rate ? "Bulk price applied" : "Bulk offer"}</span>
-          <span className="d-ticket-cond">{need ? `Add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : "Best bulk price unlocked"}</span>
+          <span className="d-ticket-cond">{need ? `Add ${need} more for ${pct(q < LOW_N ? LOW_R : TOP_R)}% off` : q >= TOP_N ? "Best bulk price unlocked" : "Bulk price applied"}</span>
         </span>
         <span className="d-ticket-code">
           <span className="d-ticket-code-face">
@@ -244,7 +246,13 @@ export function BuyBox({
     if (item.kind !== "product" && item.kind !== "pack") return;
     noteSeen({ item: { kind: item.kind, code: item.ref, name: item.name, detail: item.detail, url: location.origin + location.pathname } });
   }, [item.kind, item.ref, item.name, item.detail]);
-  const set = (n: number) => setQ(Math.max(1, Math.min(item.max, Math.min(999, Math.round(n) || 1))));
+  // Set when the shopper asks for more than today's stock; cleared when they go below it.
+  const [over, setOver] = useState(false);
+  const set = (n: number) => {
+    const want = Math.min(999, Math.round(n) || 1);
+    setOver(want > item.max);
+    setQ(Math.max(1, Math.min(item.max, want)));
+  };
   const rate = (item.combo ? COMBO_RATE : 0) + (item.bulk ? bulkRate(q) : 0);
   const now = item.price * (1 - rate);
   const soldOut = item.max < 1;
@@ -269,8 +277,14 @@ export function BuyBox({
   const addNow = () => add(line());
   const unit = item.kind === "pack" ? "per guest" : "per piece";
   const more = item.combo ? "% more off" : "% off";
-  const next = q < LOW_N ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : "Best bulk price applied.";
+  // A bulk step past today's stock can't be reached, so it isn't offered.
+  const next = q < LOW_N && LOW_N <= item.max ? `Add ${LOW_N - q} more for ${pct(LOW_R)}${more}.` : q < TOP_N && TOP_N <= item.max ? `Add ${TOP_N - q} more for ${pct(TOP_R)}${more}.` : q >= TOP_N ? "Best bulk price applied." : "";
   const save = item.price * q * rate;
+  // Say the stock limit here, before the cart, once the shopper asks for more
+  // than there is (the plus at the limit, or typing a bigger number).
+  const capped = Number.isFinite(item.max) && item.max > 0;
+  const atCap = capped && over && Math.max(q, inCart?.qty ?? 0) >= item.max;
+  const stock = atCap ? (item.kind === "pack" ? `We can make only ${item.max} today.` : `Only ${item.max} in stock.`) : null;
 
   return (
     <div className="d-pdp-buybox">
@@ -302,10 +316,10 @@ export function BuyBox({
           <span className="d-pdp-per">{unit}</span>
         </p>
         {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
-        {item.bulk && !soldOut && (
+        {item.bulk && !soldOut && item.max >= LOW_N && (
           <div className="d-pdp-offers">
             <div className="d-ticket-rail">
-              <Ticket q={q} set={set} />
+              <Ticket q={q} set={set} max={item.max} />
             </div>
           </div>
         )}
@@ -324,7 +338,7 @@ export function BuyBox({
                 <Icon name="minus" size={15} />
               </button>
               <input inputMode="numeric" value={q} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))} aria-label={item.kind === "pack" ? "Guests" : "Quantity"} />
-              <button type="button" onClick={() => set(q + 1)} disabled={q >= item.max} aria-label="One more">
+              <button type="button" onClick={() => set(q + 1)} disabled={q >= 999} aria-label="One more">
                 <Icon name="plus" size={15} />
               </button>
             </div>
@@ -349,15 +363,26 @@ export function BuyBox({
                   · <span className="save">you save {inr(save)}</span>
                 </>
               )}
-              <br />
-              <span className="muted small">{next}</span>
+              {next && (
+                <>
+                  <br />
+                  <span className="muted small">{next}</span>
+                </>
+              )}
             </p>
-          ) : (
-            Number.isFinite(item.max) && (
-              <p className="d-bulk-live">
-                <span className="muted small">Only {item.max} left in the store.</span>
-              </p>
-            )
+          ) : null}
+          {stock && (
+            <p className="d-pdp-stock" role="status">
+              {stock}
+              {atCap && (
+                <>
+                  {" "}
+                  <a data-wa-source="Product: need more than in stock" href={waLink(`Hi Minimo, I need more than ${item.max} × ${item.name}${item.detail ? ` (${item.detail})` : ""}. Can you arrange more?`)} target="_blank" rel="noopener">
+                    Need more? Ask us on WhatsApp
+                  </a>
+                </>
+              )}
+            </p>
           )}
         </div>
       )}
@@ -384,11 +409,22 @@ export function BuyBox({
           {inCart ? (
             <>
               <div className="d-qstep" role="group" aria-label="Quantity in cart">
-                <button type="button" onClick={() => setQty(inCart.key, inCart.qty - 1)} disabled={inCart.qty <= 1} aria-label="One less">
+                <button type="button" onClick={() => {
+                    setOver(false);
+                    setQty(inCart.key, inCart.qty - 1);
+                  }}
+                  disabled={inCart.qty <= 1} aria-label="One less">
                   <Icon name="minus" size={16} />
                 </button>
                 <span aria-live="polite">{inCart.qty}</span>
-                <button type="button" onClick={() => setQty(inCart.key, inCart.qty + 1)} disabled={inCart.qty >= item.max} aria-label="One more">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (inCart.qty >= item.max) return setOver(true);
+                    setQty(inCart.key, inCart.qty + 1);
+                  }}
+                  aria-label="One more"
+                >
                   <Icon name="plus" size={16} />
                 </button>
               </div>
