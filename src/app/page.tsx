@@ -12,6 +12,8 @@ import { BUDGET_BANDS } from "@/lib/merch";
 import { bottleType, HERO_BOTTLES } from "@/lib/bottles";
 import { fillTo, pick, withCover } from "@/lib/popular";
 import { featured } from "@/lib/store";
+import { ReviewStrip } from "@/components/review-strip";
+import { fetchFeaturedReviews } from "@/lib/reviews-server";
 
 export const revalidate = 60;
 
@@ -27,6 +29,7 @@ const TILES = [
 const JUMP_ALL = [
   { id: "bottles", label: "Bottles & tumblers" },
   { id: "trending", label: "Trending this week" },
+  { id: "reviews", label: "Reviews" },
   { id: "best", label: "Best sellers" },
   { id: "new", label: "New in" },
   { id: "collections", label: "All collections" },
@@ -46,11 +49,13 @@ export default async function Home() {
     featured(live.filter((p) => bottleType(p) && !p.photoUrl && p.art && p.availability !== "out_of_stock")),
   );
   const trending = pick(popular.trending, store.bySku);
+  // Real reviews of the carousel and Trending pieces; the strip hides until there are some.
+  const reviews = await fetchFeaturedReviews([...hero, ...trending].map((p) => p.sku));
   const best = pick(popular.best, store.bySku);
   const fresh = featured(live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
   // A row of one or two looks broken: New in shows from four new arrivals.
   const showNew = fresh.length >= 4;
-  const tabs = JUMP_ALL.filter((t) => (t.id === "new" ? showNew : t.id === "trending" ? trending.length > 0 : t.id === "best" ? best.length > 0 : true));
+  const tabs = JUMP_ALL.filter((t) => (t.id === "new" ? showNew : t.id === "trending" ? trending.length > 0 : t.id === "reviews" ? reviews.length > 0 : t.id === "best" ? best.length > 0 : true));
   return (
     <>
       <div className="m-home-top">
@@ -104,6 +109,22 @@ export default async function Home() {
                 <ProductCard key={p.sku} p={p} rank={i + 1} />
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {reviews.length > 0 && (
+        <section className="m-sec m-sec--jump rq-home" id="reviews" aria-labelledby="h-reviews">
+          <div className="m-wrap">
+            <div className="m-sec-head">
+              <div>
+                <p className="m-eyebrow">From real buyers, online and in our store</p>
+                <h2 className="m-h2" id="h-reviews">
+                  Loved by our customers
+                </h2>
+              </div>
+            </div>
+            <ReviewStrip reviews={reviews} />
           </div>
         </section>
       )}

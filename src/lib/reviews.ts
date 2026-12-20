@@ -12,6 +12,8 @@ export type PublicReview = {
   body: string;
   name: string;
   verified: boolean;
+  /** web: a website order · store: bought in the shop (the shop typed in their review against the bill). Missing from an older admin. */
+  source?: "web" | "store";
   date: string;
   photos: ReviewPhoto[];
   reply: string | null;
@@ -37,4 +39,20 @@ export const EMPTY_SUMMARY: ReviewSummary = { average: 0, count: 0, stars: { "1"
 
 export function reviewDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+}
+
+/** A review on the home page's strip, with the product it is about. */
+export type FeaturedReview = PublicReview & { product: { sku: string; name: string } };
+
+/** "18 Dec" this year, "18 Dec 2025" before. */
+export function shortReviewDate(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  const sameYear = d.toLocaleDateString("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" }) === now.toLocaleDateString("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" });
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: "Asia/Kolkata" });
+}
+
+/** "Priya S." → "PS"; "Akshaya" → "A". */
+export function initialsOf(name: string) {
+  const parts = name.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0]?.[0] ?? "")).toUpperCase();
 }
