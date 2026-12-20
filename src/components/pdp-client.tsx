@@ -130,8 +130,8 @@ const PROMISE: [IconName, string, string][] = [
   ["gift", "Gift-wrapped", "by hand"],
   ["truck", "Delivery", "across India"],
 ];
-/** Bottles ship in 24–36 h instead of the usual 48 h packing. */
-const FAST: [IconName, string, string] = ["clock", "Ships in", "24–36 h"];
+/** Bottles ship in 24 h instead of the usual 48 h packing. */
+const FAST: [IconName, string, string] = ["clock", "Ships in", "24 h"];
 export function PromiseTiles({ className, fast }: { className: string; fast?: boolean }) {
   return (
     <ul className={`d-pdp-promise ${className}`}>
@@ -168,7 +168,7 @@ export type BuyItem = {
   mrp?: number | null;
   /** A gift hamper: never earns free delivery. */
   hamper?: boolean;
-  /** A bottle: ships in 24–36 h rather than being packed in 48 h. */
+  /** A bottle: ships in 24 h rather than being packed in 48 h. */
   fast?: boolean;
   /** A ready-made return gift combo: COMBO_RATE off the items total, on top of the bulk offer. */
   combo?: boolean;

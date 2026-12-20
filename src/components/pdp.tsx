@@ -68,7 +68,7 @@ export function Story({ name, lede, body, description, specs, fast }: { name: st
           </p>
           {description ? <Description text={description} /> : <p className="d-story-body">{body}</p>}
           <ul className="d-story-points">
-            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24–36 hours" : "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
+            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24 hours" : "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
               <li key={t}>
                 <span className="d-story-tick">
                   <Icon name="check" size={12} />
@@ -136,7 +136,7 @@ const FAQ: [string, string][] = [
   ["How is it delivered?", "By tracked courier to any PIN code in India. Enter your PIN above to see the price and date."],
 ];
 
-const FAQ_FAST: [string, string] = ["How soon does it ship?", "Bottles ship in 24–36 hours, tracked to your door."];
+const FAQ_FAST: [string, string] = ["How soon does it ship?", "Bottles ship in 24 hours, tracked to your door."];
 
 /**
  * "Can I change what is inside?" only where there is something to change: a

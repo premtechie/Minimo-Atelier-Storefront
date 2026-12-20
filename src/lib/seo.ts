@@ -126,7 +126,7 @@ export const HOME_FAQ: [string, string][] = [
     "Most parties we pack for spend ₹99 to ₹199 a guest. Under ₹99 gets one or two useful pieces in a bag; ₹150 to ₹199 gets a full themed bag; ₹300 and up is hamper territory for close family and teachers.",
   ],
   ["How many return gifts should I order?", "Count the children who have said yes, then add about 10% for siblings and last-minute guests. Extra bags keep well for the next party."],
-  ["How soon can I get return gifts in Hyderabad?", "Orders are packed in 48 hours as standard, and bottles ship in 24–36 hours. Ask on WhatsApp for a 24-hour rush when the pieces are in stock."],
+  ["How soon can I get return gifts in Hyderabad?", "Orders are packed in 48 hours as standard, and bottles ship in 24 hours. Ask on WhatsApp for a 24-hour rush when the pieces are in stock."],
   [
     "Do you deliver return gifts in Hyderabad?",
     "Yes. We deliver by tracked courier to every PIN code in Hyderabad, including Nallagandla, Tellapur, Gachibowli, Kondapur, Kokapet and Narsingi, and across India. Enter your PIN code to see the price and date.",
