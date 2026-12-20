@@ -27,3 +27,9 @@ describe("goes well with", () => {
     expect(pairs.map((x) => x.sku)).toEqual(["BOTT-029", "BOTT-011", "BOTT-023"]);
   });
 });
+
+describe("goes well with, festive", () => {
+  it("pairs the saree pin with the festive set, not hair clips", () => {
+    expect(pairCandidates("HAIR-001")).toEqual(PAIR_GROUPS.blouse);
+  });
+});

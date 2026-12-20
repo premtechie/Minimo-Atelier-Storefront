@@ -332,6 +332,7 @@ const BY_SKU: Record<string, string> = {
   "EARR-029": "studear", // Silver Plated Diamond Earrings
   "EARR-030": "cuteear", // Butterfly Rosegold Earrings
   "EARR-031": "cuteear", // Korean Flower Earring
+  "HAIR-001": "blouse", // Leaf Shape saree pin
   "HAIRT-005": "jasmine", // Big Jasmine - Hair Ties
   "HAIRT-006": "jasmine", // Small Jasmine - Hair Ties
   "HOME-001": "clock", // Cycle Clock
