@@ -506,8 +506,9 @@ a.d-set-btn { text-decoration: none; align-items: center; }
 .d-pdp-xmas { color: var(--mm-success); font-weight: 600; }
 .d-pdp-xmas svg { color: var(--mm-success); }
 /* "In cart · View": the in-cart state of the first button, in place of a second stepper. */
-a.d-addcart, a.d-addcart:visited { color: #fff; }
-a.d-addcart.d-addcart--in { color: var(--brand); }
+/* Beats ".dz a { color: inherit }" so link buttons keep their colours. */
+.dz a.d-addcart, .d-pdp-sticky a.d-addcart { color: #fff; }
+.dz a.d-addcart.d-addcart--in { color: var(--brand); }
 a.d-addcart { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
 .d-addcart--in { background: #fff; color: var(--brand); border: 1px solid var(--line-strong); box-shadow: none; }
 /* Sticky Add to cart / Buy now bar on phones and tablets, while the main buttons are off screen. */
