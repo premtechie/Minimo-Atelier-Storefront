@@ -6,6 +6,8 @@ import { fetchReviews } from "@/lib/reviews-server";
 
 const NO_STORE = { "cache-control": "private, no-store" };
 const SKU_RE = /^[A-Za-z]{3,5}-\d{1,6}$/;
+/** A signed review link: "<bill id>.<expiry>.<signature>" (the admin checks the signature). */
+const LINK_RE = /^[0-9a-f-]{36}\.[0-9a-z]{1,10}\.[A-Za-z0-9_-]{32}$/;
 const busy = () => NextResponse.json({ error: { code: "rate_limited", message: "Too many tries just now. Please wait a few minutes." } }, { status: 429, headers: NO_STORE });
 
 /** A JSON body up to `max` characters, or null. Photos come as data URLs, so that route allows more. */
@@ -52,25 +54,35 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/reviews/[act
 // POST /api/reviews/eligibility {sku} → what Write a review opens (sign in, not bought, the form).
 // POST /api/reviews/save {sku, rating, title, body, keep_photos?} → the shopper's review, waiting for approval.
 // POST /api/reviews/photo {sku, data} → adds one photo, already shrunk on the shopper's phone.
+// POST /api/reviews/request {link} → the order's pieces for the /review/<link> page.
+// Each of eligibility, save and photo may carry {link}, the signed review link
+// from the order's email or WhatsApp, in place of a signed-in session.
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/reviews/[action]">) {
   const { action } = await ctx.params;
-  if (action !== "eligibility" && action !== "save" && action !== "photo") return NextResponse.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
+  if (action !== "eligibility" && action !== "save" && action !== "photo" && action !== "request") return NextResponse.json({ error: { code: "not_found", message: "Not found." } }, { status: 404 });
   const input = await body(req, action === "photo" ? 2_200_000 : 16_000);
-  if (!input || typeof input.sku !== "string" || !SKU_RE.test(input.sku)) return bad();
+  if (!input) return bad();
+  const link = typeof input.link === "string" && LINK_RE.test(input.link) ? input.link : undefined;
+  if (action === "request") {
+    if (!link) return bad();
+    if (tooMany(req, 60, 10 * 60_000, "review-link")) return busy();
+    return passOn(await callAdmin("/reviews/request", { link }));
+  }
+  if (typeof input.sku !== "string" || !SKU_RE.test(input.sku)) return bad();
   const session = sessionOf(req);
   if (action === "eligibility") {
     if (tooMany(req, 120, 10 * 60_000, "review-check")) return busy();
-    const out = await callAdmin("/reviews/eligibility", { session: session || undefined, sku: input.sku });
+    const out = await callAdmin("/reviews/eligibility", { session: link ? undefined : session || undefined, link, sku: input.sku });
     return passOn(out);
   }
-  if (!session) return NextResponse.json({ error: { code: "signed_out", message: "Please sign in again." } }, { status: 401, headers: NO_STORE });
+  if (!session && !link) return NextResponse.json({ error: { code: "signed_out", message: "Please sign in again." } }, { status: 401, headers: NO_STORE });
   // Per network address, on top of the admin's per-shopper daily limits.
   if (action === "save" ? tooMany(req, 20, 60 * 60_000, "review-save") : tooMany(req, 40, 60 * 60_000, "review-photo")) return busy();
   const payload =
     action === "save"
-      ? { session, sku: input.sku, rating: input.rating, title: input.title, body: input.body, keep_photos: input.keep_photos }
-      : { session, sku: input.sku, data: input.data };
+      ? { session: link ? undefined : session || undefined, link, sku: input.sku, rating: input.rating, title: input.title, body: input.body, keep_photos: input.keep_photos }
+      : { session: link ? undefined : session || undefined, link, sku: input.sku, data: input.data };
   const out = await callAdmin(`/reviews/${action}`, payload);
-  if (out?.status === 401) return clearSession(passOn(out));
+  if (out?.status === 401 && !link) return clearSession(passOn(out));
   return passOn(out);
 }

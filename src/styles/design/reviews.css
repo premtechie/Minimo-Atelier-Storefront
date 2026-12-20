@@ -180,3 +180,76 @@
 .rv-pack-score { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg-muted); white-space: nowrap; }
 .rv-pack-none { font-style: normal; }
 @media (max-width: 767px) { .rv-sheet { max-height: min(92svh, calc(100dvh - 16px)); } }
+
+/*
+ * Quote cards (Dec 2026, from Minimo's reference): hairline cells with small
+ * "+" marks at the corners, a quote mark, the buyer's words and photo, an
+ * initials avatar, stars · Verified · date, and the shop's reply under a
+ * dashed line. One column on phones, two from 720px, three from 1024px.
+ */
+.rq-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 720px) { .rq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1024px) { .rq-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rq-grid[aria-busy="true"] { opacity: 0.6; }
+.rq-card {
+  position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px;
+  padding: 28px 24px 26px 20px; background: var(--bg-elev); border: 1px solid var(--line);
+}
+.rq-card::before, .rq-card::after {
+  content: ""; position: absolute; width: 15px; height: 15px; pointer-events: none;
+  background: linear-gradient(var(--cocoa-300), var(--cocoa-300)) center / 1px 100% no-repeat, linear-gradient(var(--cocoa-300), var(--cocoa-300)) center / 100% 1px no-repeat;
+}
+.rq-card::before { top: -8px; left: -8px; }
+.rq-card::after { bottom: -8px; right: -8px; }
+.rq-q { color: var(--cocoa-300); margin-top: 3px; }
+.rq-main { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.rq-title { margin: 0; font-family: var(--ff-display); font-size: 18px; font-weight: 500; line-height: 1.35; color: var(--fg); }
+.rq-text { margin: 0; font-family: var(--ff-display); font-size: 17px; font-weight: 400; line-height: 1.55; color: var(--fg-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.rq-title + .rq-text { margin-top: -6px; font-size: 15.5px; }
+.rq-main .rv-link { margin-top: -10px; }
+.rq-photos { display: flex; align-items: center; gap: 8px; }
+.rq-photo { width: 96px; height: 96px; border-radius: var(--r-md); }
+.rq-more { font-size: 13px; color: var(--fg-muted); }
+.rq-who { display: flex; align-items: center; gap: 12px; }
+.rq-av {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 46px; height: 46px;
+  border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); font-size: 15px; letter-spacing: 0.02em;
+}
+.rq-who-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rq-who-text b { font-family: var(--ff-display); font-size: 16px; font-weight: 500; color: var(--fg); }
+.rq-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; color: var(--fg-muted); }
+.rq-meta .rv-stars path.rv-on { fill: var(--fg); }
+.rq-badge.is-store { color: var(--brand); }
+.rq-product { font-size: 13px; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--cocoa-300); min-height: 24px; }
+.rq-reply { align-self: stretch; margin: 2px 0 0; padding-top: 14px; border-top: 1px dashed var(--line-strong); font-size: 14px; line-height: 1.6; color: var(--fg-muted); overflow-wrap: anywhere; }
+.rq-reply b { font-weight: 400; color: var(--fg); }
+
+/* Product page: the summary across the top, then the cards. */
+.rv-grid.is-wall { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.rv-grid.is-wall .rv-side { position: static; }
+@media (min-width: 960px) {
+  .rv-grid.is-wall .rv-side { display: grid; grid-template-columns: 220px minmax(0, 340px) minmax(0, 1fr); column-gap: 48px; row-gap: 12px; align-items: start; }
+  .rv-grid.is-wall .rv-strip-wrap { grid-column: 3; grid-row: 1 / span 4; border-top: 0; padding-top: 0; }
+  .rv-grid.is-wall .rv-bars { grid-column: 2; grid-row: 1 / span 4; }
+}
+.rv-grid.is-wall .rv-tools { border-bottom: 0; padding-bottom: 4px; }
+
+/* Home page strip: swipe on phones, the grid from 720px. */
+.rq-home { scroll-margin-top: 80px; }
+@media (max-width: 719px) {
+  .rq-home .rq-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding: 10px 10px 14px; margin: 0 -10px; scrollbar-width: none; }
+  .rq-home .rq-grid::-webkit-scrollbar { display: none; }
+  .rq-home .rq-card { flex: 0 0 86%; scroll-snap-align: start; }
+}
+
+/* /review/<link>: the order's pieces to review. */
+.rq-order { padding: 32px var(--gutter) 64px; }
+.rq-order-box { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; color: var(--fg-soft); }
+.rq-order-box p { margin: 0; line-height: 1.55; }
+.rq-order-title { margin: 0; font-family: var(--ff-display); font-size: clamp(1.6rem, 5vw, 2.25rem); font-weight: 400; letter-spacing: -0.015em; color: var(--brand); }
+.rq-order-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rq-order-list li { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-elev); flex-wrap: wrap; }
+.rq-order-list img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-md); background: var(--bg-sunken); }
+.rq-order-name { flex: 1; min-width: 140px; color: var(--fg); }
+.rq-order-done { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--ok-tint); color: var(--ok); font-size: 13px; }
+.rq-order-edit { min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--bg-elev); color: var(--fg-soft); font: inherit; font-size: 14px; cursor: pointer; }

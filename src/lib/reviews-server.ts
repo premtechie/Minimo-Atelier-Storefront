@@ -1,6 +1,6 @@
 import "server-only";
 import { adminFetch } from "./catalogue";
-import type { ReviewPage } from "./reviews";
+import type { FeaturedReview, ReviewPage } from "./reviews";
 
 /** How long the site keeps a product's reviews before asking the admin again (seconds). */
 export const REVIEWS_REVALIDATE = 60;
@@ -21,5 +21,28 @@ export async function fetchReviews(sku: string, q: { page?: number; photos?: boo
   } catch (err) {
     console.error("[minimo] reviews unavailable:", err instanceof Error ? err.message : err);
     return null;
+  }
+}
+
+/**
+ * Published 4 and 5 star reviews of the home page's carousel and Trending
+ * products, for the home strip. Cached for 10 minutes with the home page's
+ * other lists, so it adds no work per visit. Empty (and the strip hidden)
+ * until real reviews exist, or when the admin can't be reached.
+ */
+export async function fetchFeaturedReviews(skus: string[]): Promise<FeaturedReview[]> {
+  const list = [...new Set(skus.filter((s) => /^[A-Za-z]{3,5}-\d{1,6}$/.test(s)).map((s) => s.toUpperCase()))].sort().slice(0, 40);
+  if (!list.length) return [];
+  try {
+    const res = await adminFetch(`/reviews/featured?skus=${encodeURIComponent(list.join(","))}`, {
+      next: { revalidate: 600, tags: ["reviews", "reviews:featured"] },
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok) return [];
+    const out = (await res.json()) as { reviews?: FeaturedReview[] };
+    return Array.isArray(out.reviews) ? out.reviews : [];
+  } catch (err) {
+    console.error("[minimo] featured reviews unavailable:", err instanceof Error ? err.message : err);
+    return [];
   }
 }
