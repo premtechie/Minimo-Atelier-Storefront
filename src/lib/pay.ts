@@ -161,7 +161,10 @@ export type MagicResult =
  * switched it on (the caller then uses its own checkout), "closed" if the
  * shopper closes the sheet without paying (nothing is ordered or charged).
  */
-export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string }): Promise<MagicResult> {
+/** What we already know about a signed-in shopper, so Razorpay doesn't ask for it again. */
+export type MagicPrefill = { phone?: string; name?: string; email?: string | null };
+
+export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill }): Promise<MagicResult> {
   const lines = input.lines.map((l) => ({ ...l, image: l.image ? new URL(l.image, window.location.origin).href : undefined }));
   const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note, source: orderSource() });
   const code = start.data.error?.code;
@@ -186,6 +189,11 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       order_id: pay.order_id,
       one_click_checkout: true,
       show_coupons: true,
+      // Their number (verified by our sign-in) goes straight in: Razorpay
+      // looks up the addresses saved against it and lists them to pick from.
+      ...(input.prefill?.phone
+        ? { prefill: { contact: `+91${input.prefill.phone}`, ...(input.prefill.name ? { name: input.prefill.name } : {}), ...(input.prefill.email ? { email: input.prefill.email } : {}) } }
+        : {}),
       name: "Minimo Atelier",
       image: `${window.location.origin}/icon.png`,
       theme: { color: "#65412F" },

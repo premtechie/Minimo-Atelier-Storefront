@@ -3,8 +3,8 @@ import { Icon, type IconName } from "./icon";
 
 // Each promise opens the page that explains it.
 const ITEMS: [IconName, string, string, string][] = [
-  ["store", "Free store pickup", "Inside Honer Vivantis", "/visit-our-store"],
-  ["clock", "Ready in 48 h", "24 h rush if stock allows", "/help/shipping"],
+  ["truck", "Delivery across India", "Tracked courier to your door", "/help/shipping"],
+  ["clock", "Packed in 48 h", "24 h rush if stock allows", "/help/shipping"],
   ["tag", "Name-tagged", "Wish tag on every bag", "/build"],
   ["lock", "Order online", "Secure online payment", "/shop/return-gifts"],
 ];

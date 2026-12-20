@@ -87,7 +87,7 @@ export function VariantHero({ name, wishId, main, more, own, option, variants, i
   return (
     <>
       {/* A new pick starts its photos from the first one. */}
-      <Gallery key={v?.name ?? ""} images={images} wishId={wishId} name={name} />
+      <Gallery key={v?.name ?? ""} images={images} wishId={wishId} name={name} fast={item.fast} />
       <BuyBox eyebrow={eyebrow} badge={badge} title={name} compare={compare} rating={rating} item={buy} picker={picker} />
     </>
   );

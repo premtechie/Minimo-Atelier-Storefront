@@ -386,9 +386,9 @@ export function InnerHeader() {
         </div>
         <p className="m-strip">
           <span className="m-strip-dot" aria-hidden="true" />
-          <b>Ready in 48 h</b>
+          <b>Ships in 24 hours</b>
           <span className="m-strip-sep" aria-hidden="true">·</span>
-          <span className="m-strip-sub">Free pickup inside Honer Vivantis</span>
+          <span className="m-strip-sub">Delivered across India</span>
         </p>
         <Menu open={open} onClose={() => setOpen(false)} />
       </header>

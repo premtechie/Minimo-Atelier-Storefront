@@ -13,6 +13,9 @@ export const BOTTLE_TYPES = [
 ] as const;
 export type BottleType = (typeof BOTTLE_TYPES)[number]["id"];
 
+/** Bottles leave us faster than everything else, which is packed in 48 h. */
+export const BOTTLE_SHIP = { short: "Ships in 24 h", long: "Ships in 24 hours" } as const;
+
 const BOTTLE_CATS = new Set(["bottle", "glass-bottle", "glass-cup"]);
 
 /** What kind of bottle a product is, or null when it isn't one. */
