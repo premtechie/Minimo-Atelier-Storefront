@@ -28,12 +28,6 @@ function cardStyle(i: number, cur: number, n: number): React.CSSProperties {
   return { "--x": x * sg, "--y": y, "--tilt": `${t * sg}deg`, "--scale": sc, opacity: op, zIndex: z, pointerEvents: a >= 3 ? "none" : undefined } as React.CSSProperties;
 }
 
-function dayAfter(days: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
-}
-
 export function BottleHero({ items }: { items: Product[] }) {
   const [cur, setCur] = useState(0);
   const [drag, setDrag] = useState(0);
@@ -99,16 +93,16 @@ export function BottleHero({ items }: { items: Product[] }) {
           </figure>
           <figure className="m-fact m-fact--r">
             <Link className="m-fact-hit" href="/help/shipping" aria-label="Delivery times" />
-            <blockquote className="m-fact-text" suppressHydrationWarning>
-              Order today, ready by {dayAfter(2).split(",")[0]}. Wrapped by hand.
+            <blockquote className="m-fact-text">
+              Order today, it ships within 36 hours. Wrapped by hand.
             </blockquote>
             <figcaption className="m-fact-foot">
               <span className="m-fact-icon">
                 <Icon name="clock" size={13} />
               </span>
               <span className="m-fact-who">
-                <span className="m-fact-name">Ready in 48 h</span>
-                <span className="m-fact-where">24 h rush if stock allows</span>
+                <span className="m-fact-name">Ships in 24–36 h</span>
+                <span className="m-fact-where">Tracked across India</span>
               </span>
             </figcaption>
           </figure>

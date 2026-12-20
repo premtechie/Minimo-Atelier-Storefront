@@ -25,7 +25,7 @@ import { noteSeen } from "./site-tracking";
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
-export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wishId: string; name: string }) {
+export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]; wishId: string; name: string; fast?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { wish, toggleWish, ready } = useShop();
@@ -119,7 +119,7 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
           ))}
         </div>
       </div>
-      <PromiseTiles className="d-pdp-promise--side" />
+      <PromiseTiles className="d-pdp-promise--side" fast={fast} />
     </div>
   );
 }
@@ -130,10 +130,12 @@ const PROMISE: [IconName, string, string][] = [
   ["gift", "Gift-wrapped", "by hand"],
   ["truck", "Delivery", "across India"],
 ];
-export function PromiseTiles({ className }: { className: string }) {
+/** Bottles ship in 24–36 h instead of the usual 48 h packing. */
+const FAST: [IconName, string, string] = ["clock", "Ships in", "24–36 h"];
+export function PromiseTiles({ className, fast }: { className: string; fast?: boolean }) {
   return (
     <ul className={`d-pdp-promise ${className}`}>
-      {PROMISE.map(([i, a, b]) => (
+      {(fast ? [FAST, ...PROMISE.slice(1)] : PROMISE).map(([i, a, b]) => (
         <li className="d-pdp-promise-tile" key={a}>
           <Icon name={i} size={22} />
           <span>
@@ -166,6 +168,8 @@ export type BuyItem = {
   mrp?: number | null;
   /** A gift hamper: never earns free delivery. */
   hamper?: boolean;
+  /** A bottle: ships in 24–36 h rather than being packed in 48 h. */
+  fast?: boolean;
   /** A ready-made return gift combo: COMBO_RATE off the items total, on top of the bulk offer. */
   combo?: boolean;
 };
@@ -477,7 +481,7 @@ export function BuyBox({
         </h2>
         <DeliveryCheck pieces={item.parts.map((p) => ({ sku: p.sku, qty: p.qty * qn }))} />
       </section>
-      <PromiseTiles className="d-pdp-promise--main" />
+      <PromiseTiles className="d-pdp-promise--main" fast={item.fast} />
 
       {!soldOut && (
         // The sticky bar: the same two buttons as above, while those are off screen.
