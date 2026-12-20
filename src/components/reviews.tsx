@@ -9,7 +9,6 @@ import {
   EMPTY_SUMMARY,
   MAX_PHOTOS,
   PICK_MAX_BYTES,
-  reviewDate,
   reviewPhotoUrl,
   TITLE_MAX,
   type Eligibility,
@@ -19,6 +18,7 @@ import {
 } from "@/lib/reviews";
 import { accountPost, useAccount } from "./account-provider";
 import { EIcon, Icon } from "./icon";
+import { ReviewCard } from "./review-card";
 import { STAR_PATH, Stars } from "./stars";
 
 /*
@@ -142,7 +142,7 @@ export function ReviewsSection({ sku, name, initial }: { sku: string; name: stri
                 What buyers say <span className="rv-title-name">about {name}</span>
               </h2>
             </div>
-            <div className="rv-grid">
+            <div className="rv-grid is-wall">
               <aside className="rv-side">
                 <div className="rv-score">
                   <b>{s.average.toFixed(1)}</b>
@@ -224,7 +224,7 @@ export function ReviewsSection({ sku, name, initial }: { sku: string; name: stri
                     </select>
                   </label>
                 </div>
-                <div className="rv-list" aria-busy={loading}>
+                <div className="rq-grid" aria-busy={loading}>
                   {list.map((r) => (
                     <ReviewCard key={r.id} r={r} onPhoto={(at) => setViewer({ ids: r.photos.map((p) => p.id), at })} />
                   ))}
@@ -252,48 +252,6 @@ export function ReviewsSection({ sku, name, initial }: { sku: string; name: stri
         />
       )}
     </section>
-  );
-}
-
-function ReviewCard({ r, onPhoto }: { r: PublicReview; onPhoto: (at: number) => void }) {
-  const [open, setOpen] = useState(false);
-  const long = r.body.length > 320;
-  return (
-    <article className="rv-card">
-      <div className="rv-who">
-        <b>{r.name}</b>
-        <span className="rv-verified">
-          <Icon name="check" size={12} /> Verified buyer
-        </span>
-        <time dateTime={r.date}>{reviewDate(r.date)}</time>
-      </div>
-      <div className="rv-body">
-        <Stars value={r.rating} />
-        {r.title && <h3>{r.title}</h3>}
-        <p>{long && !open ? `${r.body.slice(0, 300).trimEnd()}…` : r.body}</p>
-        {long && (
-          <button type="button" className="rv-link" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? "Show less" : "Read more"}
-          </button>
-        )}
-        {r.photos.length > 0 && (
-          <div className="rv-photos">
-            {r.photos.map((p, i) => (
-              <button key={p.id} type="button" className="rv-thumb" aria-label={`Open photo ${i + 1} from ${r.name}`} onClick={() => onPhoto(i)}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- served from /img/review */}
-                <img src={reviewPhotoUrl(p.id)} alt="" loading="lazy" decoding="async" />
-              </button>
-            ))}
-          </div>
-        )}
-        {r.reply && (
-          <div className="rv-reply">
-            <b>Reply from Minimo Atelier</b>
-            <p>{r.reply}</p>
-          </div>
-        )}
-      </div>
-    </article>
   );
 }
 
@@ -328,7 +286,7 @@ function useDialog(ref: React.RefObject<HTMLElement | null>, onClose: () => void
   }, [ref, onClose]);
 }
 
-function PhotoViewer({ ids, start, onClose }: { ids: string[]; start: number; onClose: () => void }) {
+export function PhotoViewer({ ids, start, onClose }: { ids: string[]; start: number; onClose: () => void }) {
   const [at, setAt] = useState(start);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
@@ -398,7 +356,8 @@ async function shrink(file: File): Promise<{ data: string; preview: string }> {
   return { data, preview: URL.createObjectURL(blob) };
 }
 
-function ReviewSheet({ sku, name, onClose }: { sku: string; name: string; onClose: () => void }) {
+/** The Write a review sheet. `link` is the signed review link from the order's email or WhatsApp: it stands in for signing in. */
+export function ReviewSheet({ sku, name, onClose, link }: { sku: string; name: string; onClose: () => void; link?: string }) {
   const { status: auth, openSignIn } = useAccount();
   const [elig, setElig] = useState<Eligibility | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -408,16 +367,16 @@ function ReviewSheet({ sku, name, onClose }: { sku: string; name: string; onClos
 
   const check = useCallback(async () => {
     setFailed(null);
-    const out = await accountPost<Eligibility>("/api/reviews/eligibility", { sku });
+    const out = await accountPost<Eligibility>("/api/reviews/eligibility", { sku, link });
     if (out.ok) setElig(out.data);
     else setFailed(out.message);
-  }, [sku]);
+  }, [sku, link]);
 
   useEffect(() => {
-    if (auth === "loading") return;
+    if (auth === "loading" && !link) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- asking the server what this shopper may do
     void check();
-  }, [auth, check]);
+  }, [auth, check, link]);
 
   let content: ReactNode = null;
   if (done) {
@@ -481,7 +440,7 @@ function ReviewSheet({ sku, name, onClose }: { sku: string; name: string; onClos
       </div>
     );
   } else if (elig.state === "can_review" || elig.state === "reviewed") {
-    content = <ReviewForm sku={sku} name={name} mine={elig.review} displayName={elig.display_name} onDone={setDone} />;
+    content = <ReviewForm sku={sku} name={name} mine={elig.review} displayName={elig.display_name} onDone={setDone} link={link} />;
   }
 
   return (
@@ -517,7 +476,9 @@ function ReviewForm({
   mine,
   displayName,
   onDone,
+  link,
 }: {
+  link?: string;
   sku: string;
   name: string;
   mine: MyReview | null;
@@ -606,7 +567,7 @@ function ReviewForm({
     if (Object.keys(errs).length) return;
     setSending(true);
     setMessage(null);
-    const saved = await accountPost<{ review: MyReview }>("/api/reviews/save", { sku, rating, title, body, keep_photos: kept.map((p) => p.id) });
+    const saved = await accountPost<{ review: MyReview }>("/api/reviews/save", { sku, link, rating, title, body, keep_photos: kept.map((p) => p.id) });
     if (!saved.ok) {
       setSending(false);
       setMessage(saved.message);
@@ -617,7 +578,7 @@ function ReviewForm({
     for (const ph of added) {
       if (ph.state === "sent") continue;
       setAdded((a) => a.map((x) => (x.key === ph.key ? { ...x, state: "sending" } : x)));
-      const out = await accountPost("/api/reviews/photo", { sku, data: ph.data });
+      const out = await accountPost("/api/reviews/photo", { sku, link, data: ph.data });
       if (out.ok) sent += 1;
       else failedOne = true;
       setAdded((a) => a.map((x) => (x.key === ph.key ? { ...x, state: out.ok ? "sent" : "failed", error: out.ok ? undefined : out.message } : x)));
