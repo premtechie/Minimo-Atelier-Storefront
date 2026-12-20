@@ -89,6 +89,14 @@
 .a-tab[aria-current="page"] { background: var(--bg-sunken); color: var(--fg); }
 .a-tab--out { color: var(--fg-muted); }
 @media (min-width: 900px) { .a-tab { height: 45px; } .a-tab--out { margin-top: 10px; } }
+/* Phones: every account option on screen at once, no sideways scroll to discover.
+   Options wrap onto a second row as outlined chips; Sign out sits last. */
+@media (max-width: 899px) {
+  .a-menu { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; gap: 8px; }
+  .a-tab { height: 40px; gap: 8px; padding: 0 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; color: var(--fg); }
+  .a-tab[aria-current="page"] { background: var(--brand); color: #fff; box-shadow: none; }
+  .a-tab--out { color: #a8432f; box-shadow: inset 0 0 0 1px #efd2c9; }
+}
 .a-h2 { margin: 0 0 22px; font-family: var(--ff-display); font-weight: 400; font-size: 28px; letter-spacing: -0.01em; color: var(--fg); }
 .a-empty { padding: 48px 0; text-align: center; color: var(--fg-soft); }
 .a-empty p { margin: 0 0 14px; font-size: 16px; }
