@@ -104,7 +104,7 @@ export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: strin
 const FAQ: [string, string][] = [
   ["Can I change what is inside?", "Yes. Tap “Customise this pack” and swap anything for what is in stock."],
   ["Is it ready in time?", "Packed in 48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
-  ["Delivery and pickup", "Free pickup at our store inside Honer Vivantis, free delivery to flats in Honer Vivantis, and courier across Hyderabad and India."],
+  ["Delivery and pickup", "Free pickup at our store inside Honer Vivantis, or courier delivery anywhere in India."],
   ["Can I see it first?", "Visit the store inside Honer Vivantis, or ask on WhatsApp for photos."],
 ];
 

@@ -500,11 +500,9 @@ a.d-set-btn { text-decoration: none; align-items: center; }
 .d-var-opt:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* ---------- Checkout fixes from the Meta ad review, Dec 2026 ---------- */
-/* Delivery cost and the Christmas cut-off, right under the price. */
-.d-pdp-delline, .d-pdp-xmas { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0 !important; font-size: 13px; line-height: 1.4; color: var(--fg-muted); }
-.d-pdp-delline svg, .d-pdp-xmas svg { flex: none; margin-top: 1px; color: var(--mm-brand-soft); }
-.d-pdp-xmas { color: var(--mm-success); font-weight: 600; }
-.d-pdp-xmas svg { color: var(--mm-success); }
+/* Delivery cost, right under the price. */
+.d-pdp-delline { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0 !important; font-size: 13px; line-height: 1.4; color: var(--fg-muted); }
+.d-pdp-delline svg { flex: none; margin-top: 1px; color: var(--mm-brand-soft); }
 /* "In cart · View": the in-cart state of the first button, in place of a second stepper. */
 /* Beats ".dz a { color: inherit }" so link buttons keep their colours. */
 .dz a.d-addcart, .d-pdp-sticky a.d-addcart { color: #fff; }

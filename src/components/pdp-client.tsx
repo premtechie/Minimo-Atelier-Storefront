@@ -11,19 +11,17 @@ import type { Compare } from "@/lib/compare";
 import { SafeImg } from "./safe-img";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addLine, type CartLine, type CartPart } from "@/lib/cart";
 import { inr } from "@/lib/format";
 import { BULK_RULES, bulkRate, COMBO_RATE } from "@/lib/merch";
 import { waLink } from "@/lib/whatsapp";
 import { DeliveryCheck } from "./delivery-check";
-import { SHIP_FROM, XMAS_CUTOFF } from "@/lib/delivery";
+import { SHIP_FROM } from "@/lib/delivery";
 import { FREE_DELIVERY_FROM } from "@/lib/merch";
 import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
 import { noteSeen } from "./site-tracking";
-
-const noSub = () => () => {};
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
@@ -130,7 +128,7 @@ const PROMISE: [IconName, string, string][] = [
   ["clock", "Packed", "in 48 h"],
   ["pin", "Ships from", "Hyderabad"],
   ["store", "Free store", "pickup"],
-  ["truck", "Free in Honer", "Vivantis"],
+  ["truck", "Delivery", "across India"],
 ];
 export function PromiseTiles({ className }: { className: string }) {
   return (
@@ -271,8 +269,6 @@ export function BuyBox({
   // Courier prices from Velocity's rates (lib/delivery.ts); a single gift over
   // the free-delivery mark ships free, as the admin charges it.
   const freeShip = item.kind === "product" && !item.bulk && !item.hamper && now >= FREE_DELIVERY_FROM;
-  // Read in the browser only, so a cached page never shows it after the date.
-  const beforeXmas = useSyncExternalStore(noSub, () => Date.now() <= XMAS_CUTOFF, () => false);
 
   const line = (): CartLine => ({
     key: `${item.kind}:${item.ref}:${Date.now().toString(36)}`,
@@ -334,14 +330,8 @@ export function BuyBox({
           <p className="d-pdp-delline">
             <Icon name="truck" size={15} />
             <span>
-              {freeShip ? "Free delivery in Hyderabad and across India" : `Delivery ${inr(SHIP_FROM.hyd)} in Hyderabad · from ${inr(SHIP_FROM.india)} across India`} · Free store pickup
+              {freeShip ? "Free delivery across India" : `Delivery across India from ${inr(SHIP_FROM.hyd)}`} · Free store pickup
             </span>
-          </p>
-        )}
-        {!soldOut && beforeXmas && (
-          <p className="d-pdp-xmas">
-            <Icon name="gift" size={15} />
-            <span>Order by 22 Dec for delivery in Hyderabad before Christmas</span>
           </p>
         )}
         {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
