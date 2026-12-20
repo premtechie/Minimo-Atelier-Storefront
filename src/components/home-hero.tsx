@@ -81,14 +81,14 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
           <figure className="m-fact m-fact--r">
             <Link className="m-fact-hit" href="/help/shipping" aria-label="Delivery times" />
             <blockquote className="m-fact-text" suppressHydrationWarning>
-              Order today, ready by {dayAfter(2).split(",")[0]}. Wrapped by hand.
+              Order today, packed by {dayAfter(2).split(",")[0]}. Wrapped by hand.
             </blockquote>
             <figcaption className="m-fact-foot">
               <span className="m-fact-icon">
                 <Icon name="clock" size={13} />
               </span>
               <span className="m-fact-who">
-                <span className="m-fact-name">Ready in 48 h</span>
+                <span className="m-fact-name">Packed in 48 h</span>
                 <span className="m-fact-where">24 h rush if stock allows</span>
               </span>
             </figcaption>
@@ -173,7 +173,7 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
 
       <div className="m-hero-foot">
         <Link className="m-hero-pill m-hero-pill--solid" href="/help/shipping">
-          <span className="m-strip-dot" aria-hidden="true" /> Ready in 48 h
+          <span className="m-strip-dot" aria-hidden="true" /> Bottles ship in 24–36 h
         </Link>
         <Link className="m-hero-pill m-hero-pill--shop" href="/shop/return-gifts">
           <span className="m-beam" aria-hidden="true" />

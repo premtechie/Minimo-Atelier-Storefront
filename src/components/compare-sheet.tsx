@@ -115,7 +115,7 @@ export function ComparePrice({
       ? { icon: "₹", title: "Lowest price we found", sub: compare.saving > 0 ? `Save ${inr(compare.saving)} vs other apps` : "Same as the lowest on other apps", cta: "Compare" }
       : compare.state === "only"
         ? { icon: "✦", title: "Only at Minimo", sub: "Not found on other apps", cta: "Compare" }
-        : { icon: "♡", title: "Why buy from Minimo", sub: "Gift-wrapped, packed in 48 h", cta: "See why" };
+        : { icon: "♡", title: "Why buy from Minimo", sub: "Gift-wrapped, tracked delivery", cta: "See why" };
 
   const out = (site: string) => {
     track("compare_outbound", { ...tags, compare_site: site });

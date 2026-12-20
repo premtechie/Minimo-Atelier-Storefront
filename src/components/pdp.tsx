@@ -28,7 +28,7 @@ export function Crumbs({ trail, back }: { trail: [string, string | null][]; back
   );
 }
 
-export function Story({ name, lede, body, specs }: { name: string; lede: string; body: string; specs: [IconName, string, string][] }) {
+export function Story({ name, lede, body, specs, fast }: { name: string; lede: string; body: string; specs: [IconName, string, string][]; fast?: boolean }) {
   return (
     <section className="d-story" aria-labelledby="h-about">
       <div className="d-story-inner">
@@ -39,7 +39,7 @@ export function Story({ name, lede, body, specs }: { name: string; lede: string;
           </p>
           <p className="d-story-body">{body}</p>
           <ul className="d-story-points">
-            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
+            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24–36 hours" : "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
               <li key={t}>
                 <span className="d-story-tick">
                   <Icon name="check" size={12} />
@@ -108,7 +108,14 @@ const FAQ: [string, string][] = [
   ["Can I see it first?", "Visit the store inside Honer Vivantis, or ask on WhatsApp for photos."],
 ];
 
-export function Faq() {
+const FAQ_FAST: [string, string] = ["How soon does it ship?", "Bottles ship in 24–36 hours, tracked to your door."];
+
+/**
+ * "Can I change what is inside?" only where there is something to change: a
+ * pack, with its "Customise this pack" button. Single products don't offer it.
+ */
+export function Faq({ fast, customise }: { fast?: boolean; customise?: boolean } = {}) {
+  const list = (fast ? FAQ.map((f, i) => (i === 1 ? FAQ_FAST : f)) : FAQ).filter((_, i) => customise || i !== 0);
   return (
     <section className="d-faq" aria-labelledby="h-faq">
       <div className="d-care-inner">
@@ -117,7 +124,7 @@ export function Faq() {
           Good to know
         </h2>
         <div className="d-faq-list">
-          {FAQ.map(([q, a]) => (
+          {list.map(([q, a]) => (
             <details key={q} className="d-faq-item">
               <summary>
                 {q}
