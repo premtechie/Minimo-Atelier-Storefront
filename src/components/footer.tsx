@@ -7,7 +7,7 @@ import { Icon } from "./icon";
 /* The approved design's footer (mm-footer, d- here; rules in styles/design/footer.css). */
 const COLS: { title: string; links: [string, string][] }[] = [
   { title: "Shop", links: [["Return gifts", "/shop/return-gifts"], ["Build your own", "/build"], ["Return gift ideas", "/return-gift-ideas"], ["For her", "/for-her"], ["Jewellery", "/jewellery"], ["For him", "/for-him"]] },
-  { title: "Help", links: [["Help centre", "/help"], ["Shipping & pickup", "/help/shipping"], ["Track order", "/orders"], ["Returns & refunds", "/help/returns"], ["Bulk orders", "/bulk-orders"], ["Contact", "/help/contact"]] },
+  { title: "Help", links: [["Help centre", "/help"], ["Shipping", "/help/shipping"], ["Track order", "/orders"], ["Returns & refunds", "/help/returns"], ["Bulk orders", "/bulk-orders"], ["Contact", "/help/contact"]] },
   { title: "About", links: [["Visit our store", "/visit-our-store"]] },
 ];
 

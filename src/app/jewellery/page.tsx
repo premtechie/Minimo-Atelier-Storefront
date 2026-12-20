@@ -8,7 +8,7 @@ import type { Product } from "@/lib/types";
 
 import { pageMeta } from "@/lib/seo";
 const TITLE = "Jewellery gifts in Hyderabad: earrings, necklaces and bracelets";
-const DESC = "Earrings, necklaces, chains, bracelets, rings and charms, gift-wrapped by hand at Minimo Atelier in Hyderabad. Pickup or delivery across Hyderabad, courier across India.";
+const DESC = "Earrings, necklaces, chains, bracelets, rings and charms, gift-wrapped by hand at Minimo Atelier in Hyderabad. Delivered by courier across India.";
 export const metadata: Metadata = {
   title: { absolute: `${TITLE} · Minimo Atelier` },
   description: DESC,

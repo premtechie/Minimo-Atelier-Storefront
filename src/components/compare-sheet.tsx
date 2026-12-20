@@ -15,7 +15,7 @@ import { Icon } from "./icon";
  * Platform names are plain text (no logos: they are licensed marks).
  */
 
-const PERKS = ["Gift-wrapped by hand", "Packed in 48 h", "Free store pickup"];
+const PERKS = ["Gift-wrapped by hand", "Packed in 48 h", "Delivery across India"];
 
 function useCountUp(to: number, run: boolean) {
   const [n, setN] = useState(to);
@@ -282,8 +282,8 @@ export function ComparePrice({
                   Checked by hand before it&apos;s packed
                 </li>
                 <li>
-                  <Icon name="store" size={18} />
-                  See it in our store, free pickup
+                  <Icon name="truck" size={18} />
+                  Tracked delivery across India
                 </li>
                 <li>
                   <Icon name="clock" size={18} />

@@ -127,7 +127,7 @@ export function DeliveryCheck({ pieces }: { pieces: Piece[] }) {
           ) : (
             <p className="d-pin-row">
               <span className="d-pin-date">
-                <Icon name="store" size={16} /> Delivery across India or free store pickup
+                <Icon name="truck" size={16} /> Courier delivery across India, tracked to your door
               </span>
             </p>
           )}
@@ -191,13 +191,6 @@ export function DeliveryCheck({ pieces }: { pieces: Piece[] }) {
             <div className="d-pin-row d-pin-enter d-pin-enter--2">
               <Fallback pin={shown} />
             </div>
-          )}
-          {!busy && (
-            <p className="d-pin-row d-pin-note d-pin-enter d-pin-enter--3">
-              <span className="d-pin-date">
-                <Icon name="store" size={16} /> Or free pickup at our store in Honer Vivantis
-              </span>
-            </p>
           )}
         </>
       )}
