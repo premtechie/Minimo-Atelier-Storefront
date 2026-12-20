@@ -79,7 +79,7 @@ export function HomeHero({ packs }: { packs: ResolvedPack[] }) {
             </figcaption>
           </figure>
           <figure className="m-fact m-fact--r">
-            <Link className="m-fact-hit" href="/help/shipping" aria-label="Pickup and delivery times" />
+            <Link className="m-fact-hit" href="/help/shipping" aria-label="Delivery times" />
             <blockquote className="m-fact-text" suppressHydrationWarning>
               Order today, ready by {dayAfter(2).split(",")[0]}. Wrapped by hand.
             </blockquote>

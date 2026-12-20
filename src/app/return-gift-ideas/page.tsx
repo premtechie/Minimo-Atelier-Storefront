@@ -132,8 +132,8 @@ export default function ReturnGiftIdeas() {
 
         <h2>Ordering return gifts in Hyderabad</h2>
         <p>
-          Minimo Atelier is a return gift and hamper store inside Honer Vivantis, Gopanpally. Pick up free from the store, get delivery across Hyderabad, or courier
-          anywhere in India. Ordering for a school or 15 or more guests? See <Link href="/bulk-orders">bulk return gifts</Link> for 5% to 10% off.
+          Minimo Atelier is a return gift and hamper store inside Honer Vivantis, Gopanpally. We pack every order by hand and deliver
+          by tracked courier anywhere in India. Ordering for a school or 15 or more guests? See <Link href="/bulk-orders">bulk return gifts</Link> for 5% to 10% off.
         </p>
         <div className="m-empty-btns">
           <Link className="m-btn m-btn--primary" href="/shop/return-gifts">

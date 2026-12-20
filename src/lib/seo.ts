@@ -129,7 +129,7 @@ export const HOME_FAQ: [string, string][] = [
   ["How soon can I get return gifts in Hyderabad?", "Orders are ready in 48 hours as standard. Ask on WhatsApp for a 24-hour rush when the pieces are in stock."],
   [
     "Do you deliver return gifts in Hyderabad?",
-    "Pickup at our store inside Honer Vivantis, Gopanpally is free, and so is delivery to flats in Honer Vivantis. We also deliver across Hyderabad, including Nallagandla, Tellapur, Gachibowli, Kondapur, Kokapet and Narsingi, and courier across India.",
+    "Yes. We deliver by tracked courier to every PIN code in Hyderabad, including Nallagandla, Tellapur, Gachibowli, Kondapur, Kokapet and Narsingi, and across India. Enter your PIN code to see the price and date.",
   ],
   ["Can you add the child's name on each bag?", "Yes. Every return-gift bag can carry a name tag with the birthday child's name or a thank-you note."],
   ["Is there a discount on bulk return gifts?", "Yes. 15 or more of the same bag take 5% off, and 25 or more take 10% off. Schools and class parties can ask for a quote on the bulk orders page."],

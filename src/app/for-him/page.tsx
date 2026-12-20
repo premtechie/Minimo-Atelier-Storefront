@@ -7,8 +7,8 @@ import type { Product } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = {
   title: { absolute: "Gifts for him in Hyderabad: wallets, bottles and desk gifts · Minimo Atelier" },
-  description: "Gifts for him: wallets, bottles, photo frames and desk gifts, wrapped with a card at Minimo Atelier in Hyderabad. Pickup or delivery across Hyderabad, courier across India.",
-  ...pageMeta("/for-him", "Gifts for him in Hyderabad: wallets, bottles and desk gifts", "Gifts for him: wallets, bottles, photo frames and desk gifts, wrapped with a card at Minimo Atelier in Hyderabad. Pickup or delivery across Hyderabad, courier across India."),
+  description: "Gifts for him: wallets, bottles, photo frames and desk gifts, wrapped with a card at Minimo Atelier in Hyderabad. Delivered by courier across India.",
+  ...pageMeta("/for-him", "Gifts for him in Hyderabad: wallets, bottles and desk gifts", "Gifts for him: wallets, bottles, photo frames and desk gifts, wrapped with a card at Minimo Atelier in Hyderabad. Delivered by courier across India."),
 };
 
 const GROUPS: Record<string, string> = {

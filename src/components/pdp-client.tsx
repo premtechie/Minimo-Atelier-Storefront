@@ -127,7 +127,7 @@ export function Gallery({ images, wishId, name }: { images: GalleryImage[]; wish
 const PROMISE: [IconName, string, string][] = [
   ["clock", "Packed", "in 48 h"],
   ["pin", "Ships from", "Hyderabad"],
-  ["store", "Free store", "pickup"],
+  ["gift", "Gift-wrapped", "by hand"],
   ["truck", "Delivery", "across India"],
 ];
 export function PromiseTiles({ className }: { className: string }) {
@@ -330,7 +330,7 @@ export function BuyBox({
           <p className="d-pdp-delline">
             <Icon name="truck" size={15} />
             <span>
-              {freeShip ? "Free delivery across India" : `Delivery across India from ${inr(SHIP_FROM.hyd)}`} · Free store pickup
+              {freeShip ? "Free delivery across India" : `Delivery across India from ${inr(SHIP_FROM.hyd)}`}
             </span>
           </p>
         )}
