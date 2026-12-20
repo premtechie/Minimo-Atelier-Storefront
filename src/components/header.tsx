@@ -386,7 +386,7 @@ export function InnerHeader() {
         </div>
         <p className="m-strip">
           <span className="m-strip-dot" aria-hidden="true" />
-          <b>Ready in 48 h</b>
+          <b>Packed in 48 h</b>
           <span className="m-strip-sep" aria-hidden="true">·</span>
           <span className="m-strip-sub">Free pickup inside Honer Vivantis</span>
         </p>
