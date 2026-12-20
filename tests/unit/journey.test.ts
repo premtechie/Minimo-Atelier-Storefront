@@ -48,6 +48,13 @@ describe("journey", () => {
     ]);
   });
 
+  it("turns a product named before its page view into the page view", () => {
+    nameThisPage("Unicorn Bottle · BOT-012");
+    noteStep("page", "Product page (BOT-012)");
+    expect(pending()).toMatchObject([{ k: "page", p: "/product/BOT-012", l: "Unicorn Bottle · BOT-012" }]);
+    expect(pending()).toHaveLength(1);
+  });
+
   it("sends pending steps in one beacon and only once", async () => {
     noteStep("page", "Home page", 1);
     flushJourney({ ref: "MA-ABCDE", source: "Facebook / Instagram", landing: "Home page" });
