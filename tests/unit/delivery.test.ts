@@ -29,3 +29,19 @@ describe("delivery time", () => {
     expect(etaText({ speed: "express", by: null }, "110001", now)).toBe("3–5 days");
   });
 });
+
+import { SHIP_FROM, XMAS_CUTOFF, zoneOf } from "@/lib/delivery";
+
+describe("delivery zone and fees", () => {
+  it("reads Hyderabad or Pan-India from the PIN, as the admin does", () => {
+    expect(zoneOf("500032")).toBe("hyd");
+    expect(zoneOf("560001")).toBe("india");
+    expect(zoneOf("502032")).toBe("india");
+  });
+  it("quotes the cheapest single-gift courier prices", () => {
+    expect(SHIP_FROM).toEqual({ hyd: 32, india: 43 });
+  });
+  it("ends the Christmas cut-off at midnight IST on 22 Dec", () => {
+    expect(XMAS_CUTOFF).toBe(Date.parse("2026-12-22T18:29:59Z"));
+  });
+});

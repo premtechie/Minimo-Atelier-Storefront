@@ -51,6 +51,7 @@ import {
   SPEED_NAME,
   type Quote,
   type Speed,
+  zoneOf,
 } from "@/lib/delivery";
 import { useShop } from "./shop-provider";
 import { track } from "@/lib/analytics";
@@ -79,12 +80,25 @@ export type CartPair = {
 };
 
 type Delivery = "pickup" | "flat" | "hyd" | "india";
-const DELIVERY: { id: Delivery; label: string; tag: string }[] = [
-  { id: "pickup", label: "Store pickup", tag: "Pick up at our store" },
-  { id: "flat", label: "To your flat", tag: "Free flat delivery" },
-  { id: "hyd", label: "Hyderabad", tag: "Hyderabad delivery" },
-  { id: "india", label: "Pan-India", tag: "Courier" },
+/**
+ * What the shopper picks. "ship" is delivery to their PIN: Hyderabad or
+ * Pan-India is read from the PIN, never asked. Delivery comes first and is
+ * the default; free store pickup stays one tap away.
+ */
+type Kind = "ship" | "flat" | "pickup";
+const KINDS: { id: Kind; label: string }[] = [
+  { id: "ship", label: "Delivery" },
+  { id: "pickup", label: "Store pickup" },
+  { id: "flat", label: "To your flat" },
 ];
+const TAG: Record<Delivery, string> = {
+  pickup: "Pick up at our store",
+  flat: "Free flat delivery",
+  hyd: "Hyderabad delivery",
+  india: "Courier across India",
+};
+const ZONE_NAME = { hyd: "Hyderabad", india: "Pan-India" } as const;
+const FREE_LINE = `Free delivery on single gifts above ${inr(FREE_DELIVERY_FROM)} (packs and hampers excluded)`;
 
 const noSub = () => () => {};
 // The address of the last order placed from checkout, else of the newest delivery order on this phone.
@@ -148,6 +162,50 @@ export function CartView({
   const atMrp = mrpGross(live, lookup);
   const youSave = Math.max(0, atMrp - t.total);
   const fd = freeDelivery(live, t.total, FREE_DELIVERY_FROM);
+  // Delivery is the default here too: the summary prices it for the shopper's
+  // PIN (the one they checked on a product page or last ordered to) so the
+  // total is the real one. Pickup is free and one tap away.
+  const [mode, setMode] = useState<"ship" | "pickup">("ship");
+  const knownPin = useSyncExternalStore(
+    noSub,
+    () => savedPin() || parseLastDelivery(lastAddressRaw())?.pin || "",
+    () => "",
+  );
+  const [pinSet, setPinSet] = useState<string | null>(null);
+  const cartPin = pinSet ?? (isPin(knownPin) ? knownPin : "");
+  const [pinDraft, setPinDraft] = useState("");
+  const [pinEdit, setPinEdit] = useState(false);
+  const [pinErr, setPinErr] = useState("");
+  const pieceKey = live
+    .map((l) => l.parts.map((p) => `${p.sku}x${p.qty * l.qty}`).join(","))
+    .join(",");
+  const [est, setEst] = useState<{ k: string; q: Quote } | null>(null);
+  const estKey = `${cartPin}|${pieceKey}`;
+  useEffect(() => {
+    if (mode !== "ship" || !isPin(cartPin) || !pieceKey) return;
+    let on = true;
+    const pieces = live.flatMap((l) =>
+      l.parts.map((p) => ({ sku: p.sku, qty: p.qty * l.qty })),
+    );
+    // One quote per PIN and cart (cached in lib/delivery), as checkout asks anyway.
+    void fetchQuote(cartPin, pieces).then((q) => on && setEst({ k: estKey, q }));
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, estKey]);
+  const estQ = mode === "ship" && isPin(cartPin) && est?.k === estKey ? est.q : null;
+  const estOpt = estQ?.available ? (estQ.standard ?? estQ.express) : null;
+  const estShip = mode === "ship" && estOpt && !fd.reached ? estOpt.price : 0;
+  const setCartPin = () => {
+    const v = pinDraft.replace(/\D/g, "");
+    if (!isPin(v)) return setPinErr("Enter a 6-digit PIN code");
+    setPinErr("");
+    savePin(v);
+    setPinSet(v);
+    setPinEdit(false);
+    track("cart_pin_set", { zone: zoneOf(v) });
+  };
   const [sheet, setSheet] = useState(false);
   const [placed, setPlaced] = useState<SavedOrder | null>(null);
   const [coupon, setCoupon] = useState("");
@@ -416,16 +474,98 @@ export function CartView({
                       {inr(t.total)}
                     </span>
                   </div>
+                  <div className="d-sum-del">
+                    <div className="d-sum-del-tabs" role="radiogroup" aria-label="Delivery or pickup">
+                      {(
+                        [
+                          ["ship", "Delivery"],
+                          ["pickup", "Store pickup · free"],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          role="radio"
+                          aria-checked={mode === id}
+                          className={mode === id ? "is-on" : ""}
+                          onClick={() => setMode(id)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {mode === "ship" &&
+                      (isPin(cartPin) && !pinEdit ? (
+                        <p className="d-sum-pin">
+                          <Icon name="pin" size={14} />
+                          <span>
+                            To <b>{cartPin}</b> · {ZONE_NAME[zoneOf(cartPin)]}
+                          </span>
+                          <button
+                            type="button"
+                            className="d-pin-link"
+                            onClick={() => {
+                              setPinDraft(cartPin);
+                              setPinEdit(true);
+                            }}
+                            aria-label={`Change PIN code ${cartPin}`}
+                          >
+                            Change
+                          </button>
+                        </p>
+                      ) : (
+                        <form
+                          className="d-sum-pinform"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            setCartPin();
+                          }}
+                        >
+                          <input
+                            value={pinDraft}
+                            onChange={(e) => {
+                              setPinDraft(e.target.value.replace(/\D/g, "").slice(0, 6));
+                              setPinErr("");
+                            }}
+                            inputMode="numeric"
+                            maxLength={6}
+                            placeholder="PIN code for delivery"
+                            aria-label="PIN code for delivery"
+                            autoComplete="postal-code"
+                            aria-invalid={!!pinErr}
+                          />
+                          <button>Check</button>
+                        </form>
+                      ))}
+                    {pinErr && <p className="d-sum-pinerr">{pinErr}</p>}
+                  </div>
                   <div className="d-sum-row">
-                    <span>Delivery</span>
                     <span>
-                      {MAGIC_PAY
-                        ? "Picked in checkout"
+                      {mode === "pickup"
+                        ? "Store pickup"
+                        : estOpt
+                          ? `Delivery · ${SPEED_NAME[estOpt.speed]}`
+                          : "Delivery"}
+                    </span>
+                    <span>
+                      {mode === "pickup"
+                        ? "Free"
                         : fd.reached
                           ? "Free"
-                          : "Free pickup"}
+                          : estOpt
+                            ? inr(estOpt.price)
+                            : !isPin(cartPin)
+                              ? "Add PIN"
+                              : estQ === null
+                                ? "Checking…"
+                                : !estQ.available && estQ.reason === "not_serviceable"
+                                  ? "Not available"
+                                  : "At checkout"}
                     </span>
                   </div>
+                  {mode === "ship" && !fd.reached && (
+                    <p className="d-sum-note">{FREE_LINE}</p>
+                  )}
                   {youSave > 0 && (
                     <div className="d-sum-row is-save">
                       <span>
@@ -443,7 +583,7 @@ export function CartView({
                 </div>
                 <div className="d-sum-total">
                   <span>Total</span>
-                  <strong>{inr(toPay)}</strong>
+                  <strong>{inr(toPay + estShip)}</strong>
                 </div>
                 <button
                   ref={cta}
@@ -456,7 +596,7 @@ export function CartView({
                 <p className="d-sum-secure">
                   <Icon name="lock" size={13} />{" "}
                   {ONLINE_PAY
-                    ? "Secure payment by Razorpay · UPI, cards, netbanking"
+                    ? "Pay securely by UPI or card"
                     : "Nothing charged now · Pay by UPI once we confirm"}
                 </p>
                 {addons.length > 0 && (
@@ -602,7 +742,7 @@ export function CartView({
           <div className="d-cart-bar" data-hidden={barHidden ? "" : undefined}>
             <div className="d-cart-bar-total">
               <span>Total</span>
-              <strong>{inr(toPay)}</strong>
+              <strong>{inr(toPay + estShip)}</strong>
             </div>
             <button
               className="d-cart-bar-btn"
@@ -620,6 +760,8 @@ export function CartView({
         lines={live}
         itemsTotal={toPay}
         freeShip={fd.reached}
+        startKind={mode}
+        startPin={cartPin}
         // Only a code the shop accepted, and only once the cart reaches its minimum.
         coupon={applied && saving > 0 ? applied.code : ""}
         giftNote={gift ? giftNote.trim() || "Make it a gift" : ""}
@@ -770,6 +912,8 @@ function Checkout({
   lines,
   itemsTotal,
   freeShip,
+  startKind,
+  startPin,
   coupon,
   giftNote,
   onClose,
@@ -780,6 +924,10 @@ function Checkout({
   itemsTotal: number;
   /** The cart earns free courier delivery (the admin checks it again). */
   freeShip: boolean;
+  /** Delivery or pickup, as picked in the cart summary. */
+  startKind: "ship" | "pickup";
+  /** The PIN the cart priced delivery for, if any. */
+  startPin: string;
   coupon: string;
   giftNote: string;
   onClose: () => void;
@@ -789,7 +937,7 @@ function Checkout({
   const [busy, setBusy] = useState(false);
   // What the shopper chose or typed; null until they do, so a returning
   // shopper's address (below) fills in without typing it again.
-  const [delIn, setDel] = useState<Delivery | null>(null);
+  const [kindIn, setKind] = useState<Kind | null>(null);
   const [addrIn, setAddr] = useState<string | null>(null);
   const [pinIn, setPin] = useState<string | null>(null);
   const [mob, setMob] = useState("");
@@ -828,11 +976,19 @@ function Checkout({
         : parseLastDelivery(lastRaw),
     [defaultAddress, lastRaw],
   );
-  const del: Delivery = delIn ?? suggested?.del ?? "pickup";
+  // Delivery unless the cart said pickup; a returning Honer Vivantis
+  // shopper's flat comes back as it was.
+  const kind: Kind =
+    kindIn ??
+    (startKind === "pickup" ? "pickup" : suggested?.del === "flat" ? "flat" : "ship");
   const fits =
-    !!suggested && del !== "pickup" && (suggested.del === "flat") === (del === "flat");
+    !!suggested && kind !== "pickup" && (suggested.del === "flat") === (kind === "flat");
   const addr = addrIn ?? (fits ? suggested.addr : "");
-  const pin = pinIn ?? (fits && del !== "flat" ? suggested.pin : "");
+  // The PIN priced in the cart wins over an older saved one.
+  const pin =
+    pinIn ??
+    (kind !== "ship" ? "" : isPin(startPin) ? startPin : fits ? suggested.pin : "");
+  const del: Delivery = kind === "ship" ? zoneOf(pin) : kind;
   const pickedId =
     picked ??
     (addrIn === null && fits && defaultAddress ? defaultAddress.id : null);
@@ -840,8 +996,7 @@ function Checkout({
     setPicked(a.id);
     setAddr(addressLine(a));
     setPin(a.pin);
-    if (del === "pickup" || del === "flat")
-      setDel(a.pin.startsWith("500") ? "hyd" : "india");
+    if (kind !== "ship") setKind("ship");
     setErr("");
   };
 
@@ -868,7 +1023,7 @@ function Checkout({
     if (open) track("checkout_start");
   }, [open]);
 
-  const pick = del === "pickup";
+  const pick = kind === "pickup";
   const mobRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (step !== 2) return;
@@ -879,14 +1034,12 @@ function Checkout({
     return () => clearTimeout(f);
   }, [step]);
   const needAddr = !pick;
-  const needPin = del === "hyd" || del === "india";
-  const d = DELIVERY.find((x) => x.id === del)!;
+  const needPin = kind === "ship";
 
   const pieceKey = lines
     .map((l) => l.parts.map((p) => `${p.sku}x${p.qty * l.qty}`).join(","))
     .join(",");
-  const pinOk =
-    needPin && isPin(pin) && (del !== "hyd" || pin.startsWith("500"));
+  const pinOk = needPin && isPin(pin);
   const quoteKey = `${pin}|${pieceKey}`;
   const quote = pinOk && got?.k === quoteKey ? got.q : null;
   useEffect(() => {
@@ -1029,10 +1182,8 @@ function Checkout({
           ? "Add your tower and flat number."
           : "Add your delivery address.",
       );
-    if (needPin && !/^\d{6}$/.test(pin))
+    if (needPin && !isPin(pin))
       return setErr("Enter a 6-digit PIN code.");
-    if (del === "hyd" && !pin.startsWith("500"))
-      return setErr("That PIN is outside Hyderabad. Pick Pan-India instead.");
     if (needPin && checking) return setErr("Checking delivery prices…");
     if (
       needPin &&
@@ -1093,19 +1244,18 @@ function Checkout({
                 role="radiogroup"
                 aria-label="Delivery"
               >
-                {DELIVERY.map((o) => (
+                {KINDS.map((o) => (
                   <label key={o.id} className="d-pre-opt">
                     <input
                       type="radio"
                       name="co-del"
                       value={o.id}
-                      checked={del === o.id}
+                      checked={kind === o.id}
                       onChange={() => {
-                        setDel(o.id);
+                        setKind(o.id);
                         setErr("");
                         // The last pincode checked on a product page fills in here.
-                        if (!pin && (o.id === "hyd" || o.id === "india"))
-                          setPin(savedPin());
+                        if (!pin && o.id === "ship") setPin(savedPin());
                       }}
                     />
                     <span>{o.label}</span>
@@ -1154,6 +1304,7 @@ function Checkout({
                   />
                 </div>
               )}
+              {needPin && (
               <div className="d-phone-field d-precheckout-pin">
                 <input
                   value={pin}
@@ -1171,6 +1322,12 @@ function Checkout({
                   <Icon name="pin" size={18} />
                 </span>
               </div>
+              )}
+              {needPin && isPin(pin) && (
+                <p className="d-co-zone">
+                  {del === "hyd" ? "Hyderabad delivery" : "Courier across India"} to {pin}
+                </p>
+              )}
               {needPin && (checking || options.length > 0) && (
                 <div
                   className="d-ship-opts"
@@ -1229,7 +1386,7 @@ function Checkout({
                   <Icon name="store" size={14} /> Free store pickup
                 </li>
                 <li>
-                  <Icon name="clock" size={14} /> Ready in 48 h
+                  <Icon name="clock" size={14} /> Packed in 48 h
                 </li>
               </ul>
               <div className="d-pc-foot">
@@ -1273,7 +1430,7 @@ function Checkout({
                           <Icon name="check" size={11} />{" "}
                           {chosen
                             ? `${SPEED_NAME[chosen.speed]} · ${inr(chosen.price)}`
-                            : d.tag}
+                            : TAG[del]}
                         </li>
                         <li>
                           <Icon name="tag" size={11} /> Wrapped &amp; tagged
@@ -1296,8 +1453,8 @@ function Checkout({
                         className="d-pre-legal"
                         style={{ marginTop: 0, textAlign: "left" }}
                       >
-                        One quick code on your mobile, then your orders,
-                        addresses and wishlist stay with you on any device.
+                        Quick phone check with a one-time code, then pay by
+                        UPI or card. No password needed.
                       </p>
                     </>
                   ) : signedIn ? (
@@ -1382,7 +1539,7 @@ function Checkout({
                   </label>
                   <p className="d-pre-legal">
                     {payNow
-                      ? "Pay securely by UPI, card or netbanking through Razorpay. We never see your card or UPI PIN."
+                      ? "Pay securely by UPI or card. Razorpay handles the payment, so we never see your card or UPI PIN."
                       : "Nothing is charged now. We confirm stock, then send you a UPI link."}
                     {signedIn
                       ? ""

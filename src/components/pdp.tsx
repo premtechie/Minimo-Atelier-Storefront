@@ -39,7 +39,7 @@ export function Story({ name, lede, body, specs }: { name: string; lede: string;
           </p>
           <p className="d-story-body">{body}</p>
           <ul className="d-story-points">
-            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", "Ready in 48 hours, 24 h rush when stock allows"].map((t) => (
+            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
               <li key={t}>
                 <span className="d-story-tick">
                   <Icon name="check" size={12} />
@@ -103,7 +103,7 @@ export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: strin
 
 const FAQ: [string, string][] = [
   ["Can I change what is inside?", "Yes. Tap “Customise this pack” and swap anything for what is in stock."],
-  ["Is it ready in time?", "48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
+  ["Is it ready in time?", "Packed in 48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
   ["Delivery and pickup", "Free pickup at our store inside Honer Vivantis, free delivery to flats in Honer Vivantis, and courier across Hyderabad and India."],
   ["Can I see it first?", "Visit the store inside Honer Vivantis, or ask on WhatsApp for photos."],
 ];
