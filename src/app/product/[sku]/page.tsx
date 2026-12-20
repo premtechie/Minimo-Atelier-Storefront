@@ -14,6 +14,7 @@ import { featured, pairsFor, stockCap } from "@/lib/store";
 import { SITE_URL } from "@/lib/whatsapp";
 import { abs, breadcrumbs, ldJson, pageMeta, STORE_ID } from "@/lib/seo";
 import type { Product } from "@/lib/types";
+import type { IconName } from "@/components/icon";
 import { compareFor, compareSnippet } from "@/lib/compare";
 import { bottleType } from "@/lib/bottles";
 
@@ -65,6 +66,8 @@ function base(p: Product) {
     : `Buy ${p.name} for ${inr(p.price)} at Minimo Atelier, Hyderabad. ${p.category}${p.material ? `, ${p.material}` : ""}. Gift-wrapped with a card, packed in 48 hours. Delivered by courier across India.`;
 }
 
+type SpecRow = [IconName, string, string];
+
 export default async function ProductPage({ params }: { params: Promise<{ sku: string }> }) {
   const { store, p } = await find((await params).sku);
   if (!p) notFound();
@@ -90,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
       name: p.name,
       sku: p.sku,
       category: p.category,
-      description: describe(p),
+      description: store.descriptions.get(p.sku) ?? describe(p),
       ...(p.material ? { material: p.material } : {}),
       brand: { "@type": "Brand", name: "Minimo Atelier" },
       image: p.photoUrl ? [abs(p.photoUrl)] : p.art ? [abs(p.art)] : undefined,
@@ -148,7 +151,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
               own={p.ownPhotoUrls}
               option={p.variant_option ?? null}
               variants={p.variantList}
-              eyebrow={p.category}
+              eyebrow={p.capacity ? `${p.category} · ${p.capacity}` : p.category}
               badge={p.is_new ? "New arrival" : null}
               compare={compareFor(p.price, p.price_check)}
               rating={rated ? <RatingLink average={rated.average} count={rated.count} /> : null}
@@ -160,8 +163,10 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           fast={fast}
           name={p.name}
           lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
+          description={store.descriptions.get(p.sku)}
           body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
           specs={[
+            ...(p.capacity ? [["bottle", "Capacity", p.capacity] as SpecRow] : []),
             ["box", "Sold as", "Per piece"],
             ["grid", "In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
             fast ? ["clock", "Ships in", "24–36 hours"] : ["clock", "Packed in", "48 hours"],
