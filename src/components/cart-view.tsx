@@ -315,6 +315,17 @@ export function CartView({
       if (!leaving.current) setStarting(false);
     }
   };
+  // The browser's own back button from Razorpay's page can restore this page
+  // as it was left, still "starting": let the shopper tap again.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      leaving.current = false;
+      setStarting(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   // Back from Razorpay's full-page checkout (phones): finish the payment here.
   useEffect(() => {
     if (!ready) return;
