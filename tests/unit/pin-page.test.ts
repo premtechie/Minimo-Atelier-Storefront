@@ -92,12 +92,43 @@ describe("keeping the sheet above the phone keyboard", () => {
 
   it("holds and releases both together", () => {
     const f = fakes(120);
-    const release = holdForCheckout(f.doc, f.win);
+    const release = holdForCheckout(f.doc, f.win, "fit");
     expect(f.body.style.position).toBe("fixed");
     expect(f.head.children).toHaveLength(1);
     release();
     expect(f.body.style.position).toBe("");
     expect(f.head.children).toHaveLength(0);
     expect(f.scrolls).toEqual([[0, 120]]);
+  });
+});
+
+describe("comparing the fixes on the preview site", () => {
+  const store = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  };
+
+  it("lets ?kb= pick the fix on preview and keeps it for the tab", async () => {
+    const { holdMode } = await import("@/lib/pin-page");
+    const s = store();
+    expect(holdMode({ hostname: "preview.minimoatelier.in", search: "?kb=off" }, s)).toBe("off");
+    expect(holdMode({ hostname: "preview.minimoatelier.in", search: "" }, s)).toBe("off");
+    expect(holdMode({ hostname: "preview.minimoatelier.in", search: "?kb=pin" }, s)).toBe("pin");
+    expect(holdMode({ hostname: "preview.minimoatelier.in", search: "?kb=bogus" }, store())).toBe("fit");
+  });
+
+  it("always uses the full fix on the live site", async () => {
+    const { holdMode } = await import("@/lib/pin-page");
+    expect(holdMode({ hostname: "www.minimoatelier.in", search: "?kb=off" }, store())).toBe("fit");
+  });
+
+  it("does nothing in off mode and only pins in pin mode", () => {
+    const f = fakes(50);
+    holdForCheckout(f.doc, f.win, "off");
+    expect(f.body.style.position).toBe("");
+    const release = holdForCheckout(f.doc, f.win, "pin");
+    expect(f.body.style.position).toBe("fixed");
+    expect(f.head.children).toHaveLength(0);
+    release();
   });
 });
