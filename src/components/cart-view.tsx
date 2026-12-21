@@ -31,6 +31,9 @@ import {
   payMagic,
   payOrder,
   dropUnpaid,
+  finishMagic,
+  readMagicReturn,
+  type MagicResult,
 } from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
@@ -253,28 +256,36 @@ export function CartView({
   const [starting, setStarting] = useState(false);
   const [refunded, setRefunded] = useState("");
   const [magicToken, setMagicToken] = useState(() => newToken());
-  // Razorpay's sheet hides its own mobile-number box behind the phone
-  // keyboard (on iPhone in the Instagram and Facebook browsers above all), and
-  // nothing on our page can reach inside it. So a shopper who isn't signed in
-  // gives us the number here first, in a box we control, and Razorpay gets it
-  // filled in: they only tap Continue there.
-  const [askPhone, setAskPhone] = useState(false);
-  const [magicPhone, setMagicPhone] = useState("");
-  const [phoneErr, setPhoneErr] = useState("");
-  const openPhoneAsk = () => {
-    setMagicPhone(savedMobile());
-    setPhoneErr("");
-    setAskPhone(true);
+  const leaving = useRef(false);
+  // What happens once Razorpay has the payment, from the pop-up or the full page.
+  const afterMagic = (r: MagicResult, token: string) => {
+    if (r.state === "closed" || r.state === "redirected" || r.state === "off" || r.state === "sign_in") return;
+    if (r.state === "refunded") {
+      setMagicToken(newToken());
+      track("payment_refunded");
+      return setRefunded(r.message);
+    }
+    if (r.state === "error") {
+      track("payment_failed");
+      return toast(r.message, { href: "/orders", label: "Your orders" });
+    }
+    const saved: SavedOrder = {
+      number: r.order.number,
+      token,
+      at: placedAt(),
+      images: live.map((l) => l.image),
+      order: r.order,
+    };
+    rememberOrder(saved);
+    setMagicToken(newToken());
+    track("order_placed", { delivery: r.order.delivery });
+    track("order_paid");
+    metaPurchase(r.order.number, r.order.total, live.length);
+    clear();
+    setPlaced(saved);
   };
-  const submitPhone = () => {
-    if (!/^[6-9]\d{9}$/.test(magicPhone)) return setPhoneErr("Enter your 10-digit mobile number");
-    saveMobile(magicPhone);
-    setAskPhone(false);
-    void startCheckout(magicPhone);
-  };
-  const startCheckout = async (phone?: string) => {
+  const startCheckout = async () => {
     if (blocked || starting) return;
-    if (MAGIC_PAY && !account && !phone) return openPhoneAsk();
     metaInitiateCheckout(t.total, live.length);
     if (!MAGIC_PAY) return setSheet(true);
     setStarting(true);
@@ -283,7 +294,7 @@ export function CartView({
       const r = await payMagic({
         token: magicToken,
         gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
-        prefill: account ? { phone: account.phone, name: account.name, email: account.email } : phone ? { phone } : undefined,
+        prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
         lines: live.map((l) => ({
           name: lineName(l),
           qty: l.qty,
@@ -295,37 +306,32 @@ export function CartView({
           image: l.image,
         })),
       });
+      if (r.state === "redirected") return void (leaving.current = true);
       if (r.state === "off" || (r.state === "error" && !r.opened))
         return setSheet(true);
       if (r.state === "sign_in") return openSignIn({ reason: "checkout" });
-      if (r.state === "closed") return;
-      if (r.state === "refunded") {
-        setMagicToken(newToken());
-        track("payment_refunded");
-        return setRefunded(r.message);
-      }
-      if (r.state === "error") {
-        track("payment_failed");
-        return toast(r.message, { href: "/orders", label: "Your orders" });
-      }
-      const saved: SavedOrder = {
-        number: r.order.number,
-        token: magicToken,
-        at: placedAt(),
-        images: live.map((l) => l.image),
-        order: r.order,
-      };
-      rememberOrder(saved);
-      setMagicToken(newToken());
-      track("order_placed", { delivery: r.order.delivery });
-      track("order_paid");
-      metaPurchase(r.order.number, r.order.total, live.length);
-      clear();
-      setPlaced(saved);
+      afterMagic(r, magicToken);
     } finally {
-      setStarting(false);
+      if (!leaving.current) setStarting(false);
     }
   };
+  // Back from Razorpay's full-page checkout (phones): finish the payment here.
+  useEffect(() => {
+    if (!ready) return;
+    const back = readMagicReturn(window.location.hash);
+    if (!back) return;
+    window.history.replaceState(null, "", "/cart");
+    if (back.outcome === "failed" || !back.token) return;
+    const token = back.token;
+    // Not cancelled on clean-up: the address is already cleared, so a second run finds nothing to do.
+    setTimeout(() => {
+      setStarting(true);
+      void finishMagic(token, back.payment)
+        .then((r) => afterMagic(r, token))
+        .finally(() => setStarting(false));
+    }, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
   // "Buy now" on a product lands here with ?buy=1 and goes straight to checkout.
   const buyNow = useRef(false);
   useEffect(() => {
@@ -576,7 +582,7 @@ export function CartView({
                   ref={cta}
                   className="d-sum-cta"
                   disabled={blocked || starting}
-                  onClick={() => void startCheckout()}
+                  onClick={startCheckout}
                 >
                   Checkout <Icon name="arrowR" size={16} />
                 </button>
@@ -734,7 +740,7 @@ export function CartView({
             <button
               className="d-cart-bar-btn"
               disabled={blocked || starting}
-              onClick={() => void startCheckout()}
+              onClick={startCheckout}
               tabIndex={barHidden ? -1 : 0}
             >
               Checkout <Icon name="arrowR" size={16} />
@@ -759,66 +765,6 @@ export function CartView({
         }}
       />
       {placed && <OrderPlaced saved={placed} onClose={() => setPlaced(null)} />}
-      {askPhone && (
-        <>
-          <div
-            className="e-overlay open"
-            onClick={() => setAskPhone(false)}
-            aria-hidden="true"
-          />
-          <div
-            className="e-sheet open"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="h-magic-phone"
-            data-kind="pre"
-          >
-            <form
-              className="dz d-pre"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitPhone();
-              }}
-            >
-              <div className="d-pre-top">
-                <p className="d-eyebrow">Checkout</p>
-                <button
-                  type="button"
-                  className="d-sheet-close"
-                  onClick={() => setAskPhone(false)}
-                  aria-label="Close"
-                >
-                  <Icon name="x" size={16} />
-                </button>
-              </div>
-              <h2 className="d-precheckout-title" id="h-magic-phone">
-                Your mobile number
-              </h2>
-              <div className="d-phone-field">
-                <span className="d-phone-field-prefix">+91</span>
-                <input
-                  value={magicPhone}
-                  onChange={(e) =>
-                    setMagicPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                  }
-                  onFocus={(e) => keepInView(e.currentTarget)}
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="10-digit mobile"
-                  autoComplete="tel-national"
-                  aria-label="Mobile number"
-                />
-              </div>
-              <p className="d-precheckout-err" aria-live="polite">
-                {phoneErr}
-              </p>
-              <button type="submit" className="d-sum-cta d-precheckout-cta">
-                Continue to payment
-              </button>
-            </form>
-          </div>
-        </>
-      )}
       {refunded && (
         <>
           <div
@@ -857,29 +803,6 @@ export function CartView({
       )}
     </div>
   );
-}
-
-const MOBILE_KEY = "minimo-mobile";
-function savedMobile(): string {
-  try {
-    return localStorage.getItem(MOBILE_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-function saveMobile(v: string) {
-  try {
-    localStorage.setItem(MOBILE_KEY, v);
-  } catch {
-    /* private mode: they type it again next time */
-  }
-}
-
-/** Brings a focused box back into view once the phone keyboard has opened. */
-function keepInView(el: HTMLElement) {
-  const show = () => el.scrollIntoView({ block: "center", behavior: "smooth" });
-  setTimeout(show, 300);
-  window.visualViewport?.addEventListener("resize", show, { once: true });
 }
 
 const lineName = (l: CartLine) =>
