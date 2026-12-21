@@ -351,7 +351,11 @@ export function HomeHeader() {
 }
 
 /** Inner pages: compact sticky header and the cocoa strip under it. */
-export function InnerHeader() {
+/**
+ * strip "cod": the product page's band says Cash on Delivery is open, only
+ * where checkout really offers it (lib/cod.ts).
+ */
+export function InnerHeader({ strip }: { strip?: "cod" } = {}) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   return (
@@ -384,12 +388,21 @@ export function InnerHeader() {
             </button>
           </div>
         </div>
-        <p className="m-strip">
-          <span className="m-strip-dot" aria-hidden="true" />
-          <b>Ships in 24 hours</b>
-          <span className="m-strip-sep" aria-hidden="true">·</span>
-          <span className="m-strip-sub">Delivered across India</span>
-        </p>
+        {strip === "cod" ? (
+          <p className="m-strip m-strip--cod">
+            <span className="m-strip-dot" aria-hidden="true" />
+            <b>Cash on Delivery</b> <span>available</span>
+            <span className="m-strip-sep" aria-hidden="true">·</span>
+            <span className="m-strip-sub">Pay when it arrives</span>
+          </p>
+        ) : (
+          <p className="m-strip">
+            <span className="m-strip-dot" aria-hidden="true" />
+            <b>Ships in 24 hours</b>
+            <span className="m-strip-sep" aria-hidden="true">·</span>
+            <span className="m-strip-sub">Delivered across India</span>
+          </p>
+        )}
         <Menu open={open} onClose={() => setOpen(false)} />
       </header>
     </>
