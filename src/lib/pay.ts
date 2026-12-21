@@ -3,7 +3,7 @@
 import type { Order, SavedOrder } from "./orders";
 import { saveOrders, savedOrders } from "./orders";
 import { orderSource } from "./attribution";
-import { pinPage } from "./pin-page";
+import { holdForCheckout } from "./pin-page";
 
 /*
  * Paying for an order online through Razorpay Checkout (UPI, cards,
@@ -79,8 +79,14 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
     return { state: "error", message: e instanceof Error ? e.message : "Please try again." };
   }
 
-  return new Promise<PayResult>((resolve) => {
+  return new Promise<PayResult>((done) => {
     let settled = false;
+    // Keeps the payment form above the phone keyboard (see pin-page.ts).
+    let release = () => {};
+    const resolve = (r: PayResult) => {
+      release();
+      done(r);
+    };
     const rzp = new Razorpay({
       key: pay.key_id,
       amount: pay.amount,
@@ -102,6 +108,7 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
       },
       handler: async (r: RzpResponse) => {
         settled = true;
+        release();
         const v = await post("/api/orders/pay/verify", { number: s.number, token: s.token, ...r });
         const order = v.data.order as Order | undefined;
         if (order) remember(s.number, order);
@@ -110,6 +117,7 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
         else resolve({ state: "error", charged: true, message: v.data.error?.message || "We're confirming your payment. Your order page will show it as paid shortly." });
       },
     });
+    release = holdForCheckout();
     rzp.open();
   });
 }
@@ -183,8 +191,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
 
   return new Promise<MagicResult>((resolve) => {
     let settled = false;
-    // On iPhone, Safari scrolls the page behind Razorpay's sheet when its
-    // number box takes focus; pinning the page keeps the box in place.
+    // Keeps the sheet's number box above the phone keyboard (see pin-page.ts).
     let unpin = () => {};
     const done = (r: MagicResult) => {
       unpin();
@@ -222,7 +229,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
         else done({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
       },
     });
-    unpin = pinPage();
+    unpin = holdForCheckout();
     rzp.open();
   });
 }
