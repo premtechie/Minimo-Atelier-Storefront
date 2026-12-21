@@ -481,7 +481,7 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
   const n = pieces(o);
   const paid = !!o.paid_at;
   // Online payment (Razorpay) for an order still awaiting it, from the phone that placed it.
-  const canPay = ONLINE_PAY && !paid && o.status === "ordered" && !!s.token;
+  const canPay = ONLINE_PAY && !paid && !o.cod && o.status === "ordered" && !!s.token;
 
   const pay = async () => {
     setBusy(true);
@@ -682,7 +682,13 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
                 </>
               )}
               <dt>{pick ? "Pickup" : o.ship_speed === "express" ? "Express delivery" : o.ship_speed === "standard" ? "Standard delivery" : "Delivery"}</dt>
-              <dd>{o.shipping ? inr(o.shipping) : "Free"}</dd>
+              <dd>{o.shipping - (o.cod_fee ?? 0) > 0 ? inr(o.shipping - (o.cod_fee ?? 0)) : "Free"}</dd>
+              {o.cod && !!o.cod_fee && (
+                <>
+                  <dt>Cash on Delivery fee</dt>
+                  <dd>{inr(o.cod_fee)}</dd>
+                </>
+              )}
               <dt className="e-od-tot">Total</dt>
               <dd className="e-od-tot">{inr(o.total)}</dd>
             </dl>
@@ -692,6 +698,10 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
               ) : paid ? (
                 <>
                   <Icon name="check" size={14} /> Paid
+                </>
+              ) : o.cod ? (
+                <>
+                  <Icon name="truck" size={14} /> Cash on Delivery · pay {inr(o.total)} when it arrives
                 </>
               ) : canPay ? (
                 <>
