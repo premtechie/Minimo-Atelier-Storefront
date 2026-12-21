@@ -3,6 +3,7 @@
 import type { Order, SavedOrder } from "./orders";
 import { saveOrders, savedOrders } from "./orders";
 import { orderSource } from "./attribution";
+import { pinPage } from "./pin-page";
 
 /*
  * Paying for an order online through Razorpay Checkout (UPI, cards,
@@ -182,6 +183,13 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
 
   return new Promise<MagicResult>((resolve) => {
     let settled = false;
+    // On iPhone, Safari scrolls the page behind Razorpay's sheet when its
+    // number box takes focus; pinning the page keeps the box in place.
+    let unpin = () => {};
+    const done = (r: MagicResult) => {
+      unpin();
+      resolve(r);
+    };
     const rzp = new Razorpay({
       key: pay.key_id,
       amount: pay.amount,
@@ -200,19 +208,21 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       modal: {
         confirm_close: true,
         ondismiss: () => {
-          if (!settled) resolve({ state: "closed" });
+          if (!settled) done({ state: "closed" });
         },
       },
       handler: async (r: RzpResponse) => {
         settled = true;
+        unpin();
         const v = await post("/api/checkout/magic/verify", { token: input.token, ...r });
         const order = v.data.order as Order | undefined;
         if (v.data.outcome === "refunded")
-          resolve({ state: "refunded", message: "We couldn't make your order (a piece may have just sold out), so your payment is on its way back to you. Nothing is owed." });
-        else if (v.res.ok && order) resolve({ state: "paid", order });
-        else resolve({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
+          done({ state: "refunded", message: "We couldn't make your order (a piece may have just sold out), so your payment is on its way back to you. Nothing is owed." });
+        else if (v.res.ok && order) done({ state: "paid", order });
+        else done({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
       },
     });
+    unpin = pinPage();
     rzp.open();
   });
 }
