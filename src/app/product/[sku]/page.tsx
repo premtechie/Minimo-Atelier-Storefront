@@ -17,6 +17,7 @@ import type { Product } from "@/lib/types";
 import type { IconName } from "@/components/icon";
 import { compareFor, compareSnippet } from "@/lib/compare";
 import { bottleType } from "@/lib/bottles";
+import { COD_ON } from "@/lib/cod";
 
 export const revalidate = 60;
 
@@ -137,7 +138,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
 
   return (
     <>
-      <InnerHeader />
+      <InnerHeader strip={COD_ON ? "cod" : undefined} />
       <main id="main" className="dz d-pdp">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <Crumbs back={secHref} trail={[["Home", "/"], [secName, secHref], [p.name, null]]} />
@@ -155,7 +156,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
               badge={p.is_new ? "New arrival" : null}
               compare={compareFor(p.price, p.price_check)}
               rating={rated ? <RatingLink average={rated.average} count={rated.count} /> : null}
-              item={{ kind: "product", ref: p.sku, name: p.name, price: p.price, image: p.photoUrl ?? p.art, parts: [{ sku: p.sku, qty: 1 }], max: cap, bulk: gift, nameTag: false, mrp: p.mrp, hamper: p.category_slug === "gift-hampers", fast }}
+              item={{ kind: "product", ref: p.sku, name: p.name, price: p.price, image: p.photoUrl ?? p.art, parts: [{ sku: p.sku, qty: 1 }], max: cap, bulk: gift, nameTag: false, mrp: p.mrp, hamper: p.category_slug === "gift-hampers", fast, material: p.material }}
             />
           </div>
         </section>

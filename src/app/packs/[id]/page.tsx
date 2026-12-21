@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PackCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
+import { COD_ON } from "@/lib/cod";
 import { Care, Crumbs, Faq, PackReviews, Related, Story } from "@/components/pdp";
 import { BuyBox, Gallery, Pairs, type GalleryImage } from "@/components/pdp-client";
 import { getStore } from "@/lib/catalogue";
@@ -92,7 +93,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
   ];
   return (
     <>
-      <InnerHeader />
+      <InnerHeader strip={COD_ON ? "cod" : undefined} />
       <main id="main" className="dz d-pdp">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <Crumbs back="/shop/return-gifts" trail={[["Home", "/"], ["Return gifts", "/shop/return-gifts"], [k.name, null]]} />

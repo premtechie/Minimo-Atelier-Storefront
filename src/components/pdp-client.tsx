@@ -22,6 +22,7 @@ import { FREE_DELIVERY_FROM } from "@/lib/merch";
 import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
 import { noteSeen } from "./site-tracking";
+import { COD_ON } from "@/lib/cod";
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
@@ -172,7 +173,65 @@ export type BuyItem = {
   fast?: boolean;
   /** A ready-made return gift combo: COMBO_RATE off the items total, on top of the bulk offer. */
   combo?: boolean;
+  /** What it is made of, shown under the offer ("Material · Steel"). */
+  material?: string | null;
 };
+
+/**
+ * The shop's free-delivery offer as a ticket under the price: applied when
+ * this piece alone reaches the free-delivery mark, otherwise the mark itself.
+ */
+function DeliveryOffer({ free }: { free: boolean }) {
+  return (
+    <div className={`d-offer ${free ? "is-on" : ""}`}>
+      <span className="d-offer-icon" aria-hidden="true">
+        <Icon name="truck" size={24} />
+      </span>
+      <span className="d-offer-body">
+        <span className="d-offer-eyebrow">Minimo offer</span>
+        <span className="d-offer-title">Free delivery</span>
+        <span className="d-offer-sub">{free ? "On this order" : `On orders from ${inr(FREE_DELIVERY_FROM)}`}</span>
+      </span>
+      <span className="d-offer-tag">
+        {free ? (
+          <>
+            <Icon name="check" size={14} /> Applied
+          </>
+        ) : (
+          `${inr(FREE_DELIVERY_FROM)}+`
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** Small marks inside Buy now for the ways to pay (our own drawings, no app logos). */
+function PayMarks() {
+  return (
+    <span className="d-paymarks" aria-hidden="true">
+      <i>UPI</i>
+      <i>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <path d="M3 10h18M7 15h3" />
+        </svg>
+      </i>
+      <i>₹</i>
+    </span>
+  );
+}
+
+/** The line under the buttons: how the shopper can pay, and who takes the payment. */
+function PayStrip() {
+  return (
+    <p className="d-paystrip">
+      <span>{COD_ON ? "All payment modes and COD available" : "UPI, cards, netbanking and wallets"}</span>
+      <span className="d-paystrip-by">
+        <Icon name="lock" size={12} /> Razorpay
+      </span>
+    </p>
+  );
+}
 
 const [[TOP_N, TOP_R], [LOW_N, LOW_R]] = BULK_RULES;
 const CHIPS = [10, 15, 20, 25, 30];
@@ -328,14 +387,22 @@ export function BuyBox({
               </>
             )
           )}
-          <span className="d-pdp-per">{unit}</span>
+          {item.bulk || item.kind === "pack" ? <span className="d-pdp-per">{unit}</span> : null}
         </p>
-        {!soldOut && (
+        <p className="d-pdp-tax">(Incl. of all taxes)</p>
+        {!soldOut && item.kind === "product" && !item.bulk && !item.hamper ? (
+          <DeliveryOffer free={freeShip} />
+        ) : !soldOut && (
           <p className="d-pdp-delline">
             <Icon name="truck" size={15} />
             <span>
               {freeShip ? "Free delivery across India" : `Delivery across India from ${inr(SHIP_FROM.hyd)}`}
             </span>
+          </p>
+        )}
+        {item.material && (
+          <p className="d-pdp-attr">
+            Material <span aria-hidden="true">·</span> <b>{item.material}</b>
           </p>
         )}
         {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
@@ -437,14 +504,15 @@ export function BuyBox({
               <Link className="d-liquid-btn d-liquid-btn--buy d-pdp-checkout is-flowing" href="/cart?buy=1" aria-label={`Buy now: ${inCart.qty} in your cart`}>
                 <span className="d-pdp-dock-flow" />
                 <span className="d-liquid-btn-label">
-                  <Icon name="sparkle" size={16} /> Buy now
+                  <Icon name="bolt" size={16} /> Buy Now
+                  <PayMarks />
                 </span>
               </Link>
             </>
           ) : (
             <>
               <button type="button" className="d-addcart" onClick={addNow}>
-                Add to cart
+                <Icon name="bag" size={18} /> Add to cart
               </button>
               <button
                 type="button"
@@ -457,13 +525,15 @@ export function BuyBox({
                 <span className="d-liquid-btn-lens" />
                 <span className="d-liquid-btn-edge" />
                 <span className="d-liquid-btn-label">
-                  <Icon name="sparkle" size={16} /> Buy now
+                  <Icon name="bolt" size={16} /> Buy Now
+                  <PayMarks />
                 </span>
               </button>
             </>
           )}
         </div>
       )}
+      {!soldOut && <PayStrip />}
       <a className="d-pdp-ask" data-wa-source="Product: ask on WhatsApp" href={waLink(`Hi Minimo, I'd like ${qn} × ${item.name}.`)} target="_blank" rel="noopener">
         Ask on WhatsApp
       </a>
@@ -502,7 +572,7 @@ export function BuyBox({
           {inCart ? (
             <Link className="d-liquid-btn d-liquid-btn--buy" href="/cart?buy=1">
               <span className="d-liquid-btn-label">
-                <Icon name="sparkle" size={15} /> Buy now
+                <Icon name="bolt" size={15} /> Buy Now
               </span>
             </Link>
           ) : (
@@ -515,7 +585,7 @@ export function BuyBox({
               }}
             >
               <span className="d-liquid-btn-label">
-                <Icon name="sparkle" size={15} /> Buy now
+                <Icon name="bolt" size={15} /> Buy Now
               </span>
             </button>
           )}

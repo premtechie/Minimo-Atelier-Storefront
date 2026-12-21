@@ -558,3 +558,60 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
 @media (prefers-reduced-motion: reduce) {
   .d-pdp-cta-row--pair .d-liquid-btn.d-liquid-btn--buy, .d-pdp-sticky .d-liquid-btn.d-liquid-btn--buy { animation: none; --d-run: 300deg; }
 }
+
+/* ── Buy box, shop-counter layout: price, offer ticket, two buttons, pay strip ── */
+.d-pdp-off { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--ok-tint); color: var(--ok); font: 500 14px/1 var(--ff-badge); align-self: center; }
+.d-pdp-now { font-size: 30px; color: var(--brand); }
+.d-pdp-tax { margin: -6px 0 6px !important; font-size: 13px; color: var(--fg-muted); }
+.d-pdp-attr { margin: 4px 0 0 !important; font-size: 14px; color: var(--fg-soft); }
+.d-pdp-attr b { font-weight: 400; color: var(--fg); }
+
+/* The offer ticket: notched like a coupon, its tag dashed like a stamp. */
+.d-offer { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; max-width: 460px; padding: 14px 14px 14px 12px; border-radius: var(--r-lg); background: var(--bg-elev); box-shadow: var(--sh-sm); }
+.d-offer::before, .d-offer::after { content: ""; position: absolute; left: 67px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); }
+.d-offer::before { top: -7px; box-shadow: inset 0 -1px 2px rgba(43, 29, 22, 0.08); }
+.d-offer::after { bottom: -7px; box-shadow: inset 0 1px 2px rgba(43, 29, 22, 0.08); }
+.d-offer-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--brand-tint); color: var(--brand); }
+.d-offer-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; border-left: 1px dashed var(--line-strong); padding-left: 14px; }
+.d-offer-eyebrow { font: 500 11px/1.3 var(--ff-badge); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-muted); }
+.d-offer-title { font: 500 17px/1.2 var(--ff-display); color: var(--brand); text-transform: uppercase; white-space: nowrap; letter-spacing: 0.01em; }
+.d-offer-sub { font-size: 14px; color: var(--fg-soft); }
+.d-offer-tag { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border-radius: var(--r-sm); border: 1.5px dashed var(--line-strong); color: var(--fg-soft); font: 500 14px/1 var(--ff-badge); white-space: nowrap; }
+.d-offer.is-on .d-offer-tag { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
+
+/* Add to cart is the filled brand pill; Buy Now is the darker cocoa pill with the ways to pay. */
+.d-pdp-cta-row.d-pdp-cta-row--pair { grid-template-columns: 1fr 1.35fr; gap: 10px; }
+.d-pdp-cta-row--pair .d-addcart:not(.d-addcart--in) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 12px; background: var(--brand); color: #fff; box-shadow: var(--sh-sm); }
+@media (hover: hover) and (pointer: fine) {
+  .d-pdp-cta-row--pair .d-addcart:not(.d-addcart--in):hover { background: var(--brand-hover); }
+}
+.d-pdp-cta-row--pair .d-liquid-btn.d-liquid-btn--buy { height: 52px; padding: 0 10px;
+  background:
+    linear-gradient(var(--cocoa-900), var(--cocoa-900)) padding-box,
+    conic-gradient(from var(--d-run), var(--cocoa-900) 0deg, var(--cocoa-900) 200deg, #f3c58f 250deg, #fff4e3 290deg, #e7a46a 320deg, var(--cocoa-900) 360deg) border-box; }
+.d-liquid-btn--buy .d-liquid-btn-label { display: inline-flex; align-items: center; gap: 6px; }
+.d-paymarks { display: inline-flex; margin-left: 4px; }
+.d-paymarks i { display: grid; place-items: center; position: relative; width: 25px; height: 25px; margin-left: -5px; border-radius: 50%; background: var(--bg-elev); color: var(--brand); border: 1.5px solid var(--cocoa-900); font: 700 9px/1 var(--ff-badge); font-style: normal; letter-spacing: -0.02em; }
+.d-paymarks i:first-child { margin-left: 0; z-index: 3; }
+.d-paymarks i:nth-child(2) { z-index: 2; }
+.d-liquid-btn--buy .d-liquid-btn-label .d-paymarks svg { color: var(--brand); }
+.d-paymarks i:last-child { font-size: 12px; }
+@media (max-width: 360px) { .d-paymarks { display: none; } }
+
+/* Under the buttons, pointing up at Buy Now. */
+.d-paystrip { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 460px; margin: 14px 0 0 !important; padding: 12px 14px; border-radius: var(--r-md); background: var(--brand-tint); font-size: 14px; color: var(--fg); }
+.d-paystrip::before { content: ""; position: absolute; top: -7px; right: 30%; width: 14px; height: 14px; background: var(--brand-tint); transform: rotate(45deg); border-radius: 2px; }
+.d-paystrip > span:first-child { min-width: 0; }
+.d-paystrip-by { display: inline-flex; align-items: center; gap: 4px; flex: none; font: 500 12px/1 var(--ff-badge); color: var(--brand); white-space: nowrap; }
+
+/* The sticky bar matches: filled Add to cart, dark Buy Now. */
+.d-pdp-sticky .d-addcart { background: var(--brand); color: #fff; box-shadow: none; }
+.dz .d-pdp-sticky a.d-addcart, .d-pdp-sticky a.d-addcart { color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .d-pdp-sticky .d-addcart:hover { background: var(--brand-hover); }
+}
+.d-pdp-sticky .d-liquid-btn.d-liquid-btn--buy {
+  background:
+    linear-gradient(var(--cocoa-900), var(--cocoa-900)) padding-box,
+    conic-gradient(from var(--d-run), var(--cocoa-900) 0deg, var(--cocoa-900) 200deg, #f3c58f 250deg, #fff4e3 290deg, #e7a46a 320deg, var(--cocoa-900) 360deg) border-box;
+}
