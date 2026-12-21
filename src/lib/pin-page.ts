@@ -102,10 +102,43 @@ export function fitSheet(doc: Document = document, win: Win = window): () => voi
   };
 }
 
+export type HoldMode = "off" | "pin" | "fit";
+
+/*
+ * On the preview site only, ?kb=off|pin|fit picks which of the above runs, so
+ * the owner can compare them on a real phone (the keyboard can't be tested
+ * any other way). The choice lasts for the browser tab. Production always
+ * uses "fit".
+ */
+export function holdMode(loc: Pick<Location, "hostname" | "search"> = location, store: Pick<Storage, "getItem" | "setItem"> | null = safeSession()): HoldMode {
+  if (!loc.hostname.startsWith("preview.")) return "fit";
+  const asked = new URLSearchParams(loc.search).get("kb");
+  if (asked === "off" || asked === "pin" || asked === "fit") {
+    store?.setItem("kb", asked);
+    return asked;
+  }
+  const kept = store?.getItem("kb");
+  return kept === "off" || kept === "pin" ? kept : "fit";
+}
+
+function safeSession(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers a ?kb= choice as soon as a preview page opens with one. */
+export function noteHoldMode(): void {
+  if (typeof window !== "undefined") holdMode();
+}
+
 /** Both of the above, for as long as a Razorpay sheet is open. */
-export function holdForCheckout(doc: Document = document, win: Win = window): () => void {
+export function holdForCheckout(doc: Document = document, win: Win = window, mode: HoldMode = holdMode()): () => void {
+  if (mode === "off") return () => {};
   const unpin = pinPage(doc, win);
-  const unfit = fitSheet(doc, win);
+  const unfit = mode === "fit" ? fitSheet(doc, win) : () => {};
   return () => {
     unfit();
     unpin();
