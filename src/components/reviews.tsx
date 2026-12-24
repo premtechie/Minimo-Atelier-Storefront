@@ -86,7 +86,9 @@ export function ReviewsSection({ sku, name, initial }: { sku: string; name: stri
         const res = await fetch(`/api/reviews/list?${qs}`);
         if (!res.ok) return;
         const out = (await res.json()) as ReviewPage;
-        setData(out);
+        // Later pages keep the first page's summary: the list API is cached a little
+        // longer, so a later page can carry an older average and make the rating jump.
+        if (p === 1) setData(out);
         setList((prev) => (p === 1 ? out.reviews : [...prev, ...out.reviews]));
         setMore(out.more);
         setPage(p);
