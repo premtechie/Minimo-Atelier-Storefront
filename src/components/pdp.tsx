@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 import { Stars } from "./stars";
 import { COD_ON } from "@/lib/cod";
-import { readDescription, splitPoints } from "@/lib/description";
+import { readDescription, splitPoints, type Described } from "@/lib/description";
 import { productHref } from "@/lib/format";
 import { POLICY } from "@/lib/merch";
 
@@ -115,10 +115,18 @@ export function Story({ name, lede, body, description, photos, fast }: { name: s
 export type CareItem = { label: string; value?: string; icon?: IconName; img?: string; href?: string };
 
 /** The facts in one short row of round icons, all in view. `more` is anything else the shop wrote about it. */
-export function Facts({ items, more }: { items: CareItem[]; more?: string[] }) {
+export function Facts({ items, more, about }: { items: CareItem[]; more?: string[]; /** The shop's description in words alone, above the row. */ about?: Described | null }) {
+  const words = about ? [about.lead, ...about.intro].filter(Boolean).join(" ") : "";
   return (
     <section className="d-facts" aria-labelledby="h-details">
-      <IconRow id="h-details" eyebrow="Details" title="At a glance" items={items} notes={more} left />
+      <IconRow id="h-details" eyebrow="Details" title="At a glance" items={items} notes={more} left>
+        {about && (
+          <div className="d-facts-about">
+            {words && <p className="d-story-body">{words}</p>}
+            {about.points.length > 0 && <Ticks items={about.points.map((p) => p.line)} />}
+          </div>
+        )}
+      </IconRow>
     </section>
   );
 }
@@ -131,7 +139,7 @@ export const deliveryItems = (fast?: boolean): CareItem[] => [
 
 type Row = { id: string; eyebrow: string; title: string; items?: CareItem[]; notes?: string[]; left?: boolean };
 
-function IconRow({ id, eyebrow, title, items, notes, left }: Row) {
+function IconRow({ id, eyebrow, title, items, notes, left, children }: Row & { children?: ReactNode }) {
   const at = left ? "" : " d-center";
   return (
     <>
@@ -139,6 +147,7 @@ function IconRow({ id, eyebrow, title, items, notes, left }: Row) {
       <h2 className={`d-section-title${at}`} id={id}>
         {title}
       </h2>
+      {children}
       {!!items?.length && (
         <ul className="d-care-list">
           {items.map((it, i) => {

@@ -672,3 +672,30 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
 .d-pdp-topline .d-eyebrow { margin: 0; }
 .d-pdp-topline .d-pdp-badge { display: inline-flex; align-items: center; gap: 4px; }
 .d-pdp-topline .d-pdp-badge svg { color: var(--amber); }
+
+/* Bottles: on a computer every photo shows at once, two across, and the buy box stays beside them. */
+.d-facts-about { display: grid; gap: 20px; margin-top: 14px; }
+.d-facts-about .d-story-body, .d-facts-about .d-story-points { margin: 0; }
+@media (min-width: 900px) {
+  .d-facts-about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 56px; }
+  .d-facts-about > :only-child { grid-column: 1 / -1; }
+  .d-pdp-grid.d-pdp-grid--fold:has(> .d-gallery--grid) { grid-template-columns: 1.62fr 1fr; min-height: 0; align-content: start; }
+  .d-pdp-grid--fold > .d-gallery.d-gallery--grid { position: static; display: block; max-width: none; scroll-margin-top: 124px; }
+  .d-pdp-grid--fold > .d-gallery--grid ~ .d-pdp-buybox { position: sticky; top: 124px; z-index: 5; }
+  .d-gallery--grid ~ .d-pdp-buybox .d-pdp-promise.d-pdp-promise--main { display: grid; }
+  .d-pdp-grid--fold .d-gallery--grid .d-gallery-main { display: block; aspect-ratio: auto; background: none; border-radius: 0; overflow: visible; }
+  .d-gallery--grid .d-gal-track { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; overflow: visible; }
+  .d-gallery--grid .d-gal-slide { aspect-ratio: 1; border-radius: var(--radius-xl); overflow: hidden; background: var(--bg-sunken); }
+  .d-gallery--grid .d-gal-slide:not(:has(img)) { display: none; }
+  /* An odd number of photos: the first takes the whole row, so none is left alone at the end. */
+  .d-gallery--grid .d-gal-slide:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  /* Save and Share sit on the first photo. */
+  .d-gallery--grid .d-gallery-main:has(.d-gal-slide:first-child:nth-last-child(even)) > .d-card-btn { right: calc(50% + 22px); }
+  .d-gallery--grid .d-gallery-thumbs, .d-gallery--grid .d-gal-nav, .d-gallery--grid .d-gallery-main > .d-gal-count { display: none; }
+  .d-pdp--bottle .d-pdp-title { font-size: 30px; line-height: 1.2; }
+  /* The buy card in the corner, once the buy box has scrolled away. */
+  .d-pdp--bottle .d-pdp-sticky { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: 380px; display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 8px; padding: 10px; background: #fff; border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(74, 46, 34, 0.18); translate: 0 calc(100% + 24px); transition: translate var(--dur-3) var(--ease-out); }
+  .d-pdp--bottle .d-pdp-sticky.show { translate: 0 0; }
+  .d-pdp--bottle .d-pdp-sticky .d-addcart, .d-pdp--bottle .d-pdp-sticky .d-liquid-btn { height: 46px; width: 100%; min-width: 0; padding: 0 10px; font-size: 14.5px; white-space: nowrap; }
+  body:has(.d-pdp--bottle .d-pdp-sticky.show) .m-wafab { bottom: 98px; }
+}

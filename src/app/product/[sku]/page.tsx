@@ -154,12 +154,13 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   return (
     <>
       <InnerHeader />
-      <main id="main" className="dz d-pdp">
+      <main id="main" className={`dz d-pdp${fast ? " d-pdp--bottle" : ""}`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <Crumbs back={secHref} trail={[["Home", "/"], [secName, secHref], [p.name, null]]} />
         <section className="d-pdp-hero">
           <div className="d-pdp-grid d-pdp-grid--fold">
             <VariantHero
+              grid={fast}
               name={p.name}
               wishId={p.sku}
               main={main}
@@ -175,15 +176,17 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             />
           </div>
         </section>
-        <Story
-          fast={fast}
-          name={p.name}
-          lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
-          description={description}
-          photos={photos}
-          body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
-        />
-        <Facts items={facts} more={said?.more} />
+        {/* A bottle's photos are all beside the buy box, so what it is needs words alone. */}
+        {!fast && (
+          <Story
+            name={p.name}
+            lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
+            description={description}
+            photos={photos}
+            body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
+          />
+        )}
+        <Facts items={facts} more={said?.more} about={fast ? said : null} />
         <Care id="h-care" eyebrow="Care" title="Easy to look after" items={fillTips(care.tips)} notes={care.notes} left />
         <Suspense>
           <ReviewsSection sku={p.sku} name={p.name} initial={reviews} />
