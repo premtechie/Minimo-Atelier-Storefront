@@ -65,7 +65,8 @@ export function ReviewCard({ r, onPhoto, product }: { r: PublicReview; onPhoto: 
         )}
         {r.reply && (
           <p className="rq-reply">
-            <b>Minimo Atelier</b> · {r.reply}
+            <b>Reply from Minimo Atelier</b>
+            {r.reply}
           </p>
         )}
       </div>
