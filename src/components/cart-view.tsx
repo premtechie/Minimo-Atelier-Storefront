@@ -63,6 +63,7 @@ import {
 import { useShop } from "./shop-provider";
 import { track } from "@/lib/analytics";
 import { metaInitiateCheckout, metaPurchase } from "@/lib/meta-pixel";
+import { COD_ON } from "@/lib/cod";
 import { FREE_DELIVERY_FROM } from "@/lib/merch";
 import { orderSource } from "@/lib/attribution";
 
@@ -290,6 +291,7 @@ export function CartView({
     try {
       const r = await payMagic({
         token: magicToken,
+        coupon: saving > 0 ? applied!.code : undefined,
         gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
         prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
         lines: magicLines(live),
@@ -378,9 +380,6 @@ export function CartView({
 
   return (
     <div className="d-cart-wrap">
-      <Link className="d-pdp-back d-cart-back" href="/shop/return-gifts">
-        <Icon name="arrowL" size={16} /> Back
-      </Link>
       <p className="d-eyebrow">Cart</p>
       <h1 className="d-h1 d-cart-title">
         Your cart{ready && n ? ` · ${plural(n, "item", "items")}` : ""}
@@ -438,6 +437,7 @@ export function CartView({
                   l={l}
                   href={hrefFor(l)}
                   cap={capFor(l, lookup)}
+                  mrp={mrpGross([l], lookup)}
                   setQty={setQty}
                   remove={remove}
                 />
@@ -451,39 +451,6 @@ export function CartView({
                 <h3 className="d-cart-section-title" id="h-sum">
                   Order summary
                 </h3>
-                {fd.ok && (
-                  <div className={fd.reached ? "d-unlock is-done" : "d-unlock"}>
-                    <span>
-                      {fd.reached ? (
-                        <>
-                          <Icon name="check" size={14} /> Free delivery
-                          across India
-                        </>
-                      ) : (
-                        <>
-                          Add <b>{inr(fd.left!)}</b> more for free delivery
-                        </>
-                      )}
-                    </span>
-                    <span
-                      className="d-unlock-bar"
-                      role="progressbar"
-                      aria-label="Progress to free delivery"
-                      aria-valuemin={0}
-                      aria-valuemax={FREE_DELIVERY_FROM}
-                      aria-valuenow={Math.min(
-                        FREE_DELIVERY_FROM,
-                        Math.round(t.total),
-                      )}
-                    >
-                      <span
-                        style={{
-                          width: `${Math.min(100, (t.total / FREE_DELIVERY_FROM) * 100)}%`,
-                        }}
-                      />
-                    </span>
-                  </div>
-                )}
                 <div className="d-sum-rows">
                   <div className="d-sum-row">
                     <span>Subtotal</span>
@@ -588,9 +555,15 @@ export function CartView({
                 <p className="d-sum-secure">
                   <Icon name="lock" size={13} />{" "}
                   {ONLINE_PAY
-                    ? "Pay securely by UPI or card"
+                    ? "Secure checkout by Razorpay"
                     : "Nothing charged now · Pay by UPI once we confirm"}
                 </p>
+                {ONLINE_PAY && (
+                  <p className="d-sum-ways">
+                    UPI · Credit &amp; Debit cards · Net banking
+                    {COD_ON && " · COD"}
+                  </p>
+                )}
                 {addons.length > 0 && (
                   <section className="d-cart-addons" aria-labelledby="h-addons">
                     <h4 className="d-set-title" id="h-addons">
@@ -638,13 +611,39 @@ export function CartView({
                     </ul>
                   </section>
                 )}
-                {MAGIC_PAY ? (
-                  <p className="d-coupon-msg is-note">
-                    Have a coupon? Apply it in the next step, along with your
-                    address and delivery.
-                  </p>
-                ) : (
-                  <>
+                {fd.ok && (
+                  <div className={fd.reached ? "d-unlock is-done" : "d-unlock"}>
+                    <span>
+                      {fd.reached ? (
+                        <>
+                          <Icon name="check" size={14} /> Free delivery
+                          across India
+                        </>
+                      ) : (
+                        <>
+                          Add <b>{inr(fd.left!)}</b> more for free delivery
+                        </>
+                      )}
+                    </span>
+                    <span
+                      className="d-unlock-bar"
+                      role="progressbar"
+                      aria-label="Progress to free delivery"
+                      aria-valuemin={0}
+                      aria-valuemax={FREE_DELIVERY_FROM}
+                      aria-valuenow={Math.min(
+                        FREE_DELIVERY_FROM,
+                        Math.round(t.total),
+                      )}
+                    >
+                      <span
+                        style={{
+                          width: `${Math.min(100, (t.total / FREE_DELIVERY_FROM) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                  </div>
+                )}
                     <form
                       className="d-coupon"
                       onSubmit={(e) => {
@@ -662,7 +661,7 @@ export function CartView({
                           if (applied) setApplied(null);
                           setCouponMsg("");
                         }}
-                        placeholder="Coupon code"
+                        placeholder="Enter coupon code"
                         aria-label="Coupon code"
                         autoComplete="off"
                         readOnly={checkingCoupon}
@@ -689,8 +688,6 @@ export function CartView({
                           : `Add ${inr(applied.min_bill - t.total)} more to use ${applied.code} (on orders of ${inr(applied.min_bill)} or more).`
                         : couponMsg}
                     </p>
-                  </>
-                )}
                 <div className="d-gift" data-on={gift ? "" : undefined}>
                   <button
                     className="d-gift-toggle"
@@ -805,16 +802,20 @@ function Line({
   l,
   href,
   cap,
+  mrp,
   setQty,
   remove,
 }: {
   l: CartLine;
   href: string;
   cap: number;
+  /** What this line comes to at MRP, struck through when the shopper pays less. */
+  mrp: number;
   setQty: (k: string, q: number) => void;
   remove: (k: string) => void;
 }) {
   const rate = lineRate(l);
+  const was = Math.max(mrp, l.price * l.qty);
   const note = [
     l.note ? `Name: ${l.note}` : "",
     rate > 0 ? `${Math.round(rate * 100)}% bulk` : "",
@@ -844,13 +845,15 @@ function Line({
             {(l.kind === "build" || l.kind === "product") && l.detail && (
               <span className="d-ci-var">{l.detail}</span>
             )}
-            <span className="d-ci-var">
-              {inr(l.price)} {l.kind === "product" ? "each" : "per guest"}
-            </span>
+            {(l.qty > 1 || l.kind !== "product") && (
+              <span className="d-ci-var">
+                {inr(l.price)} {l.kind === "product" ? "each" : "per guest"}
+              </span>
+            )}
           </div>
           <div className="d-ci-price">
             <span className="d-price">{inr(lineTotal(l))}</span>
-            {rate > 0 && <s>{inr(l.price * l.qty)}</s>}
+            {was > lineTotal(l) && <s>{inr(was)}</s>}
           </div>
         </div>
         <div className="d-ci-ctl">

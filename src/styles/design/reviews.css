@@ -17,7 +17,7 @@
 .rv-mini:focus-visible { outline: none; box-shadow: var(--shadow-ring); border-radius: var(--radius-sm); }
 
 /* Product cards */
-.rv-card-rating { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; color: var(--fg-muted); }
+.rv-card-rating { display: flex; align-items: center; gap: 5px; margin: 0 2px 4px; font-size: 12px; color: var(--fg-muted); }
 
 .rv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
