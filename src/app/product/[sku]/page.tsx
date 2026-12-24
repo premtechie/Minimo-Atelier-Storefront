@@ -17,7 +17,6 @@ import type { Product } from "@/lib/types";
 import type { IconName } from "@/components/icon";
 import { compareFor, compareSnippet } from "@/lib/compare";
 import { bottleType } from "@/lib/bottles";
-import { COD_ON } from "@/lib/cod";
 
 export const revalidate = 60;
 
@@ -138,7 +137,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
 
   return (
     <>
-      <InnerHeader strip={COD_ON ? "cod" : undefined} />
+      <InnerHeader />
       <main id="main" className="dz d-pdp">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <Crumbs back={secHref} trail={[["Home", "/"], [secName, secHref], [p.name, null]]} />
