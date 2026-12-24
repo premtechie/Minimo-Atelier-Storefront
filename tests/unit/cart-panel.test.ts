@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addLine, addOnLine, cartTotals, freeDelivery, magicLines, offerFor, type AddOn, type CartLine } from "@/lib/cart";
-import { hostedFields } from "@/lib/pay";
+import { magicPrefill } from "@/lib/pay";
 
 const addOn = (o: Partial<AddOn>): AddOn => ({ sku: "BOTT-007", name: "Sipper", price: 399, mrp: 499, img: "/a.webp", href: "/product/bott-007", cap: null, bulk: false, option: null, choices: [], ...o });
 const COLOURS = { option: "Colour", choices: [{ name: "Pink", img: "/p.webp" }, { name: "Blue", img: null }] };
@@ -40,9 +40,8 @@ describe("cart panel", () => {
     expect(offerFor([addOnLine(addOn({ sku: "A", bulk: true }))], pool).map((x) => x.sku)).toEqual(["BAG", "HAMPER", "B"]);
   });
 
-  it("carries the panel's coupon to Razorpay's full page", () => {
-    const pay = { key_id: "k", order_id: "o", amount: 100, currency: "INR" };
-    expect(hostedFields(pay, "https://x.in", "https://x.in/cart", undefined, "SAVE10")).toContainEqual(["checkout[prefill][coupon_code]", "SAVE10"]);
-    expect(hostedFields(pay, "https://x.in", "https://x.in/cart").some(([k]) => k.includes("coupon_code"))).toBe(false);
+  it("carries the panel's coupon to Razorpay", () => {
+    expect(magicPrefill(undefined, "SAVE10")).toEqual({ coupon_code: "SAVE10" });
+    expect(magicPrefill()).toEqual({});
   });
 });
