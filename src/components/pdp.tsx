@@ -113,29 +113,21 @@ export function Story({ name, lede, body, description, photos, fast }: { name: s
 
 /** One round icon: a caption, or a value ("710 ml") over what it is ("Capacity"). */
 export type CareItem = { label: string; value?: string; icon?: IconName; img?: string; href?: string };
-/** `half` sits beside the next half on a wide screen. */
-export type Fact = { id: string; eyebrow: string; title: string; items?: CareItem[]; notes?: string[]; half?: boolean };
 
-/** The facts, each laid out like the care row: a label, a heading and round icons, all in view. */
-export function Facts({ items }: { items: Fact[] }) {
+/** The facts in one short row of round icons, all in view. `more` is anything else the shop wrote about it. */
+export function Facts({ items, more }: { items: CareItem[]; more?: string[] }) {
   return (
-    <div className="d-facts">
-      {items.map((it) => (
-        <section key={it.id} className={`d-facts-sec${it.half ? " d-facts-half" : ""}`} aria-labelledby={it.id}>
-          <IconRow {...it} left />
-        </section>
-      ))}
-    </div>
+    <section className="d-facts" aria-labelledby="h-details">
+      <IconRow id="h-details" eyebrow="Details" title="At a glance" items={items} notes={more} left />
+    </section>
   );
 }
 
 /** How every order travels, for products and packs alike. */
 export const deliveryItems = (fast?: boolean): CareItem[] => [
-  { icon: "clock", label: fast ? "Ships in 24 hours" : "Packed in 48 hours" },
-  { icon: "truck", label: "Tracked courier" },
-  { icon: "pin", label: "Any PIN code in India" },
+  { icon: "clock", value: fast ? "24 hours" : "48 hours", label: fast ? "To ship" : "To pack" },
+  { icon: "truck", value: "Tracked courier", label: "Any PIN code in India" },
 ];
-export const DELIVERY_NOTE = "Enter your PIN above to see the price and date.";
 
 type Row = { id: string; eyebrow: string; title: string; items?: CareItem[]; notes?: string[]; left?: boolean };
 

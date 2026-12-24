@@ -232,15 +232,10 @@
   .d-love-row:nth-of-type(odd) .d-story-pic { order: 1; }
   .d-love .d-story-points { margin-top: 56px; padding: 32px 36px; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 16px 48px; }
 }
-/* Details, wrapping, delivery: open sections with round icons, like care below them. */
-.d-facts { max-width: var(--container); margin: 0px auto; padding: 0px 16px; display: grid; }
-.d-facts-sec { min-width: 0px; padding: 40px 0px; border-bottom: 1px solid var(--line); }
+/* Details, wrapping and delivery in one row of round icons, like care below it. */
+.d-facts { max-width: var(--container); margin: 0px auto; padding: 40px 16px 0px; }
 @media (min-width: 900px) {
-  .d-facts { padding: 0px 24px; grid-template-columns: repeat(2, minmax(0px, 1fr)); }
-  .d-facts-sec { padding: 56px 0px; }
-  .d-facts-sec:not(.d-facts-half) { grid-column: 1 / -1; }
-  .d-facts-half + .d-facts-half { padding-left: 48px; border-left: 1px solid var(--line); }
-  .d-facts-half:has(+ .d-facts-half) { padding-right: 48px; }
+  .d-facts { padding: 56px 24px 0px; }
 }
 .d-care-inner { max-width: var(--container); margin: 0px auto; padding: 48px 16px; }
 @media (min-width: 900px) {
@@ -253,7 +248,6 @@
 .d-care-list li { flex: 0 0 calc(33.3333% - 8px); min-width: 0px; }
 @media (min-width: 900px) {
   .d-care-list li { flex-basis: calc(16.6667% - 20px); }
-  .d-facts-half .d-care-list li { flex-basis: calc(33.3333% - 16px); }
 }
 .d-care-list li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .d-care-icon { width: 56px; height: 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); border: 1px solid var(--mm-primary-100); color: var(--brand); }
