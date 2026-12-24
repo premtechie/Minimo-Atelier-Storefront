@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fullPageCheckout, fullPageOptions, magicPrefill, readMagicReturn } from "@/lib/pay";
+import { fullPageCheckout, hostedFields, readMagicReturn } from "@/lib/pay";
 
 const store = (v: unknown) => {
   const m = new Map<string, string>([["minimo-magic-pending", JSON.stringify(v)]]);
   return { getItem: (k: string) => m.get(k) ?? null, removeItem: (k: string) => void m.delete(k), m };
 };
+const pay = { key_id: "rzp_live_x", order_id: "order_1", amount: 69900, currency: "INR" };
 
 describe("full-page Magic Checkout on phones", () => {
   it("uses the full page on phones and touch screens, the pop-up on computers", () => {
@@ -12,20 +13,19 @@ describe("full-page Magic Checkout on phones", () => {
     expect(fullPageCheckout({ matchMedia: () => ({ matches: false }) } as never)).toBe(false);
   });
 
-  it("asks Razorpay for its full page, remembers the checkout, and says where to come back", () => {
-    const m = new Map<string, string>();
-    const o = fullPageOptions("order_1", "tok", "https://www.minimoatelier.in", { setItem: (k: string, v: string) => void m.set(k, v) });
-    expect(o).toMatchObject({
-      _: { integration: "magic", integration_type: "shopify_abandon" },
-      callback_url: "https://www.minimoatelier.in/api/checkout/magic/return",
-      redirect: true,
+  it("sends Razorpay our Magic options and where to come back", () => {
+    const f = Object.fromEntries(hostedFields(pay, "https://www.minimoatelier.in", "https://www.minimoatelier.in/cart", { phone: "9000000001", name: "Asha" }));
+    expect(f).toMatchObject({
+      "checkout[key]": "rzp_live_x",
+      "checkout[order_id]": "order_1",
+      "checkout[amount]": "69900",
+      "checkout[one_click_checkout]": "true",
+      "checkout[prefill][contact]": "+919000000001",
+      "checkout[prefill][name]": "Asha",
+      "url[callback]": "https://www.minimoatelier.in/api/checkout/magic/return",
+      "url[cancel]": "https://www.minimoatelier.in/cart",
     });
-    expect(JSON.parse(m.get("minimo-magic-pending") || "{}")).toMatchObject({ token: "tok", order_id: "order_1" });
-  });
-
-  it("prefills a signed-in shopper's number", () => {
-    expect(magicPrefill({ phone: "9000000001", name: "Asha" })).toEqual({ contact: "+919000000001", name: "Asha" });
-    expect(magicPrefill({ name: "Asha" })).toEqual({});
+    expect(Object.keys(Object.fromEntries(hostedFields(pay, "https://x.in", "https://x.in/cart")))).not.toContain("checkout[prefill][contact]");
   });
 
   it("reads a paid return once, with the checkout's token", () => {
