@@ -4,6 +4,8 @@ import { SafeImg } from "./safe-img";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
+  checkoutTry,
+  type CheckoutTry,
   addLine,
   addOnLine,
   cartTotals,
@@ -253,13 +255,14 @@ export function CartView({
   const { openSignIn, account } = useAccount();
   const [starting, setStarting] = useState(false);
   const [refunded, setRefunded] = useState("");
-  const [magicToken, setMagicToken] = useState(() => newToken());
+  // Pressing Checkout again for the same cart reuses the same try.
+  const lastTry = useRef<CheckoutTry | null>(null);
   const leaving = useRef(false);
   // What happens once Razorpay has the payment, from the pop-up or the full page.
   const afterMagic = (r: MagicResult, token: string) => {
     if (r.state === "closed" || r.state === "redirected" || r.state === "off" || r.state === "sign_in") return;
     if (r.state === "refunded") {
-      setMagicToken(newToken());
+      lastTry.current = null;
       track("payment_refunded");
       return setRefunded(r.message);
     }
@@ -275,7 +278,7 @@ export function CartView({
       order: r.order,
     };
     rememberOrder(saved);
-    setMagicToken(newToken());
+    lastTry.current = null;
     track("order_placed", { delivery: r.order.delivery });
     track("order_paid");
     metaPurchase(r.order.number, r.order.total, live.length);
@@ -288,11 +291,14 @@ export function CartView({
     if (!MAGIC_PAY) return setSheet(true);
     setStarting(true);
     track("checkout_started", { checkout: "magic" });
+    const note = gift ? giftNote.trim() || "Make it a gift" : undefined;
+    const attempt = checkoutTry(lastTry.current, live, newToken, note);
+    lastTry.current = attempt;
     try {
       const r = await payMagic({
-        token: magicToken,
+        token: attempt.token,
         coupon: saving > 0 ? applied!.code : undefined,
-        gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
+        gift_note: note,
         prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
         lines: magicLines(live),
       });
@@ -300,7 +306,7 @@ export function CartView({
       if (r.state === "off" || (r.state === "error" && !r.opened))
         return setSheet(true);
       if (r.state === "sign_in") return openSignIn({ reason: "checkout" });
-      afterMagic(r, magicToken);
+      afterMagic(r, attempt.token);
     } finally {
       if (!leaving.current) setStarting(false);
     }
