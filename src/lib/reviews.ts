@@ -12,7 +12,9 @@ export type PublicReview = {
   body: string;
   name: string;
   verified: boolean;
-  /** web: a website order · store: bought in the shop (the shop typed in their review against the bill). Missing from an older admin. */
+  /** Where the buyer is from, such as "Gachibowli, Hyderabad". Missing from an older admin. */
+  location?: string | null;
+  /** web: a website order · store: bought in the shop (the shop typed in their review). Missing from an older admin. */
   source?: "web" | "store";
   date: string;
   photos: ReviewPhoto[];
