@@ -154,12 +154,14 @@ export function Facts({ items }: { items: Fact[] }) {
 
 export type CareItem = { label: string; icon?: IconName; img?: string; href?: string };
 
-export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: string; title: string; items: CareItem[] }) {
+/** A row of round icons with a short line under each. `left` puts its heading on the left, as on a product page. */
+export function Care({ id, eyebrow, title, items, notes, left }: { id: string; eyebrow: string; title: string; items: CareItem[]; notes?: string[]; left?: boolean }) {
+  const at = left ? "" : " d-center";
   return (
     <section className="d-care" aria-labelledby={id}>
       <div className="d-care-inner">
-        <p className="d-eyebrow d-center">{eyebrow}</p>
-        <h2 className="d-section-title d-center" id={id}>
+        <p className={`d-eyebrow${at}`}>{eyebrow}</p>
+        <h2 className={`d-section-title${at}`} id={id}>
           {title}
         </h2>
         <ul className="d-care-list">
@@ -181,6 +183,7 @@ export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: strin
             return <li key={it.label + i}>{it.href ? <Link href={it.href} style={{ display: "contents" }}>{inner}</Link> : inner}</li>;
           })}
         </ul>
+        {!!notes?.length && <p className="d-care-note">{notes.join(" ")}</p>}
       </div>
     </section>
   );
