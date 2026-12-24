@@ -27,6 +27,7 @@ import {
   type Order,
   type SavedOrder,
 } from "@/lib/orders";
+import { LogoLoader } from "./logo-draw";
 
 /*
  * The design's orders screens (orders.js): the full-screen "Order placed"
@@ -305,7 +306,7 @@ export function OrdersList() {
       </div>
       <div className="e-od-list">
         {!mounted || waiting ? (
-          <p className="e-od-note">Loading your orders…</p>
+          <LogoLoader label="Loading your orders" />
         ) : list.length ? (
           list.map((s) => <OrderCard key={s.number} s={s} />)
         ) : state === "error" && saved.length ? (
@@ -436,7 +437,7 @@ export function OrderDetail({ number, links = {} }: { number: string; links?: Re
   if (!mounted || (s && !o && state !== "error")) {
     return (
       <div className="e-od-in e-od-detail">
-        <p className="e-od-note">Loading your order…</p>
+        <LogoLoader label="Loading your order" />
       </div>
     );
   }

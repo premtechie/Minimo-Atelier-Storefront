@@ -2,16 +2,22 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { LogoVeil } from "./logo-draw";
+
+type State = "idle" | "busy" | "slow" | "done" | "fade";
+/** Finish what is showing: the logo fades away, the bar runs to its end. */
+const finish = (s: State): State => (s === "idle" || s === "fade" ? s : s === "slow" ? "fade" : "done");
 
 /**
  * Shows that a page is on its way: a bar across the top as soon as a link is
- * tapped, and a "Loading…" pill if the page takes longer than a moment, so a
- * slow network never looks like a stuck site. Ends when the new page shows.
+ * tapped, then our logo writing itself on a blur of the page if it takes longer
+ * than a moment, so a slow network never looks like a stuck site. Ends when the
+ * new page shows.
  */
 export function NavProgress() {
   const path = usePathname();
   const search = useSearchParams().toString();
-  const [state, setState] = useState<"idle" | "busy" | "slow" | "done">("idle");
+  const [state, setState] = useState<State>("idle");
   const timers = useRef<number[]>([]);
 
   const clear = () => {
@@ -24,8 +30,8 @@ export function NavProgress() {
       clear();
       setState((s) => (s === "slow" ? s : "busy"));
       timers.current.push(window.setTimeout(() => setState((s) => (s === "busy" ? "slow" : s)), 700));
-      // Never leave the bar up forever if a page fails to arrive.
-      timers.current.push(window.setTimeout(() => setState("idle"), 20000));
+      // Never leave it up forever if a page fails to arrive.
+      timers.current.push(window.setTimeout(() => setState(finish), 20000));
     };
     // A tapped link to another page: full page loads and client navigations alike.
     const onClick = (e: MouseEvent) => {
@@ -52,11 +58,19 @@ export function NavProgress() {
         pending.current--;
         // The new page usually ends the bar first. A refresh keeps the same
         // address, so end it a little after the answer starts arriving.
-        window.setTimeout(() => pending.current === 0 && setState((s) => (s === "idle" ? s : "done")), 3000);
+        window.setTimeout(() => pending.current === 0 && setState(finish), 3000);
       });
     };
+    // Coming back with the browser's Back button can bring the page back just as it was left, logo and all.
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      clear();
+      setState("idle");
+    };
     document.addEventListener("click", onClick);
+    window.addEventListener("pageshow", onShow);
     return () => {
+      window.removeEventListener("pageshow", onShow);
       document.removeEventListener("click", onClick);
       window.fetch = orig;
     };
@@ -67,11 +81,11 @@ export function NavProgress() {
   const [shown, setShown] = useState(key);
   if (shown !== key) {
     setShown(key);
-    if (state !== "idle") setState("done");
+    setState(finish);
   }
 
   useEffect(() => {
-    if (state !== "done") return;
+    if (state !== "done" && state !== "fade") return;
     clear();
     const t = window.setTimeout(() => setState("idle"), 300);
     return () => window.clearTimeout(t);
@@ -80,12 +94,7 @@ export function NavProgress() {
   return (
     <>
       <div className={`m-navbar is-${state}`} aria-hidden="true" />
-      {state === "slow" && (
-        <div className="m-navpill" role="status" aria-live="polite">
-          <span className="m-navpill-spin" aria-hidden="true" />
-          Loading…
-        </div>
-      )}
+      {(state === "slow" || state === "fade") && <LogoVeil label="Loading the page" off={state === "fade"} />}
     </>
   );
 }

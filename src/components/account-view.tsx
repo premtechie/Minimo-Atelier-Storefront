@@ -10,6 +10,7 @@ import { SafeImg } from "./safe-img";
 import { useShop } from "./shop-provider";
 import { inr } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
+import { LogoLoader } from "./logo-draw";
 
 /*
  * The account page, laid out like Bluebee's: "Hello, name" and the mobile,
@@ -42,7 +43,7 @@ export function AccountView({ items }: { items: LiteItem[] }) {
   const raw = params.get("tab");
   const tab: Tab = TABS.some(([t]) => t === raw) ? (raw as Tab) : "orders";
 
-  if (status === "loading" || !config) return <div className="a-skel" aria-label="Loading your account" />;
+  if (status === "loading" || !config) return <LogoLoader label="Loading your account" />;
 
   if (status !== "signed_in" || !account) {
     if (!config.available)
@@ -115,7 +116,7 @@ function OrdersTab() {
     <>
       <h2 className="a-h2">Orders</h2>
       {!mounted || (state !== "ok" && state !== "error" && !list.length) ? (
-        <div className="a-skel" aria-label="Loading your orders" />
+        <LogoLoader label="Loading your orders" />
       ) : list.length ? (
         <div className="a-orders dz e-od">
           {list.map((s) => (
@@ -139,7 +140,7 @@ function WishlistTab({ items }: { items: LiteItem[] }) {
     <>
       <h2 className="a-h2">Wishlist</h2>
       {!ready ? (
-        <div className="a-skel" />
+        <LogoLoader label="Loading your wishlist" />
       ) : !saved.length ? (
         <div className="a-empty">
           <p>Nothing saved yet.</p>
@@ -279,7 +280,7 @@ function AddressesTab() {
           </div>
         </form>
       ) : list === null ? (
-        <div className="a-skel" />
+        <LogoLoader label="Loading your addresses" />
       ) : (
         <>
           {list.length > 0 ? (
