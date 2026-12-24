@@ -22,6 +22,7 @@ import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
 import { noteSeen } from "./site-tracking";
 import { COD_ON } from "@/lib/cod";
+import { ShippingReturns } from "./shipping-returns";
 import { useCheckout } from "./cart-drawer";
 import { PayMarks } from "./pay-marks";
 
@@ -526,7 +527,7 @@ export function BuyBox({
             Material <span aria-hidden="true">·</span> <b>{item.material}</b>
           </p>
         )}
-        {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
+        {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} fast={item.fast} buying={starting} onAdd={addNow} onBuy={buyNow} />}
         {item.bulk && !soldOut && item.max >= LOW_N && (
           <div className="d-pdp-offers">
             <div className="d-ticket-rail">
@@ -652,12 +653,9 @@ export function BuyBox({
           </Link>
         </>
       )}
-      <section className="d-pdp-delivery-sec" aria-labelledby="h-del">
-        <h2 className="d-set-title" id="h-del">
-          Delivery details
-        </h2>
+      <ShippingReturns single={item.kind === "product" && !item.bulk && !item.hamper} fast={item.fast}>
         <DeliveryCheck pieces={item.parts.map((p) => ({ sku: p.sku, qty: p.qty * qn }))} />
-      </section>
+      </ShippingReturns>
       <PromiseTiles className="d-pdp-promise--main" fast={item.fast} />
 
       {!soldOut && (
