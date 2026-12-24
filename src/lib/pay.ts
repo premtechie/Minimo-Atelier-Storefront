@@ -3,6 +3,7 @@
 import type { Order, SavedOrder } from "./orders";
 import { saveOrders, savedOrders } from "./orders";
 import { orderSource } from "./attribution";
+import { holdForCheckout } from "./pin-page";
 
 /*
  * Paying for an order online through Razorpay Checkout (UPI, cards,
@@ -80,6 +81,8 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
 
   return new Promise<PayResult>((resolve) => {
     let settled = false;
+    // Keeps the sheet's number box above the phone keyboard (see pin-page.ts).
+    let release = () => {};
     const rzp = new Razorpay({
       key: pay.key_id,
       amount: pay.amount,
@@ -96,11 +99,13 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
       modal: {
         confirm_close: true,
         ondismiss: () => {
+          release();
           if (!settled) resolve({ state: "closed" });
         },
       },
       handler: async (r: RzpResponse) => {
         settled = true;
+        release();
         const v = await post("/api/orders/pay/verify", { number: s.number, token: s.token, ...r });
         const order = v.data.order as Order | undefined;
         if (order) remember(s.number, order);
@@ -109,6 +114,7 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
         else resolve({ state: "error", charged: true, message: v.data.error?.message || "We're confirming your payment. Your order page will show it as paid shortly." });
       },
     });
+    release = holdForCheckout();
     rzp.open();
   });
 }
@@ -183,6 +189,8 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
 
   return new Promise<MagicResult>((resolve) => {
     let settled = false;
+    // Keeps the sheet's number box above the phone keyboard (see pin-page.ts).
+    let release = () => {};
     const rzp = new Razorpay({
       key: pay.key_id,
       amount: pay.amount,
@@ -200,11 +208,13 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       modal: {
         confirm_close: true,
         ondismiss: () => {
+          release();
           if (!settled) resolve({ state: "closed" });
         },
       },
       handler: async (r: RzpResponse) => {
         settled = true;
+        release();
         const v = await post("/api/checkout/magic/verify", { token: input.token, ...r });
         const order = v.data.order as Order | undefined;
         if (v.data.outcome === "refunded")
@@ -213,6 +223,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
         else resolve({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
       },
     });
+    release = holdForCheckout();
     rzp.open();
   });
 }
