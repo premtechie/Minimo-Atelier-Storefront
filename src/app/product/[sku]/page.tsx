@@ -16,7 +16,7 @@ import { SITE_URL } from "@/lib/whatsapp";
 import { abs, breadcrumbs, ldJson, pageMeta, STORE_ID } from "@/lib/seo";
 import type { Product } from "@/lib/types";
 import { compareFor, compareSnippet } from "@/lib/compare";
-import { bottleType, DIMENSION_PICS } from "@/lib/bottles";
+import { bottleType, DIMENSION_PICS, MATERIAL_PICS } from "@/lib/bottles";
 import { careTips, fillTips, readDescription, type CareTip } from "@/lib/description";
 
 export const revalidate = 60;
@@ -191,6 +191,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             capacity={p.capacity}
             material={p.material}
             pic={DIMENSION_PICS[p.sku]}
+            materialPics={MATERIAL_PICS[p.sku]}
             care={{ ...care, tips: fillTips(care.tips) }}
             service={service}
           />

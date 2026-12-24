@@ -39,3 +39,12 @@ export type DimensionPic = { src: string; left: number; right: number; top: numb
 export const DIMENSION_PICS: Record<string, DimensionPic> = {
   "BOTT-025": { src: "/art/dims/bott-025.webp", left: 365, right: 636, top: 192, bottom: 923 },
 };
+
+/** Our own close-ups of the parts a bottle is made of, by a word in the material's name. */
+export type MaterialPics = Record<string, string>;
+export const MATERIAL_PICS: Record<string, MaterialPics> = {
+  "BOTT-025": { steel: "/art/parts/bott-025-steel.webp", silicone: "/art/parts/bott-025-straw.webp", plastic: "/art/parts/bott-025-lid.webp" },
+};
+
+/** The picture for "304 stainless steel" and the like, if the bottle has one. */
+export const materialPic = (title: string, pics?: MaterialPics) => Object.entries(pics ?? {}).find(([word]) => title.toLowerCase().includes(word))?.[1];
