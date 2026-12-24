@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
 import { Suspense } from "react";
-import { Care, Crumbs, Facts, Faq, Related, Story, type Fact } from "@/components/pdp";
+import { Care, Crumbs, DELIVERY_NOTE, deliveryItems, Facts, Faq, Related, Story, type CareItem, type Fact } from "@/components/pdp";
 import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
@@ -133,20 +133,37 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const photos = (real.length > 1 ? [...real.slice(1), real[0]] : real).map(({ src, alt }) => ({ src, alt }));
   const facts: Fact[] = [
     {
-      icon: "info",
-      title: "Details",
-      rows: [
-        ...(p.capacity ? [["Capacity", p.capacity] as [string, string]] : []),
-        ...(p.material ? [["Material", p.material] as [string, string]] : []),
-        ...(p.variantList.length > 1 ? [[p.variant_option ?? "Options", p.variantList.map((v) => v.name).join(", ")] as [string, string]] : []),
-        ["Category", p.category],
-        ["Sold as", "Per piece"],
-        ["In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
+      id: "h-details",
+      eyebrow: "Details",
+      title: "At a glance",
+      items: [
+        ...(p.capacity ? [{ icon: "bottle", value: p.capacity, label: "Capacity" } as CareItem] : []),
+        ...(p.material ? [{ icon: "gem", value: p.material, label: "Material" } as CareItem] : []),
+        ...(p.variantList.length > 1 ? [{ icon: "grid", value: `${p.variantList.length} choices`, label: p.variant_option ?? "Options" } as CareItem] : []),
+        { icon: "tag", value: p.category, label: "Category" },
+        { icon: "box", value: "Per piece", label: "Sold as" },
+        { icon: "check", value: p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "In stock", label: "Availability" },
       ],
     },
-    { icon: "gift", title: "Gift wrapping", text: [gift ? "Sold per piece. Mix it into a ready-made pack or your own return-gift bag, gift-wrapped and name-tagged by hand." : "Sold as a single gift. We can wrap it by hand and add a card."] },
-    { icon: "truck", title: "Delivery", text: [`${fast ? "Ships in 24 hours" : "Packed in 48 hours"}, then goes by tracked courier to any PIN code in India. Enter your PIN above to see the price and date.`] },
-    ...(said?.more.length ? [{ icon: "pen", title: "More about it", text: said.more } as Fact] : []),
+    {
+      id: "h-wrap",
+      eyebrow: "Gift wrapping",
+      title: "Ready to give",
+      half: true,
+      items: gift
+        ? [
+            { icon: "basket", label: "Mix it into a pack or your own gift bag" },
+            { icon: "gift", label: "Bags gift-wrapped by hand" },
+            { icon: "tag", label: "Bags name-tagged by hand" },
+          ]
+        : [
+            { icon: "gift", label: "Sold as a single gift" },
+            { icon: "hand", label: "We can wrap it by hand" },
+            { icon: "pen", label: "We can add a card" },
+          ],
+    },
+    { id: "h-deliver", eyebrow: "Delivery", title: "Tracked to your door", half: true, items: deliveryItems(fast), notes: [DELIVERY_NOTE] },
+    ...(said?.more.length ? [{ id: "h-more", eyebrow: "More about it", title: "From our shop", notes: said.more } as Fact] : []),
   ];
 
   // The shop's own care words win; the general ones are for everything else.

@@ -111,59 +111,43 @@ export function Story({ name, lede, body, description, photos, fast }: { name: s
   );
 }
 
-export type Fact = { icon: IconName; title: string; rows?: [string, string][]; text?: string[]; list?: string[] };
+/** One round icon: a caption, or a value ("710 ml") over what it is ("Capacity"). */
+export type CareItem = { label: string; value?: string; icon?: IconName; img?: string; href?: string };
+/** `half` sits beside the next half on a wide screen. */
+export type Fact = { id: string; eyebrow: string; title: string; items?: CareItem[]; notes?: string[]; half?: boolean };
 
-/** The facts, one fold each with its icon, the first one open. */
+/** The facts, each laid out like the care row: a label, a heading and round icons, all in view. */
 export function Facts({ items }: { items: Fact[] }) {
   return (
-    <section className="d-facts" aria-label="Product details">
-      <div className="d-facts-inner">
-        {items.map((it, i) => (
-          <details key={it.title} className="d-fact" open={i === 0}>
-            <summary>
-              <Icon name={it.icon} size={20} />
-              <span>{it.title}</span>
-              <Icon name="plus" size={18} className="d-fact-sign" />
-            </summary>
-            <div className="d-fact-body">
-              {it.rows && (
-                <dl className="d-fact-rows">
-                  {it.rows.map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {it.text?.map((t) => <p key={t}>{t}</p>)}
-              {it.list && (
-                <ul>
-                  {it.list.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </details>
-        ))}
-      </div>
-    </section>
+    <div className="d-facts">
+      {items.map((it) => (
+        <section key={it.id} className={`d-facts-sec${it.half ? " d-facts-half" : ""}`} aria-labelledby={it.id}>
+          <IconRow {...it} left />
+        </section>
+      ))}
+    </div>
   );
 }
 
-export type CareItem = { label: string; icon?: IconName; img?: string; href?: string };
+/** How every order travels, for products and packs alike. */
+export const deliveryItems = (fast?: boolean): CareItem[] => [
+  { icon: "clock", label: fast ? "Ships in 24 hours" : "Packed in 48 hours" },
+  { icon: "truck", label: "Tracked courier" },
+  { icon: "pin", label: "Any PIN code in India" },
+];
+export const DELIVERY_NOTE = "Enter your PIN above to see the price and date.";
 
-/** A row of round icons with a short line under each. `left` puts its heading on the left, as on a product page. */
-export function Care({ id, eyebrow, title, items, notes, left }: { id: string; eyebrow: string; title: string; items: CareItem[]; notes?: string[]; left?: boolean }) {
+type Row = { id: string; eyebrow: string; title: string; items?: CareItem[]; notes?: string[]; left?: boolean };
+
+function IconRow({ id, eyebrow, title, items, notes, left }: Row) {
   const at = left ? "" : " d-center";
   return (
-    <section className="d-care" aria-labelledby={id}>
-      <div className="d-care-inner">
-        <p className={`d-eyebrow${at}`}>{eyebrow}</p>
-        <h2 className={`d-section-title${at}`} id={id}>
-          {title}
-        </h2>
+    <>
+      <p className={`d-eyebrow${at}`}>{eyebrow}</p>
+      <h2 className={`d-section-title${at}`} id={id}>
+        {title}
+      </h2>
+      {!!items?.length && (
         <ul className="d-care-list">
           {items.map((it, i) => {
             const inner = (
@@ -177,13 +161,31 @@ export function Care({ id, eyebrow, title, items, notes, left }: { id: string; e
                     <Icon name={it.icon ?? "gift"} size={22} />
                   </span>
                 )}
-                <span className="d-care-label">{it.label}</span>
+                <span className="d-care-label">
+                  {it.value && <strong>{it.value}</strong>}
+                  {it.label}
+                </span>
               </>
             );
             return <li key={it.label + i}>{it.href ? <Link href={it.href} style={{ display: "contents" }}>{inner}</Link> : inner}</li>;
           })}
         </ul>
-        {!!notes?.length && <p className="d-care-note">{notes.join(" ")}</p>}
+      )}
+      {notes?.map((n) => (
+        <p key={n} className="d-care-note">
+          {n}
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** A row of round icons with a short line under each. `left` puts its heading on the left, as on a product page. */
+export function Care({ notes, ...row }: Row & { items: CareItem[] }) {
+  return (
+    <section className="d-care" aria-labelledby={row.id}>
+      <div className="d-care-inner">
+        <IconRow {...row} notes={notes?.length ? [notes.join(" ")] : undefined} />
       </div>
     </section>
   );
