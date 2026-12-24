@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PackCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
-import { Care, Crumbs, Facts, Faq, PackReviews, Related, Story } from "@/components/pdp";
+import { Care, Crumbs, DELIVERY_NOTE, deliveryItems, Facts, Faq, PackReviews, Related, Story } from "@/components/pdp";
 import { BuyBox, Gallery, Pairs, type GalleryImage } from "@/components/pdp-client";
 import { getStore } from "@/lib/catalogue";
 import { productHref } from "@/lib/format";
@@ -126,15 +126,17 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
         <Facts
           items={[
             {
-              icon: "info",
-              title: "Details",
-              rows: [
-                ["Bag", k.bagProduct.name],
-                ["Tag", "Paper wish tag"],
-                ["Bulk price", "From 15 guests"],
+              id: "h-details",
+              eyebrow: "Details",
+              title: "At a glance",
+              half: true,
+              items: [
+                { icon: "bag", value: k.bagProduct.name, label: "Bag" },
+                { icon: "tag", value: "Paper wish tag", label: "Tag" },
+                { icon: "user", value: "From 15 guests", label: "Bulk price" },
               ],
             },
-            { icon: "truck", title: "Delivery", text: ["Packed in 48 hours, then goes by tracked courier to any PIN code in India. Enter your PIN above to see the price and date."] },
+            { id: "h-deliver", eyebrow: "Delivery", title: "Tracked to your door", half: true, items: deliveryItems(), notes: [DELIVERY_NOTE] },
           ]}
         />
         <PackReviews name={k.name} items={k.parts.map(({ product: p }) => ({ sku: p.sku, name: p.name, rating: p.rating }))} />
