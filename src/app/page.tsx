@@ -12,6 +12,8 @@ import { BUDGET_BANDS } from "@/lib/merch";
 import { bottleType, HERO_BOTTLES } from "@/lib/bottles";
 import { fillTo, pick, withCover } from "@/lib/popular";
 import { featured } from "@/lib/store";
+import { QuoteCarousel } from "@/components/hero-quotes";
+import { heroReviews } from "@/lib/reviews";
 import { ReviewStrip } from "@/components/review-strip";
 import { fetchFeaturedReviews } from "@/lib/reviews-server";
 
@@ -51,6 +53,7 @@ export default async function Home() {
   const trending = pick(popular.trending, store.bySku);
   // Real reviews of the carousel and Trending pieces; the strip hides until there are some.
   const reviews = await fetchFeaturedReviews([...hero, ...trending].map((p) => p.sku));
+  const quotes = heroReviews(reviews);
   const best = pick(popular.best, store.bySku);
   const fresh = featured(live.filter((p) => p.is_new && p.photoUrl)).slice(0, 8);
   // A row of one or two looks broken: New in shows from four new arrivals.
@@ -69,11 +72,12 @@ export default async function Home() {
           <div className="m-wrap">
             <Offline ok={store.ok} />
           </div>
-          {hero.length > 0 && <BottleHero items={hero} />}
+          {hero.length > 0 && <BottleHero items={hero} reviews={quotes} />}
         </main>
         <Trust className="m-trust--in" />
       </div>
       <Trust className="m-trust--below" />
+      <QuoteCarousel reviews={quotes} />
       <HomeJump tabs={tabs} />
 
       <section className="m-sec m-sec--jump" id="bottles" aria-labelledby="h-bottles">

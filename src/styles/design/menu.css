@@ -19,7 +19,8 @@
 @media (min-width: 768px) {
   .d-hdr-logo img { height: 46px; }
 }
-.e-fullmenu.d-mnav { left: auto; width: 100%; max-width: 420px; transform: translateX(100%); opacity: 1; transition: transform .3s cubic-bezier(.22,1,.36,1); padding: 20px 24px 40px; font-family: var(--font-sans); box-shadow: -24px 0 60px rgba(43,29,22,.12); }
+/* Slides in from the left, where its button is. */
+.e-fullmenu.d-mnav { left: 0; right: auto; width: 100%; max-width: 420px; border: 0; transform: translateX(-100%); opacity: 1; transition: transform .3s cubic-bezier(.22,1,.36,1); padding: 20px 24px 40px; font-family: var(--font-sans); box-shadow: 24px 0 60px rgba(43,29,22,.12); }
 .e-fullmenu.d-mnav.open { transform: none; }
 .d-mnav-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
 .d-mnav-top .d-hdr-logo img { height: 40px; }
