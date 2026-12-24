@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { currentToken, finishEmailLink, firebaseConfigured, firebaseMessage, firebaseSignOut, googleToken, isEmailLink, rememberedEmail, sendEmailLink } from "@/lib/firebase-client";
 import { accountPost as post, type Account } from "./account-provider";
+import { LogoLoader } from "./logo-draw";
 
 /*
  * Sign-in through Firebase (free, no SMS): "Continue with Google", or by
@@ -177,7 +178,7 @@ export function FirebaseSignIn({ onDone, autoFocus = true, handleLink = false, e
   if (step === "finishing")
     return (
       <div className="a-form">
-        <p className="a-sent">{err || "Signing you in…"}</p>
+        {err ? <p className="a-sent">{err}</p> : <LogoLoader label="Signing you in" />}
         {err && (
           <button type="button" className="a-btn" onClick={() => (setErr(""), setStep("start"))}>
             Try again
