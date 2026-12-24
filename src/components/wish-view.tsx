@@ -2,8 +2,9 @@
 
 import { SafeImg } from "./safe-img";
 import Link from "next/link";
-import { inr } from "@/lib/format";
+import { plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
+import { CardPrice } from "./cards";
 import { Icon } from "./icon";
 import { useShop } from "./shop-provider";
 
@@ -30,7 +31,7 @@ export function WishView({ items }: { items: LiteItem[] }) {
   return (
     <>
       <p className="m-col-count">
-        {saved.length} saved{gone ? ` · ${gone} no longer sold` : ""} · kept on this device
+        {plural(saved.length, "item", "items")} saved{gone ? ` · ${gone} no longer sold` : ""} · kept on this device
       </p>
       <div className="m-grid">
         {saved.map((x) => (
@@ -44,10 +45,7 @@ export function WishView({ items }: { items: LiteItem[] }) {
                 {x.cap === 0 && <span className="m-badge is-low">Sold out</span>}
               </div>
               <h3 className="m-card-name">{x.name}</h3>
-              <p className="m-card-price">
-                <b>{inr(x.price)}</b>
-                {x.unit && <small>{x.unit}</small>}
-              </p>
+              <CardPrice price={x.price} was={x.mrp} unit={x.unit} />
             </Link>
             <button className="m-card-heart is-on" aria-pressed="true" aria-label={`Remove ${x.name} from wishlist`} onClick={() => toggleWish(x.id, x.name)}>
               <Icon name="heart" size={16} />

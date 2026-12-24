@@ -57,8 +57,26 @@ export function Heart({ id, name }: { id: string; name: string }) {
 function badgeFor(p: Product) {
   if (p.availability === "few_left") return { text: `Only ${p.left} left`, cls: "is-low" };
   if (p.is_new) return { text: "New arrival", cls: "" };
-  if (p.percent_off >= 5) return { text: `${p.percent_off}% off`, cls: "is-off" };
   return null;
+}
+
+/** The price, then what it was with the saving in a green pill on the line below. */
+export function CardPrice({ price, was, unit }: { price: number; was?: number | null; unit?: string | null }) {
+  const off = was && was > price ? Math.round((1 - price / was) * 100) : 0;
+  return (
+    <>
+      <p className="m-card-price">
+        <b>{inr(price)}</b>
+        {unit && <small>{unit}</small>}
+      </p>
+      {was && was > price ? (
+        <p className="m-card-was">
+          <s>{inr(was)}</s>
+          {off > 0 && <span>{off}% off</span>}
+        </p>
+      ) : null}
+    </>
+  );
 }
 
 export function ProductCard({ p, unit = "per piece", rank }: { p: Product; unit?: string | null; rank?: number }) {
@@ -71,17 +89,15 @@ export function ProductCard({ p, unit = "per piece", rank }: { p: Product; unit?
           {badge && <span className={`m-badge ${badge.cls}`}>{badge.text}</span>}
         </div>
         <h3 className="m-card-name">{p.name}</h3>
-        <p className="m-card-price">
-          <b>{inr(p.price)}</b>
-          {p.mrp && <s>{inr(p.mrp)}</s>}
-          {unit && <small>{unit}</small>}
-        </p>
         {p.rating && p.rating.count > 0 && (
           <p className="rv-card-rating">
             <Stars value={p.rating.average} size={12} label={`Rated ${p.rating.average.toFixed(1)} out of 5`} />
-            <span>({p.rating.count})</span>
+            <span>
+              {p.rating.average.toFixed(1)} ({p.rating.count})
+            </span>
           </p>
         )}
+        <CardPrice price={p.price} was={p.mrp} unit={unit} />
       </Link>
       <Heart id={p.sku} name={p.name} />
     </article>
@@ -99,11 +115,7 @@ export function PackCard({ k }: { k: ResolvedPack }) {
           <span className="m-badge">{k.combo ? `${k.combo.for} · ${k.combo.ages}` : "Ready-made"}</span>
         </div>
         <h3 className="m-card-name">{k.name}</h3>
-        <p className="m-card-price">
-          <b>{inr(k.price)}</b>
-          {k.gross > k.price && <s>{inr(k.gross)}</s>}
-          <small>per guest</small>
-        </p>
+        <CardPrice price={k.price} was={k.gross} unit="per guest" />
       </Link>
       <Heart id={`pack:${k.id}`} name={k.name} />
     </article>
