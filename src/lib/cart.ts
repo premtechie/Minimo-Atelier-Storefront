@@ -132,3 +132,77 @@ export function couponSaving(c: AppliedCoupon | null, items: number) {
   if (!c || items < c.min_bill) return 0;
   return Math.min(items, c.cap, Math.round((items * c.percent) / 100));
 }
+
+/** "Fidget Fun" → "Fidget Fun pack", the name the order carries. */
+export const lineName = (l: Pick<CartLine, "kind" | "name">) => (l.kind === "pack" && !/pack$/i.test(l.name) ? `${l.name} pack` : l.name);
+
+/** The cart as Magic Checkout takes it. Prices are left out: the admin prices every line itself. */
+export const magicLines = (lines: CartLine[]) =>
+  lines.map((l) => ({
+    name: lineName(l),
+    qty: l.qty,
+    parts: l.parts,
+    note: l.note,
+    // A product's detail is the colour or design picked: the shop packs from it.
+    detail: l.kind === "build" || l.kind === "product" ? l.detail : undefined,
+    bulk: l.bulk !== false,
+    ...(l.combo ? { combo: true } : {}),
+    image: l.image,
+  }));
+
+/** Today's price, stock and MRP of one product, as the cart panel reads them: [price, most one order can take (null: plenty), MRP or null]. */
+export type StockRow = [number, number | null, number | null];
+export type CartExtras = { items: Record<string, StockRow>; pairs: AddOn[] };
+
+/** A product offered beside the cart or a product page ("Pairs well with"). */
+export type AddOn = {
+  sku: string;
+  name: string;
+  price: number;
+  mrp: number | null;
+  img: string;
+  href: string;
+  /** Most one order can take; null when plenty. */
+  cap: number | null;
+  /** A return-gift piece: takes the bulk discount, and doesn't count towards free delivery. */
+  bulk: boolean;
+  hamper?: boolean;
+  /** "Colour", "Design"… when the shopper has to pick one. */
+  option: string | null;
+  choices: { name: string; img: string | null }[];
+};
+
+/** The cart line for an add-on, with its picked colour or design (the first in stock when none is given). */
+export function addOnLine(x: AddOn, choice?: string): CartLine {
+  const c = x.choices.find((o) => o.name === choice) ?? x.choices[0];
+  return {
+    key: `product:${x.sku}:${Date.now().toString(36)}${c ? `:${c.name}` : ""}`,
+    kind: "product",
+    ref: x.sku,
+    name: x.name,
+    price: x.price,
+    qty: 1,
+    image: c?.img ?? x.img,
+    parts: [{ sku: x.sku, qty: 1 }],
+    bulk: x.bulk,
+    ...(c ? { detail: `${x.option ?? "Option"}: ${c.name}` } : {}),
+    ...(x.hamper ? { hamper: true } : {}),
+  };
+}
+
+/**
+ * Which add-ons to offer beside this cart: nothing already in it, and while
+ * the cart can earn free delivery, only pieces that keep it that way.
+ */
+export function offerFor(cart: CartLine[], pool: AddOn[], n = 6): AddOn[] {
+  const held = new Set(cart.flatMap((l) => (l.kind === "product" ? [l.ref ?? l.parts[0]?.sku] : [])));
+  const seen = new Set<string>();
+  const free = pool.filter((x) => {
+    if (held.has(x.sku) || seen.has(x.sku) || x.cap === 0) return false;
+    seen.add(x.sku);
+    return true;
+  });
+  const single = cart.length > 0 && cart.every(freeDeliveryLine);
+  const same = single ? free.filter((x) => !x.bulk && !x.hamper) : free;
+  return same.slice(0, n);
+}

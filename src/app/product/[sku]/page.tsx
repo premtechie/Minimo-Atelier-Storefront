@@ -8,7 +8,7 @@ import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
 import { fetchReviews } from "@/lib/reviews-server";
-import { getStore } from "@/lib/catalogue";
+import { getPopular, getStore } from "@/lib/catalogue";
 import { inr } from "@/lib/format";
 import { featured, pairsFor, stockCap } from "@/lib/store";
 import { SITE_URL } from "@/lib/whatsapp";
@@ -83,7 +83,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const more = related.length < 4 ? featured(store.live.filter((x) => x.sections.includes(sec) && x.sku !== p.sku && !related.includes(x))).slice(0, 4 - related.length) : [];
   const cap = stockCap(p);
   const url = `${SITE_URL}/product/${p.sku.toLowerCase()}`;
-  const reviews = await fetchReviews(p.sku);
+  const [reviews, popular] = await Promise.all([fetchReviews(p.sku), getPopular()]);
   const summary = reviews?.summary;
   const rated = summary && summary.count > 0 ? summary : null;
   const jsonLd = [
@@ -153,7 +153,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
               option={p.variant_option ?? null}
               variants={p.variantList}
               eyebrow={p.capacity ? `${p.category} · ${p.capacity}` : p.category}
-              badge={p.is_new ? "New arrival" : null}
+              badge={popular.trending.slice(0, 12).includes(p.sku) ? "Trending" : p.is_new ? "New arrival" : null}
               compare={compareFor(p.price, p.price_check)}
               rating={rated ? <RatingLink average={rated.average} count={rated.count} /> : null}
               item={{ kind: "product", ref: p.sku, name: p.name, price: p.price, image: p.photoUrl ?? p.art, parts: [{ sku: p.sku, qty: 1 }], max: cap, bulk: gift, nameTag: false, mrp: p.mrp, hamper: p.category_slug === "gift-hampers", fast, material: p.material }}

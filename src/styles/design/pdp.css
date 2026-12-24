@@ -517,9 +517,6 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
 @media (max-width: 899px) {
   .d-pdp-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(74, 46, 34, 0.08); translate: 0 110%; transition: translate var(--dur-3) var(--ease-out); }
   .d-pdp-sticky.show { translate: 0 0; }
-  .d-pdp-sticky-price { display: flex; flex-direction: column; gap: 2px; padding-right: 4px; min-width: 0; }
-  .d-pdp-sticky-price strong { font: 600 16px/1.1 var(--font-sans); color: var(--price); font-variant-numeric: tabular-nums; }
-  .d-pdp-sticky-price small { font-size: 11px; color: var(--fg-muted); white-space: nowrap; }
   .d-pdp-sticky .d-addcart, .d-pdp-sticky .d-liquid-btn { height: 46px; width: 100%; min-width: 0; padding: 0 10px; font-size: 14.5px; white-space: nowrap; }
   .d-pdp-sticky .d-liquid-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand); font-weight: 600; text-decoration: none; }
   .d-pdp-sticky .d-liquid-btn-label { display: inline-flex; align-items: center; gap: 6px; }
@@ -591,11 +588,10 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
     conic-gradient(from var(--d-run), var(--cocoa-900) 0deg, var(--cocoa-900) 200deg, #f3c58f 250deg, #fff4e3 290deg, #e7a46a 320deg, var(--cocoa-900) 360deg) border-box; }
 .d-liquid-btn--buy .d-liquid-btn-label { display: inline-flex; align-items: center; gap: 6px; }
 .d-paymarks { display: inline-flex; margin-left: 4px; }
-.d-paymarks i { display: grid; place-items: center; position: relative; width: 25px; height: 25px; margin-left: -5px; border-radius: 50%; background: var(--bg-elev); color: var(--brand); border: 1.5px solid var(--cocoa-900); font: 700 9px/1 var(--ff-badge); font-style: normal; letter-spacing: -0.02em; }
+.d-paymarks i { display: grid; place-items: center; position: relative; width: 23px; height: 23px; margin-left: -2px; border-radius: 50%; background: var(--bg-elev); color: var(--brand); border: 1px solid var(--cocoa-900); font: 700 9px/1 var(--ff-badge); font-style: normal; letter-spacing: -0.02em; }
 .d-paymarks i:first-child { margin-left: 0; z-index: 3; }
 .d-paymarks i:nth-child(2) { z-index: 2; }
-.d-liquid-btn--buy .d-liquid-btn-label .d-paymarks svg { color: var(--brand); }
-.d-paymarks i:last-child { font-size: 12px; }
+.d-paymarks i:first-child { border: 0; }
 @media (max-width: 360px) { .d-paymarks { display: none; } }
 
 /* Under the buttons, pointing up at Buy Now. */
@@ -615,3 +611,57 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
     linear-gradient(var(--cocoa-900), var(--cocoa-900)) padding-box,
     conic-gradient(from var(--d-run), var(--cocoa-900) 0deg, var(--cocoa-900) 200deg, #f3c58f 250deg, #fff4e3 290deg, #e7a46a 320deg, var(--cocoa-900) 360deg) border-box;
 }
+
+/* ---------- Add to cart, offers and photos as on Bluebee, Dec 2026 ---------- */
+/* The stepper that takes Add to cart's place once the item is in the cart. */
+.d-qstep.d-qstep--slot { display: flex; justify-content: space-between; height: 52px; margin: 0; }
+.d-qstep--slot button { width: 48px; }
+.d-qstep--slot input { flex: 1; min-width: 0; font-size: 16px; }
+.d-pdp-cta-row--pair .d-liquid-btn--buy:disabled, .d-pdp-sticky .d-liquid-btn--buy:disabled { background: var(--cocoa-300); color: #fff; animation: none; cursor: progress; }
+.d-pdp-ask { max-width: 460px; }
+.d-pdp-buybox > .d-pdp-ask:not(.d-pdp-custom) { display: flex; width: fit-content; margin-inline: max(0px, calc((min(100%, 460px) - 120px) / 2)); }
+.d-paystrip-by b { font-weight: 700; font-style: italic; }
+
+/* Offers: one ticket at a time, the next peeking in. */
+.d-offers { max-width: 460px; min-width: 0; }
+.d-offers-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -8px; padding: 6px 8px 12px; scroll-padding-inline: 8px; }
+.d-offers-rail::-webkit-scrollbar { display: none; }
+.d-offers-rail > .d-offer { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.d-offers-rail[data-many] > .d-offer { flex-basis: 90%; scroll-snap-align: start; }
+.d-offers-rail[data-many] > .d-offer:last-child { scroll-snap-align: end; }
+.d-offers-dots { display: flex; margin: 0 0 0 -7px; }
+.d-offers-dots button { position: relative; width: 20px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.d-offers-dots button::after { content: ""; position: absolute; left: 7px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--cocoa-300); transition: background var(--dur-2), scale var(--dur-2); }
+.d-offers-dots button.is-on::after { background: var(--brand); scale: 1.3; }
+@media (max-width: 380px) { .d-offers .d-offer { gap: 10px; } .d-offers .d-offer-title { font-size: 15px; } .d-offers .d-offer-tag { padding: 0 8px; font-size: 13px; } }
+
+/* How many of this colour or design are in the cart. */
+.d-var-count { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--brand); color: #fff; border: 2px solid var(--bg); font: 700 11px/16px var(--ff-badge); text-align: center; z-index: 1; }
+.d-var-opt--img { overflow: visible; }
+
+/* The sticky bar: photo, Add to cart or the stepper, Buy Now. */
+.d-pdp-sticky .d-qstep--slot { height: 46px; }
+.d-pdp-sticky .d-qstep--slot button { width: 40px; }
+.d-pdp-sticky-pic { display: block; width: 46px; height: 46px; border-radius: var(--r-md); overflow: hidden; background: var(--bg-sunken); }
+.d-pdp-sticky-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Share, under the heart; a tap on a photo opens it full screen. */
+.d-gal-slide { cursor: zoom-in; }
+.d-zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(43, 29, 22, 0.94); overflow: hidden; touch-action: pan-y pinch-zoom; }
+.d-zoom[open] { display: grid; place-items: center; }
+.d-zoom::backdrop { background: rgba(43, 29, 22, 0.6); }
+.d-zoom img { max-width: 100vw; max-height: 100dvh; object-fit: contain; user-select: none; }
+.d-zoom .d-gal-count { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 16px; right: auto; bottom: auto; }
+.d-zoom-btn { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(43, 29, 22, 0.6); color: #fff; cursor: pointer; }
+.d-zoom-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.d-zoom-x { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
+.d-zoom-prev { left: 12px; top: calc(50% - 22px); }
+.d-zoom-next { right: 12px; top: calc(50% - 22px); }
+@media (prefers-reduced-motion: reduce) { .d-offers-rail { scroll-behavior: auto; } }
+.d-gal-share { position: absolute; top: 62px; right: 14px; z-index: 3; background: rgba(252, 252, 252, 0.9); color: var(--brand); box-shadow: var(--shadow-sm); width: 40px; height: 40px; }
+@media (max-width: 599px) { .d-paystrip-by > span { display: none; } .d-paystrip { font-size: 13px; } }
+/* The category and the badge share a line. */
+.d-pdp-topline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.d-pdp-topline .d-eyebrow { margin: 0; }
+.d-pdp-topline .d-pdp-badge { display: inline-flex; align-items: center; gap: 4px; }
+.d-pdp-topline .d-pdp-badge svg { color: var(--amber); }

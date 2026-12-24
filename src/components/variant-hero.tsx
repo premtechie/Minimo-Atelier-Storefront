@@ -16,6 +16,7 @@ import type { Compare } from "@/lib/compare";
 import type { ProductVariant } from "@/lib/types";
 import { BuyBox, Gallery, type BuyItem, type GalleryImage } from "./pdp-client";
 import { SafeImg } from "./safe-img";
+import { useShop } from "./shop-provider";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -44,6 +45,9 @@ export function VariantHero({ name, wishId, main, more, own, option, variants, i
   const [at, setAt] = useState(first);
   const v = picking ? variants[at] : null;
   const label = option ?? "Option";
+  // How many of each colour or design are in the cart, shown on its button.
+  const { cart, ready } = useShop();
+  const held = (x: ProductVariant) => (ready ? cart.reduce((n, l) => (l.kind === item.kind && l.ref === item.ref && l.detail === `${label}: ${x.name}` ? n + l.qty : n), 0) : 0);
 
   let images: GalleryImage[];
   if (!v) images = [...main, ...photos(name, more, main.length + 1)];
@@ -64,19 +68,21 @@ export function VariantHero({ name, wishId, main, more, own, option, variants, i
           const on = i === at;
           const dot = option === "Colour" && x.swatch;
           const thumb = !dot && x.photoUrls[0];
+          const n = held(x);
           return (
             <button
               key={x.name}
               type="button"
               role="radio"
               aria-checked={on}
-              aria-label={x.available ? x.name : `${x.name}, sold out`}
+              aria-label={x.available ? (n ? `${x.name}, ${n} in your cart` : x.name) : `${x.name}, sold out`}
               disabled={!x.available}
               className={`d-var-opt${dot ? " d-var-opt--dot" : thumb ? " d-var-opt--img" : ""}`}
               data-variant={x.name}
               onClick={() => setAt(i)}
             >
               {dot ? <i style={{ background: x.swatch! }} /> : thumb ? <SafeImg src={thumb} alt="" loading="lazy" decoding="async" /> : <span>{x.name}</span>}
+              {n > 0 && <em className="d-var-count">{n}</em>}
             </button>
           );
         })}
