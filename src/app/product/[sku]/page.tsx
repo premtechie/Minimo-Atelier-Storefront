@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
 import { Suspense } from "react";
-import { Crumbs, Facts, Faq, Related, Story, type Fact } from "@/components/pdp";
+import { Care, Crumbs, Facts, Faq, Related, Story, type Fact } from "@/components/pdp";
 import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
@@ -16,7 +16,7 @@ import { abs, breadcrumbs, ldJson, pageMeta, STORE_ID } from "@/lib/seo";
 import type { Product } from "@/lib/types";
 import { compareFor, compareSnippet } from "@/lib/compare";
 import { bottleType } from "@/lib/bottles";
-import { readDescription } from "@/lib/description";
+import { careTips, fillTips, readDescription, type CareTip } from "@/lib/description";
 
 export const revalidate = 60;
 
@@ -144,14 +144,21 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
         ["In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
       ],
     },
-    // The shop's own care words win; the general ones are for everything else.
-    said?.care.length
-      ? { icon: "sparkle", title: "Care", text: said.care }
-      : { icon: "sparkle", title: "Care", list: [fast ? "Hand wash with warm soapy water and dry before storing" : "Wipe with a dry cloth", "Keep out of direct sun", gift ? "Small parts, 3 years and up" : "Handle with care"] },
     { icon: "gift", title: "Gift wrapping", text: [gift ? "Sold per piece. Mix it into a ready-made pack or your own return-gift bag, gift-wrapped and name-tagged by hand." : "Sold as a single gift. We can wrap it by hand and add a card."] },
     { icon: "truck", title: "Delivery", text: [`${fast ? "Ships in 24 hours" : "Packed in 48 hours"}, then goes by tracked courier to any PIN code in India. Enter your PIN above to see the price and date.`] },
     ...(said?.more.length ? [{ icon: "pen", title: "More about it", text: said.more } as Fact] : []),
   ];
+
+  // The shop's own care words win; the general ones are for everything else.
+  const care = said?.care.length
+    ? careTips(said.care)
+    : {
+        tips: [
+          ...(fast ? careTips(["Hand wash with warm soapy water and dry before storing"]).tips : careTips(["Wipe with a dry cloth", "Keep out of direct sun"]).tips),
+          gift ? { icon: "shield", label: "Small parts, 3 years and up" } : { icon: "hand", label: "Handle with care" },
+        ] as CareTip[],
+        notes: [],
+      };
 
   return (
     <>
@@ -186,6 +193,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
         />
         <Facts items={facts} />
+        <Care id="h-care" eyebrow="Care" title="Easy to look after" items={fillTips(care.tips)} notes={care.notes} left />
         <Suspense>
           <ReviewsSection sku={p.sku} name={p.name} initial={reviews} />
         </Suspense>

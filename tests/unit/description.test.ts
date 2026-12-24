@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readDescription, splitPoints, toPoint } from "@/lib/description";
+import { careTips, fillTips, readDescription, splitPoints, toPoint } from "@/lib/description";
 
 const BOTTLE = `A steel bottle for the whole day. Sip through the straw, or tilt it back.
 
@@ -45,5 +45,19 @@ describe("product description", () => {
     const long = toPoint("Push-button lid with a cover that locks shut for carrying");
     expect(splitPoints([long], 2)).toEqual({ rows: [], ticks: [long] });
     expect(splitPoints(points, 0)).toEqual({ rows: [], ticks: points });
+  });
+  it("turns care words into icon tips and keeps what no tip covers", () => {
+    const { tips, notes } = careTips(["For cold drinks only, not for hot tea or coffee. Hand wash the bottle, lid and straw with warm soapy water; use a straw brush for the straw. Do not microwave or freeze."]);
+    expect(tips.map((t) => t.label)).toEqual(["Cold drinks only", "Wash with warm soapy water", "Not for the microwave", "Do not freeze"]);
+    expect(notes).toEqual(["Use a straw brush for the straw."]);
+    expect(careTips(["Dishwasher safe. Microwave safe."]).tips.map((t) => t.label)).toEqual(["Dishwasher safe", "Microwave safe"]);
+    expect(careTips(["Wash hands after play."]).tips.map((t) => t.label)).toEqual(["Wash hands after use"]);
+  });
+  it("files a safety paragraph under care", () => {
+    expect(readDescription("A toy.\n\n- Soft\n\nKeep small pieces away from very young children.").care).toHaveLength(1);
+  });
+  it("tops a short care row up to three, never more", () => {
+    expect(fillTips(careTips(["Wipe with a dry cloth."]).tips).map((t) => t.label)).toEqual(["Wipe with a dry cloth", "Keep out of direct sun", "Handle with care"]);
+    expect(fillTips(careTips(["Wash and dry in the shade. Do not freeze."]).tips)).toHaveLength(3);
   });
 });
