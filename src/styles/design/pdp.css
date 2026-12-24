@@ -18,9 +18,7 @@
   .d-gallery { display: grid; grid-template-columns: clamp(64px, 7vw, 88px) minmax(0px, 1fr); grid-template-areas: "thumbs main"; gap: 14px; }
   .d-gallery-main { grid-area: main; }
   .d-gallery-thumbs { grid-area: thumbs; position: relative; }
-  .d-thumbs-scroll { position: absolute; inset: 0px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; --fade-top: 0px; --fade-bottom: 0px; mask-image: linear-gradient(to bottom,transparent 0,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),transparent 100%); }
-  .d-thumbs-scroll[data-more="both"], .d-thumbs-scroll[data-more="start"] { --fade-top: 40px; }
-  .d-thumbs-scroll[data-more="both"], .d-thumbs-scroll[data-more="end"] { --fade-bottom: 40px; }
+  .d-thumbs-scroll { position: absolute; inset: 0px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
 }
 @media (min-width: 900px) {
   .d-gallery { max-width: calc(-196px + calc(100 * var(--fvh, 1vh)) + clamp(64px, 7vw, 88px)); margin: 0px; width: 100%; }

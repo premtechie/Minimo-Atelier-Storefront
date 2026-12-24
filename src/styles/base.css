@@ -556,6 +556,33 @@ textarea {
   font: 600 10px/16px var(--ff-ui);
   transform: none;
 }
+/* Phones: menu and search, the logo dead centre, then wishlist, cart and account. */
+@media (max-width: 767px) {
+  .m-hin-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    padding: 0 10px;
+  }
+  .m-hin-icons {
+    justify-self: end;
+  }
+  .m-hin-left {
+    justify-self: start;
+  }
+  .m-hin-icons > .m-hin-wide {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .m-hin-icons > .m-hin-narrow {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .m-hin-left {
+    display: none;
+  }
+}
 .m-md-only {
   display: none !important;
 }
@@ -613,8 +640,15 @@ textarea {
    Visit store, tightens up, and keeps the menu button for the rest. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .m-hin-nav {
-    gap: 16px;
-    margin-left: 12px;
+    gap: 12px;
+    margin-left: 0;
+  }
+  .m-hin .m-logo--in {
+    flex-shrink: 0;
+  }
+  /* The menu lists the wishlist too. */
+  .m-hin-icons > [href="/wishlist"] {
+    display: none;
   }
   .m-hin-nav a {
     font-size: 12px;
@@ -1163,7 +1197,12 @@ body:has(.st) .m-wafab {
   background: #f3ece6;
 }
 @media (max-width: 1023px) {
+  /* Centred on the page: under its own link it would hang off the side. */
+  .m-nav-dd {
+    position: static;
+  }
   .m-mega {
+    top: 70px;
     grid-template-columns: 180px 1fr;
   }
 }
