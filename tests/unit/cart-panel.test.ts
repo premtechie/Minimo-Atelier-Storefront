@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLine, addOnLine, cartTotals, freeDelivery, magicLines, offerFor, type AddOn, type CartLine } from "@/lib/cart";
+import { addLine, addOnLine, cartTotals, checkoutTry, freeDelivery, magicLines, offerFor, type AddOn, type CartLine } from "@/lib/cart";
 import { magicPrefill } from "@/lib/pay";
 
 const addOn = (o: Partial<AddOn>): AddOn => ({ sku: "BOTT-007", name: "Sipper", price: 399, mrp: 499, img: "/a.webp", href: "/product/bott-007", cap: null, bulk: false, option: null, choices: [], ...o });
@@ -43,5 +43,17 @@ describe("cart panel", () => {
   it("carries the panel's coupon to Razorpay", () => {
     expect(magicPrefill(undefined, "SAVE10")).toEqual({ coupon_code: "SAVE10" });
     expect(magicPrefill()).toEqual({});
+  });
+
+  it("only reuses a checkout try for exactly the same things", () => {
+    let n = 0;
+    const make = () => `t${++n}`;
+    const pink = addOnLine(addOn(COLOURS), "Pink");
+    const first = checkoutTry(null, [pink], make);
+    expect(checkoutTry(first, [{ ...pink, key: "other", image: null }], make)).toBe(first);
+    // Same price each time: only the secret tells the admin these are different.
+    expect(checkoutTry(first, [addOnLine(addOn(COLOURS), "Blue")], make).token).not.toBe(first.token);
+    expect(checkoutTry(first, [addOnLine(addOn({ sku: "BOTT-008", ...COLOURS }), "Pink")], make).token).not.toBe(first.token);
+    expect(checkoutTry(first, [pink], make, "Happy birthday").token).not.toBe(first.token);
   });
 });

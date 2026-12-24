@@ -393,7 +393,7 @@ export function BuyBox({
   picker?: ReactNode;
 }) {
   const { add, cart, setQty, remove, ready } = useShop();
-  const { start: pay, starting } = useCheckout();
+  const { buyOnly, starting } = useCheckout();
   const start = item.bulk ? Math.min(20, item.max) : 1;
   const [q, setQ] = useState(Math.max(1, start));
   const [name, setName] = useState("");
@@ -453,8 +453,9 @@ export function BuyBox({
     ...(item.combo ? { combo: true } : {}),
   });
   const addNow = () => void add(line());
-  // Buy Now stays on this page: Razorpay opens over it, for everything in the cart.
-  const buyNow = () => void pay(inCart ? cart : add(line(), true));
+  // Buy Now stays on this page: Razorpay opens over it for this product only,
+  // at the count and colour shown. Anything else in the cart waits there.
+  const buyNow = () => void buyOnly(inCart ?? line());
   const unit = item.kind === "pack" ? "per guest" : "per piece";
   const more = item.combo ? "% more off" : "% off";
   // A bulk step past today's stock can't be reached, so it isn't offered.
