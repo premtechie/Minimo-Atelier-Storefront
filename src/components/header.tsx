@@ -315,7 +315,7 @@ function HomeSearch() {
   );
 }
 
-/** Home: store and account on the left, centred logo, cart and menu on the right, then the floating pill switcher. */
+/** Home: menu (phones) and store on the left, centred logo, cart and account on the right, then the floating pill switcher. */
 export function HomeHeader() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -324,6 +324,9 @@ export function HomeHeader() {
     <header className="m-hhome">
       <div className="m-hhome-row">
         <div className="m-hhome-left">
+          <button className="m-iconbtn m-iconbtn--card m-only-phone" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
+            <Icon name="menu" size={20} />
+          </button>
           <Link
             href="/visit-our-store"
             className="m-iconbtn m-iconbtn--card"
@@ -337,15 +340,12 @@ export function HomeHeader() {
           >
             <Icon name="store" size={20} />
           </Link>
-          <AccountButton className="m-iconbtn m-iconbtn--card" />
         </div>
         <Logo className="m-logo--home" />
         <div className="m-hhome-right">
           <WishButton className="m-iconbtn m-iconbtn--card m-only-desk" />
           <CartButton className="m-iconbtn m-iconbtn--card" />
-          <button className="m-iconbtn m-iconbtn--card m-only-phone" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
-            <Icon name="menu" size={20} />
-          </button>
+          <AccountButton className="m-iconbtn m-iconbtn--card" />
         </div>
       </div>
       <nav className="m-pills" aria-label="Categories">
@@ -397,7 +397,28 @@ function StripRotator() {
   );
 }
 
-/** Inner pages: compact sticky header and the cocoa strip under it. */
+/** Opens the search sheet; in a new tab it is a link. */
+function SearchButton({ className }: { className: string }) {
+  return (
+    <Link
+      href="/search"
+      className={className}
+      aria-label="Search"
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        openSearch();
+      }}
+    >
+      <Icon name="search" size={20} />
+    </Link>
+  );
+}
+
+/**
+ * Inner pages: on phones the menu and search on the left, the logo in the
+ * centre, and wishlist, cart and account on the right; wider screens put the
+ * links in the middle and search with the other icons. Sticky, with the cocoa strip under it. */
 export function InnerHeader() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -405,6 +426,12 @@ export function InnerHeader() {
     <>
       <header className="m-hin">
         <div className="m-hin-row">
+          <div className="m-hin-icons m-hin-left">
+            <button className="m-hin-menu" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
+              <Icon name="menu" size={22} />
+            </button>
+            <SearchButton className="m-hin-narrow" />
+          </div>
           <Logo className="m-logo--in" />
           <nav className="m-hin-nav" aria-label="Main">
             {NAV.map((n) => (
@@ -412,23 +439,10 @@ export function InnerHeader() {
             ))}
           </nav>
           <div className="m-hin-icons">
-            <Link
-              href="/search"
-              aria-label="Search"
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                e.preventDefault();
-                openSearch();
-              }}
-            >
-              <Icon name="search" size={20} />
-            </Link>
-            <AccountButton className="m-hin-acct" />
+            <SearchButton className="m-hin-wide" />
             <WishButton className="" />
             <CartButton className="" />
-            <button className="m-hin-menu" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
-              <Icon name="menu" size={22} />
-            </button>
+            <AccountButton className="m-hin-acct" />
           </div>
         </div>
         <StripRotator />

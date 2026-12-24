@@ -35,11 +35,27 @@ type Props = {
   badge: string | null;
   rating?: ReactNode;
   compare?: Compare;
+  /** Every photo at once on a computer, all colours included (bottles). */
+  grid?: boolean;
 };
 
 const photos = (name: string, urls: string[], from: number): GalleryImage[] => urls.map((src, i) => ({ src, alt: `${name}, photo ${i + from}`, sample: false }));
 
-export function VariantHero({ name, wishId, main, more, own, option, variants, item, eyebrow, badge, rating, compare }: Props) {
+/**
+ * A grid's photos: the picked colour's, then one of each other colour. The main
+ * and group photos show the same colours again, so they join in only while some
+ * colour has no photo of its own.
+ */
+export function gridPhotos(name: string, v: ProductVariant, variants: ProductVariant[], own: string[], main: GalleryImage[]): GalleryImage[] {
+  const of = (x: ProductVariant, urls: string[]) => urls.map((src, i) => ({ src, alt: `${name}, ${x.name}${i ? `, photo ${i + 1}` : ""}`, sample: false }));
+  const colours = [...of(v, v.photoUrls), ...variants.filter((x) => x !== v).flatMap((x) => of(x, x.photoUrls.slice(0, 1)))];
+  if (variants.every((x) => x.photoUrls.length)) return colours;
+  const group = [...main, ...photos(name, own, main.length + 1)];
+  // A colour without a photo opens on the product's, never on another colour's.
+  return v.photoUrls.length ? [...colours, ...group] : [...group, ...colours];
+}
+
+export function VariantHero({ name, wishId, main, more, own, option, variants, item, eyebrow, badge, rating, compare, grid }: Props) {
   const picking = variants.length > 1;
   const first = Math.max(0, variants.findIndex((v) => v.available));
   const [at, setAt] = useState(first);
@@ -51,6 +67,7 @@ export function VariantHero({ name, wishId, main, more, own, option, variants, i
 
   let images: GalleryImage[];
   if (!v) images = [...main, ...photos(name, more, main.length + 1)];
+  else if (grid) images = gridPhotos(name, v, variants, own, main);
   else if (v.photoUrls.length) images = photos(`${name}, ${v.name}`, v.photoUrls, 1).map((im, i) => (i === 0 ? { ...im, alt: `${name}, ${v.name}` } : im));
   else images = [...main, ...photos(name, own, main.length + 1)];
 
@@ -79,7 +96,12 @@ export function VariantHero({ name, wishId, main, more, own, option, variants, i
               disabled={!x.available}
               className={`d-var-opt${dot ? " d-var-opt--dot" : thumb ? " d-var-opt--img" : ""}`}
               data-variant={x.name}
-              onClick={() => setAt(i)}
+              onClick={() => {
+                setAt(i);
+                // Its photos go to the top of the grid; bring them into view when they are scrolled past.
+                const g = grid ? document.querySelector(".d-gallery--grid") : null;
+                if (g && g.getBoundingClientRect().top < 0) g.scrollIntoView({ block: "start", behavior: "smooth" });
+              }}
             >
               {dot ? <i style={{ background: x.swatch! }} /> : thumb ? <SafeImg src={thumb} alt="" loading="lazy" decoding="async" /> : <span>{x.name}</span>}
               {n > 0 && <em className="d-var-count">{n}</em>}
@@ -93,7 +115,7 @@ export function VariantHero({ name, wishId, main, more, own, option, variants, i
   return (
     <>
       {/* A new pick starts its photos from the first one. */}
-      <Gallery key={v?.name ?? ""} images={images} wishId={wishId} name={name} fast={item.fast} />
+      <Gallery key={v?.name ?? ""} images={images} wishId={wishId} name={name} fast={item.fast} grid={grid} />
       <BuyBox eyebrow={eyebrow} badge={badge} title={name} compare={compare} rating={rating} item={buy} picker={picker} />
     </>
   );

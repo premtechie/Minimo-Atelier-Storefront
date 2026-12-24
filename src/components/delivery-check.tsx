@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * "Delivery details" on product pages, in the same flow as the approved
+ * The PIN check in "Shipping & Returns" on product pages, in the same flow as the approved
  * design: a pill field with Check inside, then "Delivering to 500032 ✓ Change"
  * and one row per courier speed with its date and price. Prices are Velocity
  * Shipping's, from the shop's location, for this many pieces.

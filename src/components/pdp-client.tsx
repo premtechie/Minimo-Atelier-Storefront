@@ -22,12 +22,14 @@ import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
 import { noteSeen } from "./site-tracking";
 import { COD_ON } from "@/lib/cod";
+import { ShippingReturns } from "./shipping-returns";
 import { useCheckout } from "./cart-drawer";
 import { PayMarks } from "./pay-marks";
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
-export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]; wishId: string; name: string; fast?: boolean }) {
+/** `grid`: on a computer every photo shows at once, two across, beside the buy box. Phones keep the swipe. */
+export function Gallery({ images, wishId, name, fast, grid }: { images: GalleryImage[]; wishId: string; name: string; fast?: boolean; grid?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { wish, toggleWish, ready, toast } = useShop();
@@ -59,7 +61,7 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
   };
   const step = (d: number) => go((heading.current ?? at) + d);
   return (
-    <div className="d-gallery">
+    <div className={`d-gallery${grid ? " d-gallery--grid" : ""}`}>
       <div className="d-gallery-main">
         <div>
           <div
@@ -114,11 +116,13 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
             <span className="d-gal-count" aria-live="polite">
               {at + 1} / {images.length}
             </span>
-            <div className="d-gallery-dots" aria-hidden="true">
-              {images.map((_, i) => (
-                <i key={i} className={i === at ? "on" : ""} />
-              ))}
-            </div>
+            {images.length <= 10 && (
+              <div className="d-gallery-dots" aria-hidden="true">
+                {images.map((_, i) => (
+                  <i key={i} className={i === at ? "on" : ""} />
+                ))}
+              </div>
+            )}
           </>
         )}
         <button
@@ -149,7 +153,7 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
           ))}
         </div>
       </div>
-      <PromiseTiles className="d-pdp-promise--side" fast={fast} />
+      {!grid && <PromiseTiles className="d-pdp-promise--side" fast={fast} />}
     </div>
   );
 }
@@ -523,7 +527,7 @@ export function BuyBox({
             Material <span aria-hidden="true">·</span> <b>{item.material}</b>
           </p>
         )}
-        {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
+        {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} fast={item.fast} buying={starting} onAdd={addNow} onBuy={buyNow} />}
         {item.bulk && !soldOut && item.max >= LOW_N && (
           <div className="d-pdp-offers">
             <div className="d-ticket-rail">
@@ -649,12 +653,9 @@ export function BuyBox({
           </Link>
         </>
       )}
-      <section className="d-pdp-delivery-sec" aria-labelledby="h-del">
-        <h2 className="d-set-title" id="h-del">
-          Delivery details
-        </h2>
+      <ShippingReturns single={item.kind === "product" && !item.bulk && !item.hamper} fast={item.fast}>
         <DeliveryCheck pieces={item.parts.map((p) => ({ sku: p.sku, qty: p.qty * qn }))} />
-      </section>
+      </ShippingReturns>
       <PromiseTiles className="d-pdp-promise--main" fast={item.fast} />
 
       {!soldOut && (

@@ -4,6 +4,7 @@ import { ProductCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
 import { Suspense } from "react";
 import { Care, Crumbs, deliveryItems, Facts, Faq, Related, Story, type CareItem } from "@/components/pdp";
+import { BottleDetails } from "@/components/bottle-details";
 import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
@@ -15,7 +16,7 @@ import { SITE_URL } from "@/lib/whatsapp";
 import { abs, breadcrumbs, ldJson, pageMeta, STORE_ID } from "@/lib/seo";
 import type { Product } from "@/lib/types";
 import { compareFor, compareSnippet } from "@/lib/compare";
-import { bottleType } from "@/lib/bottles";
+import { bottleType, DIMENSION_PICS, MATERIAL_PICS } from "@/lib/bottles";
 import { careTips, fillTips, readDescription, type CareTip } from "@/lib/description";
 
 export const revalidate = 60;
@@ -131,13 +132,18 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   // The details lead with a photo the shopper hasn't just seen large; the main one only when there is no other.
   const real = images.filter((i) => !i.sample);
   const photos = (real.length > 1 ? [...real.slice(1), real[0]] : real).map(({ src, alt }) => ({ src, alt }));
+  const service: CareItem[] = [
+    gift ? { icon: "gift", value: "Gift bags", label: "Wrapped and tagged by hand" } : { icon: "gift", value: "Gift wrap", label: "By hand, with a card" },
+    ...deliveryItems(fast),
+  ];
   // One short row. The category, options and "per piece" are already said beside the photo.
   const facts: CareItem[] = [
     ...(p.capacity ? [{ icon: "bottle", value: p.capacity, label: "Capacity" } as CareItem] : []),
-    ...(p.material ? [{ icon: "gem", value: p.material, label: "Material" } as CareItem] : []),
+    ...(p.material ?? said?.specs.materials ? [{ icon: "gem", value: (p.material ?? said?.specs.materials)!, label: "Material" } as CareItem] : []),
     ...(p.availability === "few_left" ? [{ icon: "box", value: `Only ${p.left} left`, label: "In stock" } as CareItem] : []),
-    gift ? { icon: "gift", value: "Gift bags", label: "Wrapped and tagged by hand" } : { icon: "gift", value: "Gift wrap", label: "By hand, with a card" },
-    ...deliveryItems(fast),
+    ...(said?.specs.size ? [{ icon: "ruler", value: said.specs.size, label: "Size" } as CareItem] : []),
+    ...(said?.specs.weight ? [{ icon: "box", value: said.specs.weight, label: "Weight" } as CareItem] : []),
+    ...service,
   ];
 
   // The shop's own care words win; the general ones are for everything else.
@@ -154,12 +160,13 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   return (
     <>
       <InnerHeader />
-      <main id="main" className="dz d-pdp">
+      <main id="main" className={`dz d-pdp${fast ? " d-pdp--bottle" : ""}`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <Crumbs back={secHref} trail={[["Home", "/"], [secName, secHref], [p.name, null]]} />
         <section className="d-pdp-hero">
           <div className="d-pdp-grid d-pdp-grid--fold">
             <VariantHero
+              grid={fast}
               name={p.name}
               wishId={p.sku}
               main={main}
@@ -175,16 +182,32 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             />
           </div>
         </section>
-        <Story
-          fast={fast}
-          name={p.name}
-          lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
-          description={description}
-          photos={photos}
-          body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
-        />
-        <Facts items={facts} more={said?.more} />
-        <Care id="h-care" eyebrow="Care" title="Easy to look after" items={fillTips(care.tips)} notes={care.notes} left />
+        {/* A bottle's photos are all beside the buy box, so its details go without repeating them. */}
+        {fast ? (
+          <BottleDetails
+            name={p.name}
+            said={said}
+            fallback={`${p.name}, sold ${gift ? "per piece" : "as a single gift. We can wrap it and add a card"}.`}
+            capacity={p.capacity}
+            material={p.material}
+            pic={DIMENSION_PICS[p.sku]}
+            materialPics={MATERIAL_PICS[p.sku]}
+            care={{ ...care, tips: fillTips(care.tips) }}
+            service={service}
+          />
+        ) : (
+          <>
+            <Story
+              name={p.name}
+              lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
+              description={description}
+              photos={photos}
+              body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
+            />
+            <Facts items={facts} more={said?.more} />
+            <Care id="h-care" eyebrow="Care" title="Easy to look after" items={fillTips(care.tips)} notes={care.notes} left />
+          </>
+        )}
         <Suspense>
           <ReviewsSection sku={p.sku} name={p.name} initial={reviews} />
         </Suspense>
