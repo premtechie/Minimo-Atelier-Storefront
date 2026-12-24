@@ -16,7 +16,7 @@ const fakes = (phone = true, y = 640) => {
       return el;
     },
   } as unknown as Document;
-  const scrolls: [number, number][] = [];
+  const scrolls: number[] = [];
   const on: Record<string, (() => void)[]> = {};
   const add = (k: string, f: () => void) => (on[k] ??= []).push(f);
   const del = (k: string, f: () => void) => (on[k] = (on[k] ?? []).filter((g) => g !== f));
@@ -24,9 +24,9 @@ const fakes = (phone = true, y = 640) => {
   const w = {
     scrollY: y,
     innerHeight: 800,
-    scrollTo: (x: number, yy: number) => {
-      scrolls.push([x, yy]);
-      w.scrollY = yy;
+    scrollTo: (o: { top: number }) => {
+      scrolls.push(o.top);
+      w.scrollY = o.top;
     },
     matchMedia: () => ({ matches: phone }),
     visualViewport: vv,
@@ -38,58 +38,51 @@ const fakes = (phone = true, y = 640) => {
 };
 
 describe("Razorpay sheet on the page while the keyboard is up", () => {
-  it("on a phone, takes the page to the top and places the sheet on it", () => {
+  it("on a phone, places a full-height sheet where the shopper is, without moving the page", () => {
     const f = fakes();
     holdForCheckout(f.doc, f.win);
-    expect(f.scrolls).toEqual([[0, 0]]);
+    expect(f.scrolls).toEqual([]);
+    expect(f.props.get("--rzp-sheet-top")).toBe("640px");
     expect(f.head.children.map((c) => [c.id, c.textContent])).toEqual([[SHEET_ID, SHEET_CSS]]);
     expect(SHEET_CSS).toContain("position:absolute!important");
+    expect(SHEET_CSS).toContain("height:100vh!important");
     expect(SHEET_CSS).not.toContain("position:fixed");
-    expect(SHEET_CSS).toContain("env(safe-area-inset-top");
-    expect(f.props.get("--rzp-sheet-h")).toBe("800px");
   });
 
-  it("on close, takes the sheet off and returns the shopper to where they were, once", () => {
-    const f = fakes();
-    const release = holdForCheckout(f.doc, f.win);
-    release();
-    release();
-    expect(f.head.children).toEqual([]);
-    expect(f.scrolls).toEqual([
-      [0, 0],
-      [0, 640],
-    ]);
-  });
-
-  it("brings the whole sheet back into view when the keyboard goes away, and leaves the page alone while it is up", () => {
+  it("lets the browser scroll the box up while the keyboard is up, and returns to the sheet once it is down", () => {
     const f = fakes();
     const release = holdForCheckout(f.doc, f.win);
     f.vv.height = 450; // keyboard up: the browser scrolls the number box into view
-    f.w.scrollY = 420;
+    f.w.scrollY = 1060;
     f.fire("scroll");
     f.fire("vv:resize");
-    expect(f.scrolls).toEqual([[0, 0]]);
-    expect(f.props.get("--rzp-sheet-h")).toBe("800px"); // height kept while the keyboard is up
+    expect(f.scrolls).toEqual([]);
     f.vv.height = 740; // keyboard down, browser bar showing
     f.fire("vv:resize");
-    expect(f.props.get("--rzp-sheet-h")).toBe("740px");
-    expect(f.scrolls).toEqual([
-      [0, 0],
-      [0, 0],
-    ]);
-    f.w.scrollY = 120; // a swipe while the keyboard is down
+    expect(f.scrolls).toEqual([640]);
+    f.w.scrollY = 700; // a swipe while the keyboard is down
     f.fire("scroll");
-    expect(f.w.scrollY).toBe(0);
+    expect(f.w.scrollY).toBe(640);
     release();
     expect(Object.values(f.on).flat()).toEqual([]);
-    expect(f.props.has("--rzp-sheet-h")).toBe(false);
+    expect(f.props.has("--rzp-sheet-top")).toBe(false);
+    expect(f.head.children).toEqual([]);
+  });
+
+  it("on close, leaves the shopper where they were, once", () => {
+    const f = fakes();
+    const release = holdForCheckout(f.doc, f.win);
+    f.w.scrollY = 900;
+    release();
+    release();
+    expect(f.scrolls).toEqual([640]);
   });
 
   it("leaves bigger screens alone", () => {
     const f = fakes(false);
     holdForCheckout(f.doc, f.win)();
     expect(f.head.children).toEqual([]);
-    expect(f.scrolls).toEqual([]);
+    expect(f.props.size).toBe(0);
   });
 
   it("adds the sheet style only once if two sheets open", () => {
