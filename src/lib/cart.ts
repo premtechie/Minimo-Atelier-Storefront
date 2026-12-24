@@ -150,6 +150,18 @@ export const magicLines = (lines: CartLine[]) =>
     image: l.image,
   }));
 
+/**
+ * The secret one checkout try goes by. The admin hands back the same Razorpay
+ * order for a secret and amount it has seen, so a retry of the same things
+ * keeps its secret, and anything else (another product or colour at the same
+ * price, a changed cart) must get a new one, or the wrong things are ordered.
+ */
+export type CheckoutTry = { token: string; of: string };
+export function checkoutTry(last: CheckoutTry | null, lines: CartLine[], make: () => string, giftNote = ""): CheckoutTry {
+  const of = JSON.stringify([lines.map((l) => [l.kind, l.name, l.qty, l.parts, l.note ?? "", l.detail ?? "", l.bulk !== false, !!l.combo]), giftNote]);
+  return last?.of === of ? last : { token: make(), of };
+}
+
 /** Today's price, stock and MRP of one product, as the cart panel reads them: [price, most one order can take (null: plenty), MRP or null]. */
 export type StockRow = [number, number | null, number | null];
 export type CartExtras = { items: Record<string, StockRow>; pairs: AddOn[] };

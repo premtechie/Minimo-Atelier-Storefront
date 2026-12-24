@@ -19,7 +19,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
-import { cartTotals, magicLines, type AddOn, type CartLine } from "@/lib/cart";
+import { cartTotals, checkoutTry, magicLines, type AddOn, type CartLine, type CheckoutTry } from "@/lib/cart";
 import { metaInitiateCheckout, metaPurchase } from "@/lib/meta-pixel";
 import { newToken, rememberOrder, type SavedOrder } from "@/lib/orders";
 import { MAGIC_PAY, payMagic } from "@/lib/pay";
@@ -32,8 +32,10 @@ const OrderPlaced = dynamic(() => import("./orders-view").then((m) => m.OrderPla
 type Checkout = {
   /** Razorpay is being opened, or is open. */
   starting: boolean;
-  /** Pays for these lines (the whole cart), with a coupon the panel applied. */
+  /** Pays for the whole cart, with a coupon the panel applied. */
   start: (lines: CartLine[], coupon?: string) => Promise<void>;
+  /** Buy Now: pays for this one line only. The rest of the cart is neither charged nor changed. */
+  buyOnly: (line: CartLine) => Promise<void>;
   /** The add-ons that suit the product being looked at, offered first in the panel. */
   suggest: (pairs: AddOn[]) => void;
 };
@@ -47,7 +49,7 @@ export function useCheckout() {
 }
 
 export function CheckoutProvider({ children }: { children: ReactNode }) {
-  const { clear, toast, panel, setPanel } = useShop();
+  const { cart, add, clear, replace, toast, panel, setPanel } = useShop();
   const { account, openSignIn } = useAccount();
   const router = useRouter();
   const path = usePathname();
@@ -58,8 +60,13 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [used, setUsed] = useState(false);
   if (panel && !used) setUsed(true);
   const busy = useRef(false);
-  // One token until an order is made: pressing Checkout again reuses the same try.
-  const token = useRef("");
+  // Pressing the button again for the same things reuses the same try.
+  const last = useRef<CheckoutTry | null>(null);
+  // The cart as it is when a payment finishes, not as it was when it started.
+  const held = useRef(cart);
+  useEffect(() => {
+    held.current = cart;
+  }, [cart]);
 
   // The panel belongs to the page it was opened on.
   useEffect(() => setPanel(false), [path, setPanel]);
@@ -75,48 +82,57 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  const start = useCallback(
-    async (lines: CartLine[], coupon?: string) => {
+  const run = useCallback(
+    async (lines: CartLine[], only: boolean, coupon?: string) => {
       if (busy.current || !lines.length) return;
-      // The cart page has the shop's own checkout, for when Magic Checkout is off.
-      if (!MAGIC_PAY) return router.push("/cart?buy=1");
+      // The cart page has the shop's own checkout, for when Magic Checkout is
+      // off. It pays for the whole cart, so Buy Now goes straight on only when
+      // its product is all there is; otherwise the shopper sees the cart first.
+      const ownCheckout = () => {
+        const others = only && held.current.some((l) => l.key !== lines[0].key);
+        if (only && !held.current.some((l) => l.key === lines[0].key)) add(lines[0], true);
+        router.push(others ? "/cart" : "/cart?buy=1");
+      };
+      if (!MAGIC_PAY) return ownCheckout();
       busy.current = true;
       setStarting(true);
       metaInitiateCheckout(cartTotals(lines).total, lines.length);
       track("checkout_started", { checkout: "magic" });
-      token.current ||= newToken();
+      const attempt = checkoutTry(last.current, lines, newToken);
+      last.current = attempt;
       let leaving = false;
       try {
         const r = await payMagic({
-          token: token.current,
+          token: attempt.token,
           lines: magicLines(lines),
           coupon,
           prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
         });
         if (r.state === "redirected") leaving = true;
-        else if (r.state === "off") router.push("/cart?buy=1");
+        else if (r.state === "off") ownCheckout();
         else if (r.state === "sign_in") {
           setPanel(false);
           openSignIn({ reason: "checkout" });
         } else if (r.state === "error" && !r.opened) {
           // Mostly stock that has just run out: the cart page says which piece.
           toast(r.message);
-          router.push("/cart");
+          if (!only) router.push("/cart");
         } else if (r.state === "error") {
           track("payment_failed");
           toast(r.message, { href: "/orders", label: "Your orders" });
         } else if (r.state === "refunded") {
-          token.current = "";
+          last.current = null;
           track("payment_refunded");
           toast(r.message);
         } else if (r.state === "paid") {
-          const saved: SavedOrder = { number: r.order.number, token: token.current, at: Date.now(), images: lines.map((l) => l.image), order: r.order };
-          token.current = "";
+          const saved: SavedOrder = { number: r.order.number, token: attempt.token, at: Date.now(), images: lines.map((l) => l.image), order: r.order };
+          last.current = null;
           rememberOrder(saved);
           track("order_placed", { delivery: r.order.delivery });
           track("order_paid");
           metaPurchase(r.order.number, r.order.total, lines.length);
-          clear();
+          if (only) replace(held.current.filter((l) => l.key !== lines[0].key));
+          else clear();
           setPanel(false);
           setPlaced(saved);
         }
@@ -127,10 +143,12 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [account, clear, openSignIn, router, setPanel, toast],
+    [account, add, clear, openSignIn, replace, router, setPanel, toast],
   );
+  const start = useCallback((lines: CartLine[], coupon?: string) => run(lines, false, coupon), [run]);
+  const buyOnly = useCallback((line: CartLine) => run([line], true), [run]);
 
-  const value = useMemo<Checkout>(() => ({ starting, start, suggest: setSuggested }), [starting, start]);
+  const value = useMemo<Checkout>(() => ({ starting, start, buyOnly, suggest: setSuggested }), [starting, start, buyOnly]);
 
   return (
     <Ctx.Provider value={value}>
