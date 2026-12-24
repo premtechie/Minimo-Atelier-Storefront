@@ -77,8 +77,6 @@ export function showVeil(): Veil {
       if (over) return;
       window.addEventListener("message", onMessage);
       timers.push(window.setTimeout(done, MAX_MS));
-      // Razorpay adds its window at the end of the page; stay above it.
-      document.body.appendChild(el);
     },
     done,
   };
