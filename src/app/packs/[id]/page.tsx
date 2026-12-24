@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PackCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
-import { Care, Crumbs, Faq, PackReviews, Related, Story } from "@/components/pdp";
+import { Care, Crumbs, Facts, Faq, PackReviews, Related, Story } from "@/components/pdp";
 import { BuyBox, Gallery, Pairs, type GalleryImage } from "@/components/pdp-client";
 import { getStore } from "@/lib/catalogue";
 import { productHref } from "@/lib/format";
@@ -111,12 +111,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
           name={k.name}
           lede="A finished return-gift bag, packed by hand and tied with your child's name."
           body={k.blurb}
-          specs={[
-            ["user", "Bulk price", "From 15 guests"],
-            ["clock", "Packed in", "48 hours"],
-            ["bag", "Bag", k.bagProduct.name],
-            ["tag", "Tag", "Paper wish tag"],
-          ]}
+          photos={[{ src: k.art, alt: k.name }]}
         />
         <Care
           id="h-in"
@@ -128,9 +123,23 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
             { label: "Wish tag with your child's name", icon: "tag" as const },
           ]}
         />
-        <Faq customise />
+        <Facts
+          items={[
+            {
+              icon: "info",
+              title: "Details",
+              rows: [
+                ["Bag", k.bagProduct.name],
+                ["Tag", "Paper wish tag"],
+                ["Bulk price", "From 15 guests"],
+              ],
+            },
+            { icon: "truck", title: "Delivery", text: ["Packed in 48 hours, then goes by tracked courier to any PIN code in India. Enter your PIN above to see the price and date."] },
+          ]}
+        />
         <PackReviews name={k.name} items={k.parts.map(({ product: p }) => ({ sku: p.sku, name: p.name, rating: p.rating }))} />
         {pairs.length > 0 && <Pairs self={{ name: k.name, price: k.price, img: k.art }} pairs={pairs} />}
+        <Faq customise />
         <Related title="You may also like">
           {store.packs
             .filter((x) => x.id !== k.id)
