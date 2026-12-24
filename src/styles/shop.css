@@ -171,6 +171,7 @@
 /* ---------- sort (count on the left, Sort pill on the right; sheet on phones, card on wider screens) ---------- */
 .m-col-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 16px; }
 .m-col-count { margin: 0; font-size: 13px; color: var(--fg-muted); }
+.m-col-count + .m-grid { margin-top: 14px; }
 .m-sort { position: relative; }
 .m-sort-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--brand); background: #fff; color: var(--brand); font: inherit; font-size: 13.5px; cursor: pointer; transition: background var(--t2) var(--ease); }
 .m-sort-btn:hover { background: var(--mm-primary-50, #faf6f3); }
