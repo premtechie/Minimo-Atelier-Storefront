@@ -1,5 +1,5 @@
 import "server-only";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { adminFetch } from "./catalogue";
 
 /*
@@ -22,7 +22,11 @@ export function tooMany(req: NextRequest, limit = 8, windowMs = 10 * 60_000, buc
 
 const NO_STORE = { "cache-control": "private, no-store" };
 
-export async function relay(path: string, body: unknown) {
+/**
+ * Passes a request to the admin and its answer back to the browser.
+ * onOk, when given, runs after the answer is sent, with the admin's reply.
+ */
+export async function relay(path: string, body: unknown, onOk?: (data: Record<string, unknown>) => Promise<void> | void) {
   try {
     const res = await adminFetch(path, {
       method: "POST",
@@ -42,6 +46,13 @@ export async function relay(path: string, body: unknown) {
         { status: known ? res.status : 503, headers: NO_STORE },
       );
     }
+    if (onOk) after(async () => {
+      try {
+        await onOk(data as Record<string, unknown>);
+      } catch (e) {
+        console.error("[minimo] after order:", e instanceof Error ? e.message : e);
+      }
+    });
     return NextResponse.json(data, { status: res.status, headers: NO_STORE });
   } catch (e) {
     console.error("[minimo] orders unavailable:", e instanceof Error ? e.message : e);
