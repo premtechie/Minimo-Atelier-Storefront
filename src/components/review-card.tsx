@@ -8,13 +8,12 @@ import { Stars } from "./stars";
 /*
  * One review in the quote-card style (reference: Minimo's screenshot, Dec 2026):
  * a quote mark, the buyer's words, their photo, a round initials avatar, name,
- * stars · Verified (or In-store purchase) · date, and the shop's reply under a
+ * where they're from, stars · Verified (when checked against a sale) · date, and the shop's reply under a
  * dashed line. Used on product pages and on the home page's strip.
  */
 export function ReviewCard({ r, onPhoto, product }: { r: PublicReview; onPhoto: (at: number) => void; product?: FeaturedReview["product"] }) {
   const [open, setOpen] = useState(false);
   const long = r.body.length > 280;
-  const store = r.source === "store";
   return (
     <article className="rq-card">
       <svg className="rq-q" width="30" height="26" viewBox="0 0 30 26" aria-hidden="true">
@@ -45,11 +44,16 @@ export function ReviewCard({ r, onPhoto, product }: { r: PublicReview; onPhoto: 
           </span>
           <div className="rq-who-text">
             <b>{r.name}</b>
+            {r.location && <span className="rq-loc">{r.location}</span>}
             <span className="rq-meta">
               <Stars value={r.rating} size={13} />
               <span aria-hidden="true">·</span>
-              <span className={store ? "rq-badge is-store" : "rq-badge"}>{store ? "In-store purchase" : "Verified"}</span>
-              <span aria-hidden="true">·</span>
+              {r.verified && (
+                <>
+                  <span className="rq-badge">Verified</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <time dateTime={r.date}>{shortReviewDate(r.date)}</time>
             </span>
           </div>
