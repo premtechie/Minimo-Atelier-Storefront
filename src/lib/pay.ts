@@ -3,7 +3,6 @@
 import type { Order, SavedOrder } from "./orders";
 import { saveOrders, savedOrders } from "./orders";
 import { orderSource } from "./attribution";
-import { holdForCheckout } from "./pin-page";
 
 /*
  * Paying for an order online through Razorpay Checkout (UPI, cards,
@@ -79,14 +78,8 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
     return { state: "error", message: e instanceof Error ? e.message : "Please try again." };
   }
 
-  return new Promise<PayResult>((done) => {
+  return new Promise<PayResult>((resolve) => {
     let settled = false;
-    // Keeps the payment form above the phone keyboard (see pin-page.ts).
-    let release = () => {};
-    const resolve = (r: PayResult) => {
-      release();
-      done(r);
-    };
     const rzp = new Razorpay({
       key: pay.key_id,
       amount: pay.amount,
@@ -108,7 +101,6 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
       },
       handler: async (r: RzpResponse) => {
         settled = true;
-        release();
         const v = await post("/api/orders/pay/verify", { number: s.number, token: s.token, ...r });
         const order = v.data.order as Order | undefined;
         if (order) remember(s.number, order);
@@ -117,7 +109,6 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
         else resolve({ state: "error", charged: true, message: v.data.error?.message || "We're confirming your payment. Your order page will show it as paid shortly." });
       },
     });
-    release = holdForCheckout();
     rzp.open();
   });
 }
@@ -192,12 +183,6 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
 
   return new Promise<MagicResult>((resolve) => {
     let settled = false;
-    // Keeps the sheet's number box above the phone keyboard (see pin-page.ts).
-    let unpin = () => {};
-    const done = (r: MagicResult) => {
-      unpin();
-      resolve(r);
-    };
     const rzp = new Razorpay({
       key: pay.key_id,
       amount: pay.amount,
@@ -215,21 +200,19 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       modal: {
         confirm_close: true,
         ondismiss: () => {
-          if (!settled) done({ state: "closed" });
+          if (!settled) resolve({ state: "closed" });
         },
       },
       handler: async (r: RzpResponse) => {
         settled = true;
-        unpin();
         const v = await post("/api/checkout/magic/verify", { token: input.token, ...r });
         const order = v.data.order as Order | undefined;
         if (v.data.outcome === "refunded")
-          done({ state: "refunded", message: "We couldn't make your order (a piece may have just sold out), so your payment is on its way back to you. Nothing is owed." });
-        else if (v.res.ok && order) done({ state: "paid", order });
-        else done({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
+          resolve({ state: "refunded", message: "We couldn't make your order (a piece may have just sold out), so your payment is on its way back to you. Nothing is owed." });
+        else if (v.res.ok && order) resolve({ state: "paid", order });
+        else resolve({ state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true });
       },
     });
-    unpin = holdForCheckout();
     rzp.open();
   });
 }
@@ -237,7 +220,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
 /*
  * Razorpay's full page used to be how phones paid (a form post to
  * api.razorpay.com that came back through /api/checkout/magic/return). Phones
- * now use the pop-up, sat on the page (see pin-page.ts), but a shopper who
+ * use the pop-up, as computers do, but a shopper who
  * started on the full page before this change can still come back to the
  * cart with its result, so the cart still reads it.
  */
