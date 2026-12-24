@@ -15,7 +15,7 @@ import { Icon } from "./icon";
  * Platform names are plain text (no logos: they are licensed marks).
  */
 
-const PERKS = ["Gift-wrapped by hand", "Packed in 48 h", "Delivery across India"];
+const perks = (fast?: boolean) => ["Gift-wrapped by hand", fast ? "Ships in 24 h" : "Packed in 48 h", "Delivery across India"];
 
 function useCountUp(to: number, run: boolean) {
   const [n, setN] = useState(to);
@@ -54,14 +54,22 @@ export function ComparePrice({
   name,
   soldOut,
   inCart,
+  fast,
+  buying,
   onAdd,
+  onBuy,
 }: {
   compare: Compare;
   sku: string;
   name: string;
   soldOut: boolean;
   inCart: boolean;
+  /** Ships in 24 hours rather than packed in 48. */
+  fast?: boolean;
+  /** A checkout is already opening. */
+  buying: boolean;
   onAdd: () => void;
+  onBuy: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(0);
@@ -125,6 +133,12 @@ export function ComparePrice({
     track("compare_add_to_cart", tags);
     onAdd();
     hide();
+  };
+  // The sheet makes way: Razorpay (or sign-in) opens over the page.
+  const buy = () => {
+    track("compare_buy_now", tags);
+    hide();
+    onBuy();
   };
   const max = compare.state === "lowest" ? Math.max(...compare.listings.map((l) => l.price), compare.price) : 1;
   const width = (p: number) => `${Math.max(18, Math.round((p / max) * 100))}%`;
@@ -287,7 +301,7 @@ export function ComparePrice({
                 </li>
                 <li>
                   <Icon name="clock" size={18} />
-                  Packed in 48 hours
+                  {fast ? "Ships in 24 hours" : "Packed in 48 hours"}
                 </li>
               </ul>
               <a className="d-cmp-seen" data-wa-source="Compare: seen it cheaper" href={waLink(`Hi Minimo, I've seen ${name} cheaper somewhere. Can you help?`)} target="_blank" rel="noopener">
@@ -299,7 +313,7 @@ export function ComparePrice({
 
           {compare.state !== "why" && (
             <ul className="d-cmp-perks">
-              {PERKS.map((p) => (
+              {perks(fast).map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
@@ -317,18 +331,29 @@ export function ComparePrice({
                 <Icon name="wa" size={18} />
                 <span className="d-cmp-btn-label">Sold out · ask on WhatsApp</span>
               </a>
-            ) : inCart ? (
-              <Link className="d-cmp-btn" href="/cart" onClick={() => track("compare_go_to_cart", tags)}>
-                <Icon name="bag" size={18} />
-                <span className="d-cmp-btn-label">In your cart · Checkout</span>
-                <Icon name="arrowR" size={18} />
-              </Link>
             ) : (
-              <button type="button" className="d-cmp-btn" onClick={add} tabIndex={open ? 0 : -1}>
-                <Icon name="bag" size={18} />
-                <span className="d-cmp-btn-label">Add to cart</span>
-                <span className="d-cmp-btn-price">{inr(compare.price)}</span>
-              </button>
+              <>
+                <p className="d-cmp-price">
+                  <b>{inr(compare.price)}</b> Incl. of all taxes
+                </p>
+                <div className="d-cmp-pair">
+                  {inCart ? (
+                    <Link className="d-cmp-btn d-cmp-btn--line" href="/cart" onClick={() => track("compare_go_to_cart", tags)}>
+                      <Icon name="bag" size={18} />
+                      View cart
+                    </Link>
+                  ) : (
+                    <button type="button" className="d-cmp-btn d-cmp-btn--line" onClick={add} tabIndex={open ? 0 : -1}>
+                      <Icon name="bag" size={18} />
+                      Add to cart
+                    </button>
+                  )}
+                  <button type="button" className="d-cmp-btn" onClick={buy} disabled={buying} tabIndex={open ? 0 : -1}>
+                    <Icon name="bolt" size={18} />
+                    Buy Now
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </div>
