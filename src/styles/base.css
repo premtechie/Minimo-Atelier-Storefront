@@ -1300,9 +1300,9 @@ body:has(.st) .m-wafab {
   z-index: 2147483647;
   display: grid;
   place-items: center;
-  background: rgba(255, 250, 246, 0.5);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: rgba(255, 250, 246, 0.6);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
   touch-action: none;
   animation: pay-veil-in 0.25s ease-out;
   transition: opacity 0.3s ease-out;
@@ -1341,6 +1341,12 @@ body:has(.st) .m-wafab {
 .razorpay-container {
   transition: opacity 0.3s ease-out;
 }
+/* Hidden, and out of reach of taps, until its form is up. */
 html.is-paying .razorpay-container {
   opacity: 0 !important;
+  pointer-events: none;
+}
+/* The checkout's own grey shade would muddy the blur. */
+html.is-paying .cd-dim {
+  opacity: 0;
 }
