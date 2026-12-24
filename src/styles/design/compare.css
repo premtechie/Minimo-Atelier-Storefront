@@ -94,7 +94,7 @@
 .d-cmp-fine a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
 
 .d-cmp-cta { position: sticky; bottom: 0; margin: auto -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(255,255,255,0), #fff 30%); }
-.d-cmp-btn { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 8px 0 22px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #7d5340 0%, #6b4433 55%, #5c3a2b 100%); color: #fff; font: 600 16px/1 var(--font-sans); letter-spacing: .01em; text-decoration: none; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 12px 26px -8px rgba(107,68,51,.55), 0 2px 6px rgba(107,68,51,.18); transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+.d-cmp-btn { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 8px 0 22px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: 600 16px/1 var(--font-sans); letter-spacing: .01em; text-decoration: none; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 12px 26px -8px rgba(107,68,51,.55), 0 2px 6px rgba(107,68,51,.18); transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
 .d-cmp-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%); transform: translateX(-120%); transition: transform 700ms var(--ease-out); }
 .d-cmp-btn:hover::before { transform: translateX(120%); }
 .d-cmp-btn:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 16px 30px -8px rgba(107,68,51,.6), 0 2px 6px rgba(107,68,51,.18); }
@@ -103,6 +103,8 @@
 .d-cmp-btn > svg { flex: none; opacity: .92; }
 .d-cmp-btn-label { flex: 1; text-align: left; }
 .d-cmp-btn-price { flex: none; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; color: #5c3a2b; font: 700 15px/1 var(--font-sans); font-variant-numeric: tabular-nums; box-shadow: 0 1px 2px rgba(43,29,22,.12); }
+/* Beats ".dz a { color: inherit }", which turned the link version's text dark on brown. */
+.dz a.d-cmp-btn, .dz a.d-cmp-btn:hover { color: #fff; }
 a.d-cmp-btn, .d-cmp-btn:not(:has(.d-cmp-btn-price)) { padding-right: 22px; }
 
 @media (prefers-reduced-motion: reduce) {
