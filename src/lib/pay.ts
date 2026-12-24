@@ -183,7 +183,10 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
   const pay = start.data.pay as { key_id: string; order_id: string; amount: number; currency: string } | undefined;
   if (!start.res.ok || !pay) return { state: "error", message: start.data.error?.message || "We couldn't start the payment. Please try again.", opened: false };
 
-  const phone = fullPageCheckout();
+  if (fullPageCheckout()) {
+    openHostedMagic(pay, input.token, input.prefill, input.coupon);
+    return { state: "redirected" };
+  }
 
   let Razorpay: RzpCtor;
   try {
@@ -210,11 +213,15 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       // Their number (verified by our sign-in) goes straight in: Razorpay
       // looks up the addresses saved against it and lists them to pick from.
       // A coupon applied in our cart panel is applied again by Razorpay, which asks the admin.
-      prefill: magicPrefill(input.prefill, input.coupon),
+      prefill: {
+        ...(input.prefill?.phone
+          ? { contact: `+91${input.prefill.phone}`, ...(input.prefill.name ? { name: input.prefill.name } : {}), ...(input.prefill.email ? { email: input.prefill.email } : {}) }
+          : {}),
+        ...(input.coupon ? { coupon_code: input.coupon } : {}),
+      },
       name: "Minimo Atelier",
       image: `${window.location.origin}/icon.png`,
       theme: { color: "#65412F" },
-      ...(phone ? fullPageOptions(pay.order_id, input.token) : {}),
       modal: {
         confirm_close: true,
         ondismiss: () => {
@@ -238,19 +245,16 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
 }
 
 /*
- * Full-page Magic Checkout on phones. Razorpay's sheet sits in a pop-up
+ * Full-page Magic Checkout. On a phone, Razorpay's sheet sits in a pop-up
  * window over our page, and phone browsers (iPhone above all, and the
  * Instagram and Facebook in-app browsers) open the keyboard over that window
- * and hide its mobile-number box. Razorpay has its own full page for this
- * ("resume journey", what bluebee3d's shoppers get): the browser moves to
- * api.razorpay.com, the page scrolls normally and the box stays above the
- * keyboard. Razorpay's script only takes that path for a Magic cart it marks
- * as a resumed checkout, so on phones we mark ours that way (the _ option)
- * and say where to come back: Razorpay posts the result to
- * /api/checkout/magic/return, which sends the shopper back to the cart to
- * finish (see finishMagic). Where the browser can show the sheet itself
- * (Android Chrome), it stays a pop-up and the result comes back the same way.
+ * and hide its mobile-number box. So on phones we send the shopper to
+ * Razorpay's own full page instead (api.razorpay.com, the same Magic
+ * Checkout), where the page scrolls normally and the box stays above the
+ * keyboard. Razorpay then posts the result to /api/checkout/magic/return,
+ * which sends the shopper back to the cart to finish (see finishMagic).
  */
+const HOSTED = "https://api.razorpay.com/v1/checkout/hosted";
 const PENDING = "minimo-magic-pending";
 
 /** Phones and tablets get the full page; computers keep the pop-up. */
@@ -258,27 +262,53 @@ export function fullPageCheckout(win: Pick<Window, "matchMedia"> = window): bool
   return !!win.matchMedia?.("(max-width: 767px), (pointer: coarse)").matches;
 }
 
-/** The extra checkout options that send a phone to Razorpay's full page, and bring it back to us. */
-export function fullPageOptions(orderId: string, token: string, origin = window.location.origin, store: Pick<Storage, "setItem"> | null = safeLocal()) {
+/** The form fields Razorpay's full page takes: our checkout options under checkout[...], where to come back under url[...]. */
+export function hostedFields(
+  pay: { key_id: string; order_id: string; amount: number; currency: string },
+  origin: string,
+  referer: string,
+  prefill?: MagicPrefill,
+  coupon?: string,
+): [string, string][] {
+  const f: [string, string][] = [
+    ["checkout[key]", pay.key_id],
+    ["checkout[order_id]", pay.order_id],
+    ["checkout[amount]", String(pay.amount)],
+    ["checkout[currency]", pay.currency],
+    ["checkout[one_click_checkout]", "true"],
+    ["checkout[show_coupons]", "true"],
+    ["checkout[name]", "Minimo Atelier"],
+    ["checkout[image]", `${origin}/icon.png`],
+    ["checkout[theme][color]", "#65412F"],
+    ["checkout[__referer]", referer],
+    ["url[callback]", `${origin}/api/checkout/magic/return`],
+    ["url[cancel]", `${origin}/cart`],
+  ];
+  if (prefill?.phone) f.push(["checkout[prefill][contact]", `+91${prefill.phone}`]);
+  if (prefill?.phone && prefill.name) f.push(["checkout[prefill][name]", prefill.name]);
+  if (prefill?.phone && prefill.email) f.push(["checkout[prefill][email]", prefill.email]);
+  if (coupon) f.push(["checkout[prefill][coupon_code]", coupon]);
+  return f;
+}
+
+function openHostedMagic(pay: { key_id: string; order_id: string; amount: number; currency: string }, token: string, prefill?: MagicPrefill, coupon?: string) {
   try {
-    store?.setItem(PENDING, JSON.stringify({ token, order_id: orderId, at: Date.now() }));
+    localStorage.setItem(PENDING, JSON.stringify({ token, order_id: pay.order_id, at: Date.now() }));
   } catch {
     /* private mode: the payment still settles through the shop's webhook */
   }
-  return {
-    _: { integration: "magic", integration_type: "shopify_abandon" },
-    callback_url: `${origin}/api/checkout/magic/return`,
-    redirect: true,
-    theme: { color: "#65412F", backdrop_color: "rgba(0,0,0,0)" },
-  };
-}
-
-/** Razorpay's prefill: the signed-in shopper's details and the cart panel's coupon. */
-export function magicPrefill(prefill?: MagicPrefill, coupon?: string): Record<string, string> {
-  return {
-    ...(prefill?.phone ? { contact: `+91${prefill.phone}`, ...(prefill.name ? { name: prefill.name } : {}), ...(prefill.email ? { email: prefill.email } : {}) } : {}),
-    ...(coupon ? { coupon_code: coupon } : {}),
-  };
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = `${HOSTED}?checkout[is_magic]=1`;
+  for (const [name, value] of hostedFields(pay, window.location.origin, window.location.href, prefill, coupon)) {
+    const i = document.createElement("input");
+    i.type = "hidden";
+    i.name = name;
+    i.value = value;
+    form.appendChild(i);
+  }
+  document.body.appendChild(form);
+  form.submit();
 }
 
 /** What Razorpay's full page sent back, read once from the cart's address (#rzp=...), and the checkout it belongs to. */
