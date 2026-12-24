@@ -1292,3 +1292,55 @@ body:has(.st) .m-wafab {
     animation-duration: 1.6s;
   }
 }
+
+/* While Razorpay's window loads: only our logo, on a blur of the page (see lib/checkout-veil.ts). */
+.pay-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 250, 246, 0.5);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  touch-action: none;
+  animation: pay-veil-in 0.25s ease-out;
+  transition: opacity 0.3s ease-out;
+}
+.pay-veil.is-off {
+  opacity: 0;
+  pointer-events: none;
+}
+.pay-veil img {
+  width: min(56vw, 240px);
+  height: auto;
+  animation: pay-veil-breathe 1.8s ease-in-out infinite;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pay-veil {
+    background: rgba(255, 250, 246, 0.85);
+  }
+}
+@keyframes pay-veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pay-veil-breathe {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay-veil,
+  .pay-veil img {
+    animation: none;
+  }
+}
+.razorpay-container {
+  transition: opacity 0.3s ease-out;
+}
+html.is-paying .razorpay-container {
+  opacity: 0 !important;
+}
