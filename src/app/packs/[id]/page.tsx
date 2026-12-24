@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PackCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
-import { Care, Crumbs, DELIVERY_NOTE, deliveryItems, Facts, Faq, PackReviews, Related, Story } from "@/components/pdp";
+import { Care, Crumbs, deliveryItems, Facts, Faq, PackReviews, Related, Story } from "@/components/pdp";
 import { BuyBox, Gallery, Pairs, type GalleryImage } from "@/components/pdp-client";
 import { getStore } from "@/lib/catalogue";
 import { productHref } from "@/lib/format";
@@ -123,22 +123,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
             { label: "Wish tag with your child's name", icon: "tag" as const },
           ]}
         />
-        <Facts
-          items={[
-            {
-              id: "h-details",
-              eyebrow: "Details",
-              title: "At a glance",
-              half: true,
-              items: [
-                { icon: "bag", value: k.bagProduct.name, label: "Bag" },
-                { icon: "tag", value: "Paper wish tag", label: "Tag" },
-                { icon: "user", value: "From 15 guests", label: "Bulk price" },
-              ],
-            },
-            { id: "h-deliver", eyebrow: "Delivery", title: "Tracked to your door", half: true, items: deliveryItems(), notes: [DELIVERY_NOTE] },
-          ]}
-        />
+        <Facts items={[{ icon: "user", value: "Bulk price", label: "From 15 guests" }, { icon: "gift", value: "Gift bags", label: "Wrapped and tagged by hand" }, ...deliveryItems()]} />
         <PackReviews name={k.name} items={k.parts.map(({ product: p }) => ({ sku: p.sku, name: p.name, rating: p.rating }))} />
         {pairs.length > 0 && <Pairs self={{ name: k.name, price: k.price, img: k.art }} pairs={pairs} />}
         <Faq customise />
