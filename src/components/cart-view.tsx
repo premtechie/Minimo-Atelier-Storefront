@@ -31,6 +31,9 @@ import {
   payMagic,
   payOrder,
   dropUnpaid,
+  finishMagic,
+  readMagicReturn,
+  type MagicResult,
 } from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
@@ -253,6 +256,34 @@ export function CartView({
   const [starting, setStarting] = useState(false);
   const [refunded, setRefunded] = useState("");
   const [magicToken, setMagicToken] = useState(() => newToken());
+  const leaving = useRef(false);
+  // What happens once Razorpay has the payment, from the pop-up or the full page.
+  const afterMagic = (r: MagicResult, token: string) => {
+    if (r.state === "closed" || r.state === "redirected" || r.state === "off" || r.state === "sign_in") return;
+    if (r.state === "refunded") {
+      setMagicToken(newToken());
+      track("payment_refunded");
+      return setRefunded(r.message);
+    }
+    if (r.state === "error") {
+      track("payment_failed");
+      return toast(r.message, { href: "/orders", label: "Your orders" });
+    }
+    const saved: SavedOrder = {
+      number: r.order.number,
+      token,
+      at: placedAt(),
+      images: live.map((l) => l.image),
+      order: r.order,
+    };
+    rememberOrder(saved);
+    setMagicToken(newToken());
+    track("order_placed", { delivery: r.order.delivery });
+    track("order_paid");
+    metaPurchase(r.order.number, r.order.total, live.length);
+    clear();
+    setPlaced(saved);
+  };
   const startCheckout = async () => {
     if (blocked || starting) return;
     metaInitiateCheckout(t.total, live.length);
@@ -275,37 +306,43 @@ export function CartView({
           image: l.image,
         })),
       });
+      if (r.state === "redirected") return void (leaving.current = true);
       if (r.state === "off" || (r.state === "error" && !r.opened))
         return setSheet(true);
       if (r.state === "sign_in") return openSignIn({ reason: "checkout" });
-      if (r.state === "closed") return;
-      if (r.state === "refunded") {
-        setMagicToken(newToken());
-        track("payment_refunded");
-        return setRefunded(r.message);
-      }
-      if (r.state === "error") {
-        track("payment_failed");
-        return toast(r.message, { href: "/orders", label: "Your orders" });
-      }
-      const saved: SavedOrder = {
-        number: r.order.number,
-        token: magicToken,
-        at: placedAt(),
-        images: live.map((l) => l.image),
-        order: r.order,
-      };
-      rememberOrder(saved);
-      setMagicToken(newToken());
-      track("order_placed", { delivery: r.order.delivery });
-      track("order_paid");
-      metaPurchase(r.order.number, r.order.total, live.length);
-      clear();
-      setPlaced(saved);
+      afterMagic(r, magicToken);
     } finally {
-      setStarting(false);
+      if (!leaving.current) setStarting(false);
     }
   };
+  // The browser's own back button from Razorpay's page can restore this page
+  // as it was left, still "starting": let the shopper tap again.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      leaving.current = false;
+      setStarting(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+  // Back from Razorpay's full-page checkout (phones): finish the payment here.
+  useEffect(() => {
+    if (!ready) return;
+    const back = readMagicReturn(window.location.hash);
+    if (!back) return;
+    window.history.replaceState(null, "", "/cart");
+    if (back.outcome === "failed" || !back.token) return;
+    const token = back.token;
+    // Not cancelled on clean-up: the address is already cleared, so a second run finds nothing to do.
+    setTimeout(() => {
+      setStarting(true);
+      void finishMagic(token, back.payment)
+        .then((r) => afterMagic(r, token))
+        .finally(() => setStarting(false));
+    }, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
   // "Buy now" on a product lands here with ?buy=1 and goes straight to checkout.
   const buyNow = useRef(false);
   useEffect(() => {
