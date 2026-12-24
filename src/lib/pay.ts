@@ -3,6 +3,7 @@
 import type { Order, SavedOrder } from "./orders";
 import { saveOrders, savedOrders } from "./orders";
 import { orderSource } from "./attribution";
+import { showVeil, type Veil } from "./checkout-veil";
 import { holdForCheckout } from "./pin-page";
 
 /*
@@ -23,23 +24,8 @@ const CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
 
 const LIVE = "https://www.minimoatelier.in";
 
-/**
- * Minimo's look in Razorpay's window: the small icon beside the name, and the
- * logo on the grey sheet while it loads (theme.custom_loader_branding_url,
- * drawn at the picture's own size). Razorpay's frame can't get past the
- * preview's login, so the pictures always come from the live site; a preview
- * uses the live logo at 256px, as its own copy may not be live yet.
- */
-export function checkoutBrand(origin: string) {
-  return {
-    name: "Minimo Atelier",
-    image: `${LIVE}/icon.png`,
-    theme: {
-      color: "#65412F",
-      custom_loader_branding_url: origin === LIVE ? `${LIVE}/brand/checkout-loader.svg` : `${LIVE}/_next/image?url=%2Fbrand%2Flogo.png&w=256&q=75`,
-    },
-  };
-}
+/** Minimo's look in Razorpay's window. The icon comes from the live site: Razorpay's frame can't get past a preview's login. */
+const BRAND = { name: "Minimo Atelier", image: `${LIVE}/icon.png`, theme: { color: "#65412F" } };
 
 export type RzpResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RzpInstance = { open: () => void; on: (ev: string, fn: (r: unknown) => void) => void };
@@ -86,6 +72,15 @@ function remember(number: string, order: Order) {
  * then withdraws the order (see dropUnpaid), so an order exists only once paid.
  */
 export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise<PayResult> {
+  const veil = showVeil();
+  try {
+    return await runOrder(s, veil);
+  } finally {
+    veil.done();
+  }
+}
+
+async function runOrder(s: Pick<SavedOrder, "number" | "token">, veil: Veil): Promise<PayResult> {
   const start = await post("/api/orders/pay", { number: s.number, token: s.token });
   if (start.data.error?.code === "payments_off") return { state: "off" };
   if (start.data.error?.code === "already_paid") return { state: "error", message: "This order is already paid." };
@@ -108,7 +103,7 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
       amount: pay.amount,
       currency: pay.currency,
       order_id: pay.order_id,
-      ...checkoutBrand(window.location.origin),
+      ...BRAND,
       description: `Order ${pay.number}`,
       prefill: pay.phone ? { contact: `+91${pay.phone}` } : {},
       notes: { order: pay.number },
@@ -134,6 +129,7 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
     });
     release = holdForCheckout();
     rzp.open();
+    veil.opening();
   });
 }
 
@@ -189,7 +185,18 @@ export type MagicResult =
 /** What we already know about a signed-in shopper, so Razorpay doesn't ask for it again. */
 export type MagicPrefill = { phone?: string; name?: string; email?: string | null };
 
-export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill; coupon?: string }): Promise<MagicResult> {
+type MagicInput = { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill; coupon?: string };
+
+export async function payMagic(input: MagicInput): Promise<MagicResult> {
+  const veil = showVeil();
+  try {
+    return await runMagic(input, veil);
+  } finally {
+    veil.done();
+  }
+}
+
+async function runMagic(input: MagicInput, veil: Veil): Promise<MagicResult> {
   const lines = input.lines.map((l) => ({ ...l, image: l.image ? new URL(l.image, window.location.origin).href : undefined }));
   const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note, source: orderSource() });
   const code = start.data.error?.code;
@@ -221,7 +228,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       // looks up the addresses saved against it and lists them to pick from.
       // A coupon applied in our cart panel is applied again by Razorpay, which asks the admin.
       prefill: magicPrefill(input.prefill, input.coupon),
-      ...checkoutBrand(window.location.origin),
+      ...BRAND,
       modal: {
         confirm_close: true,
         ondismiss: () => {
@@ -242,6 +249,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
     });
     release = holdForCheckout();
     rzp.open();
+    veil.opening();
   });
 }
 
