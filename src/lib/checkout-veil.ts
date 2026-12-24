@@ -1,7 +1,9 @@
+import { logoDrawSvg } from "./logo-draw";
+
 /*
  * What a shopper sees between tapping Buy Now or Pay and Razorpay's window
  * being ready to use: the page behind a full-screen blur with only our logo on
- * it. Razorpay's own loading sheet (a plain white or grey box) stays hidden
+ * it, writing itself letter by letter. Razorpay's own loading sheet (a plain white or grey box) stays hidden
  * underneath, and its window fades in once its form is there.
  */
 
@@ -47,11 +49,8 @@ export function showVeil(): Veil {
   el.className = "pay-veil";
   el.setAttribute("role", "status");
   el.setAttribute("aria-label", "Opening secure payment");
-  const logo = document.createElement("img");
-  // The header's logo is already on the shopper's phone, so it shows at once.
-  logo.src = document.querySelector<HTMLImageElement>(".m-logo img")?.currentSrc || "/brand/logo.png";
-  logo.alt = "";
-  el.appendChild(logo);
+  // Drawn in the page, not fetched, so it starts writing at once.
+  el.innerHTML = logoDrawSvg();
   document.body.appendChild(el);
   const root = document.documentElement;
   root.classList.add("is-paying");
