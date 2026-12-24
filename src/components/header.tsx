@@ -1,6 +1,8 @@
 "use client";
 
 import { COD_ON } from "@/lib/cod";
+import { FREE_DELIVERY_FROM } from "@/lib/merch";
+import { inr } from "@/lib/format";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -361,10 +363,41 @@ export function HomeHeader() {
   );
 }
 
+/** What the cocoa strip under the inner header says, in turn. */
+const STRIP: { lead: string; rest: string; sub: string }[] = [
+  { lead: "Free delivery", rest: "", sub: `On orders from ${inr(FREE_DELIVERY_FROM)}` },
+  ...(COD_ON ? [{ lead: "Cash on Delivery", rest: "available", sub: "Pay when it arrives" }] : [{ lead: "Packed in 48 hours", rest: "", sub: "Delivered across India" }]),
+];
+
 /**
- * Inner pages: compact sticky header and the cocoa strip under it. The strip
- * says Cash on Delivery is open, but only while checkout offers it (COD_ON).
+ * The strip takes turns between its messages every few seconds, fading the
+ * next one in. Cash on Delivery shows only while checkout offers it (COD_ON).
+ * It runs in the browser only, so pages stay static.
  */
+function StripRotator() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (STRIP.length < 2) return;
+    const t = window.setInterval(() => {
+      if (!document.hidden) setI((n) => (n + 1) % STRIP.length);
+    }, 4000);
+    return () => window.clearInterval(t);
+  }, []);
+  const m = STRIP[i];
+  return (
+    <p className={`m-strip${COD_ON ? " m-strip--cod" : ""}`} aria-live="off">
+      <span className="m-strip-dot" aria-hidden="true" />
+      <span className="m-strip-msg" key={i}>
+        <b>{m.lead}</b>
+        {m.rest && <span>{m.rest}</span>}
+        <span className="m-strip-sep" aria-hidden="true">·</span>
+        <span className="m-strip-sub">{m.sub}</span>
+      </span>
+    </p>
+  );
+}
+
+/** Inner pages: compact sticky header and the cocoa strip under it. */
 export function InnerHeader() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -398,21 +431,7 @@ export function InnerHeader() {
             </button>
           </div>
         </div>
-        {COD_ON ? (
-          <p className="m-strip m-strip--cod">
-            <span className="m-strip-dot" aria-hidden="true" />
-            <b>Cash on Delivery</b> <span>available</span>
-            <span className="m-strip-sep" aria-hidden="true">·</span>
-            <span className="m-strip-sub">Pay when it arrives</span>
-          </p>
-        ) : (
-          <p className="m-strip">
-            <span className="m-strip-dot" aria-hidden="true" />
-            <b>Packed in 48 hours</b>
-            <span className="m-strip-sep" aria-hidden="true">·</span>
-            <span className="m-strip-sub">Delivered across India</span>
-          </p>
-        )}
+        <StripRotator />
         <Menu open={open} onClose={() => setOpen(false)} />
       </header>
     </>
