@@ -10,9 +10,8 @@ import { ComparePrice } from "./compare-sheet";
 import type { Compare } from "@/lib/compare";
 import { SafeImg } from "./safe-img";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { addLine, type CartLine, type CartPart } from "@/lib/cart";
+import { addOnLine, type AddOn, type CartLine, type CartPart } from "@/lib/cart";
 import { inr } from "@/lib/format";
 import { BULK_RULES, bulkRate, COMBO_RATE } from "@/lib/merch";
 import { waLink } from "@/lib/whatsapp";
@@ -22,13 +21,27 @@ import { FREE_DELIVERY_FROM } from "@/lib/merch";
 import { Icon, type IconName } from "./icon";
 import { useShop } from "./shop-provider";
 import { noteSeen } from "./site-tracking";
+import { COD_ON } from "@/lib/cod";
+import { useCheckout } from "./cart-drawer";
+import { PayMarks } from "./pay-marks";
 
 export type GalleryImage = { src: string; alt: string; sample: boolean; fallback?: string | null };
 
 export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]; wishId: string; name: string; fast?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const { wish, toggleWish, ready } = useShop();
+  const { wish, toggleWish, ready, toast } = useShop();
+  const [zoom, setZoom] = useState(false);
+  const share = async () => {
+    const url = location.origin + location.pathname;
+    if (navigator.share) return void navigator.share({ title: name, url }).catch(() => {});
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Link copied");
+    } catch {
+      toast("Copy the link from your browser's address bar");
+    }
+  };
   const on = ready && wish.has(wishId);
   const many = images.length > 1;
   // A carousel when there is more than one photo: arrows, the counter and the
@@ -56,6 +69,7 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
             role="region"
             aria-label={many ? `Photos of ${name}, ${images.length} in all. Use the arrow keys or swipe for more` : `Photo of ${name}`}
             onKeyDown={(e) => {
+              if (e.key === "Enter") return setZoom(true);
               if (!many) return;
               if (e.key === "ArrowRight") step(1);
               else if (e.key === "ArrowLeft") step(-1);
@@ -75,7 +89,14 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
             }}
           >
             {images.map((im, i) => (
-              <div className="d-gal-slide" key={im.src + i}>
+              <div
+                className="d-gal-slide"
+                key={im.src + i}
+                onClick={() => {
+                  go(i);
+                  setZoom(true);
+                }}
+              >
                 <SafeImg src={im.src} fallback={im.fallback} alt={i === 0 ? im.alt : ""} loading={i === 0 ? "eager" : "lazy"} decoding="async" draggable={false} />
                 {im.sample && <span className="m-sample">Sample picture</span>}
               </div>
@@ -109,7 +130,16 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
         >
           <Icon name="heart" size={17} />
         </button>
+        <button type="button" className="d-card-btn d-gal-share" aria-label={`Share ${name}`} onClick={() => void share()}>
+          <svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+          </svg>
+        </button>
       </div>
+      {zoom && <Zoom images={images} at={at} step={step} name={name} onClose={() => setZoom(false)} />}
       <div className="d-gallery-thumbs">
         <div className="d-thumbs-scroll">
           {images.map((im, i) => (
@@ -121,6 +151,55 @@ export function Gallery({ images, wishId, name, fast }: { images: GalleryImage[]
       </div>
       <PromiseTiles className="d-pdp-promise--side" fast={fast} />
     </div>
+  );
+}
+
+/** A photo filling the screen, opened by a tap on it. */
+function Zoom({ images, at, step, name, onClose }: { images: GalleryImage[]; at: number; step: (d: number) => void; name: string; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const x0 = useRef<number | null>(null);
+  useEffect(() => {
+    // A modal dialog keeps the keyboard inside, closes on Escape and gives the focus back.
+    box.current?.showModal();
+  }, []);
+  const im = images[at];
+  const many = images.length > 1;
+  return (
+    <dialog
+      ref={box}
+      className="d-zoom"
+      aria-label={`Photo ${at + 1} of ${images.length}, ${name}`}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && box.current?.close()}
+      onKeyDown={(e) => {
+        if (many && e.key === "ArrowRight") step(1);
+        if (many && e.key === "ArrowLeft") step(-1);
+      }}
+      onPointerDown={(e) => (x0.current = e.clientX)}
+      onPointerUp={(e) => {
+        const dx = x0.current === null ? 0 : e.clientX - x0.current;
+        x0.current = null;
+        if (many && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+      }}
+    >
+      <SafeImg key={im.src} src={im.src} fallback={im.fallback} alt={im.alt} draggable={false} />
+      <span className="d-gal-count">
+        {at + 1} / {images.length}
+      </span>
+      <button type="button" className="d-zoom-btn d-zoom-x" aria-label="Close photo" onClick={() => box.current?.close()}>
+        <Icon name="x" size={18} />
+      </button>
+      {many && (
+        <>
+          <button type="button" className="d-zoom-btn d-zoom-prev" aria-label="Previous photo" onClick={() => step(-1)}>
+            <Icon name="chevL" size={20} />
+          </button>
+          <button type="button" className="d-zoom-btn d-zoom-next" aria-label="Next photo" onClick={() => step(1)}>
+            <Icon name="chevR" size={20} />
+          </button>
+        </>
+      )}
+    </dialog>
   );
 }
 
@@ -172,7 +251,88 @@ export type BuyItem = {
   fast?: boolean;
   /** A ready-made return gift combo: COMBO_RATE off the items total, on top of the bulk offer. */
   combo?: boolean;
+  /** What it is made of, shown under the offer ("Material · Steel"). */
+  material?: string | null;
 };
+
+type Offer = { icon: IconName; eyebrow: string; title: string; sub: string; tag: string; on: boolean };
+
+/**
+ * The shop's offers as tickets under the price, one at a time with the next
+ * peeking in. They move on by themselves until the shopper touches them.
+ * Only real ones: free delivery from its mark, and Cash on Delivery where it is on.
+ */
+function Offers({ free }: { free: boolean }) {
+  const list: Offer[] = [
+    { icon: "truck", eyebrow: "Minimo offer", title: "Free delivery", sub: free ? "On this order" : `On orders from ${inr(FREE_DELIVERY_FROM)}`, tag: free ? "Applied" : `${inr(FREE_DELIVERY_FROM)}+`, on: free },
+    ...(COD_ON ? [{ icon: "box" as IconName, eyebrow: "Cash on Delivery", title: "Pay on arrival", sub: "Pick it at checkout", tag: "Available", on: true }] : []),
+  ];
+  const n = list.length;
+  const rail = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const show = (i: number) => {
+    const r = rail.current;
+    const el = r?.children[i] as HTMLElement | undefined;
+    if (r && el) r.scrollTo({ left: el.offsetLeft - r.offsetLeft, behavior: "smooth" });
+  };
+  useEffect(() => {
+    if (held || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => show((at + 1) % n), 5000);
+    return () => clearTimeout(t);
+  }, [at, held, n]);
+  return (
+    <div className="d-offers" onPointerDown={() => setHeld(true)} onFocus={() => setHeld(true)}>
+      <div
+        className="d-offers-rail"
+        ref={rail}
+        data-many={n > 1 ? "" : undefined}
+        role="group"
+        aria-label="Offers"
+        onScroll={(e) => {
+          const r = e.currentTarget;
+          const end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4;
+          setAt(end ? n - 1 : Math.min(n - 1, Math.round(r.scrollLeft / Math.max(1, r.clientWidth * 0.88))));
+        }}
+      >
+        {list.map((o) => (
+          <div className={`d-offer ${o.on ? "is-on" : ""}`} key={o.title}>
+            <span className="d-offer-icon" aria-hidden="true">
+              <Icon name={o.icon} size={24} />
+            </span>
+            <span className="d-offer-body">
+              <span className="d-offer-eyebrow">{o.eyebrow}</span>
+              <span className="d-offer-title">{o.title}</span>
+              <span className="d-offer-sub">{o.sub}</span>
+            </span>
+            <span className="d-offer-tag">
+              {o.on && <Icon name="check" size={14} />} {o.tag}
+            </span>
+          </div>
+        ))}
+      </div>
+      {n > 1 && (
+        <div className="d-offers-dots">
+          {list.map((o, i) => (
+            <button type="button" key={o.title} className={i === at ? "is-on" : ""} aria-label={`Offer ${i + 1} of ${n}`} aria-current={i === at} onClick={() => show(i)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The line under the buttons: how the shopper can pay, and who takes the payment. */
+function PayStrip() {
+  return (
+    <p className="d-paystrip">
+      <span>{COD_ON ? "All payment modes and COD available" : "UPI, cards, netbanking and wallets"}</span>
+      <span className="d-paystrip-by">
+        <Icon name="lock" size={12} /> <span>Secured by</span> <b>Razorpay</b>
+      </span>
+    </p>
+  );
+}
 
 const [[TOP_N, TOP_R], [LOW_N, LOW_R]] = BULK_RULES;
 const CHIPS = [10, 15, 20, 25, 30];
@@ -232,8 +392,8 @@ export function BuyBox({
   /** The variant picker, under the price. */
   picker?: ReactNode;
 }) {
-  const { add, cart, setQty, ready } = useShop();
-  const router = useRouter();
+  const { add, cart, setQty, remove, ready } = useShop();
+  const { start: pay, starting } = useCheckout();
   const start = item.bulk ? Math.min(20, item.max) : 1;
   const [q, setQ] = useState(Math.max(1, start));
   const [name, setName] = useState("");
@@ -258,13 +418,16 @@ export function BuyBox({
   const soldOut = item.max < 1;
   const note = item.nameTag && name.trim() ? name.trim() : undefined;
   const inCart = ready ? cart.find((l) => l.kind === item.kind && l.ref === item.ref && (l.note ?? "") === (note ?? "") && (l.detail ?? "") === (item.detail ?? "")) : undefined;
-  // One quantity stepper: before adding it sets how many to add; once this is
-  // in the cart it changes the cart's quantity, so there is never a second one.
+  // Return gifts and packs pick how many before adding. A single gift is added
+  // straight away; then, for both, Add to cart itself becomes the stepper that
+  // changes the cart, and one less than 1 takes it out.
+  const counted = item.bulk || item.kind === "pack";
   const qn = inCart ? inCart.qty : q;
   const set = (n: number) => {
-    const want = Math.min(999, Math.round(n) || 1);
+    const want = Math.min(999, Math.max(1, Math.round(n) || 1));
     setOver(want > item.max);
     const v = Math.max(1, Math.min(item.max, want));
+    if (inCart && n < 1) return remove(inCart.key);
     if (inCart) setQty(inCart.key, v);
     else setQ(v);
   };
@@ -289,7 +452,9 @@ export function BuyBox({
     ...(item.hamper ? { hamper: true } : {}),
     ...(item.combo ? { combo: true } : {}),
   });
-  const addNow = () => add(line());
+  const addNow = () => void add(line());
+  // Buy Now stays on this page: Razorpay opens over it, for everything in the cart.
+  const buyNow = () => void pay(inCart ? cart : add(line(), true));
   const unit = item.kind === "pack" ? "per guest" : "per piece";
   const more = item.combo ? "% more off" : "% off";
   // A bulk step past today's stock can't be reached, so it isn't offered.
@@ -304,8 +469,19 @@ export function BuyBox({
   return (
     <div className="d-pdp-buybox">
       <div className="d-pdp-group">
-        <p className="d-eyebrow">{eyebrow}</p>
-        {badge && <span className="d-pdp-badge">{badge}</span>}
+        <div className="d-pdp-topline">
+          <p className="d-eyebrow">{eyebrow}</p>
+          {badge && (
+            <span className="d-pdp-badge">
+              {badge === "Trending" && (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3q1 4 4 6.5t3 5.5a7 7 0 0 1-14 0 5 5 0 0 1 1-3 2.5 2.5 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" />
+                </svg>
+              )}
+              {badge}
+            </span>
+          )}
+        </div>
         <h1 className="d-pdp-title">{title}</h1>
         {rating}
       </div>
@@ -328,14 +504,22 @@ export function BuyBox({
               </>
             )
           )}
-          <span className="d-pdp-per">{unit}</span>
+          {item.bulk || item.kind === "pack" ? <span className="d-pdp-per">{unit}</span> : null}
         </p>
-        {!soldOut && (
+        <p className="d-pdp-tax">(Incl. of all taxes)</p>
+        {!soldOut && item.kind === "product" && !item.bulk && !item.hamper ? (
+          <Offers free={freeShip} />
+        ) : !soldOut && (
           <p className="d-pdp-delline">
             <Icon name="truck" size={15} />
             <span>
               {freeShip ? "Free delivery across India" : `Delivery across India from ${inr(SHIP_FROM.hyd)}`}
             </span>
+          </p>
+        )}
+        {item.material && (
+          <p className="d-pdp-attr">
+            Material <span aria-hidden="true">·</span> <b>{item.material}</b>
           </p>
         )}
         {compare && <ComparePrice compare={compare} sku={item.ref} name={item.name} soldOut={soldOut} inCart={!!inCart} onAdd={addNow} />}
@@ -350,21 +534,23 @@ export function BuyBox({
 
       {picker}
 
-      {!soldOut && (
+      {!soldOut && counted && (
         <div className="d-pdp-group d-pdp-qty">
           <div className="d-qty-head">
             <span className="d-opt-lbl" id="qty-lbl">
               {item.kind === "pack" ? "Guests" : "Quantity"}
             </span>
-            <div className="d-qstep sm" role="group" aria-labelledby="qty-lbl">
-              <button type="button" onClick={() => set(qn - 1)} disabled={qn <= 1} aria-label="One less">
-                <Icon name="minus" size={15} />
-              </button>
-              <input inputMode="numeric" value={qn} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))} aria-label={item.kind === "pack" ? "Guests" : "Quantity"} />
-              <button type="button" onClick={() => set(qn + 1)} disabled={qn >= 999} aria-label="One more">
-                <Icon name="plus" size={15} />
-              </button>
-            </div>
+            {!inCart && (
+              <div className="d-qstep sm" role="group" aria-labelledby="qty-lbl">
+                <button type="button" onClick={() => set(qn - 1)} disabled={qn <= 1} aria-label="One less">
+                  <Icon name="minus" size={15} />
+                </button>
+                <input inputMode="numeric" value={qn} onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))} aria-label={item.kind === "pack" ? "Guests" : "Quantity"} />
+                <button type="button" onClick={() => set(qn + 1)} disabled={qn >= 999} aria-label="One more">
+                  <Icon name="plus" size={15} />
+                </button>
+              </div>
+            )}
           </div>
           {item.bulk && (
             <div className="d-qty-row">
@@ -394,19 +580,6 @@ export function BuyBox({
               )}
             </p>
           ) : null}
-          {stock && (
-            <p className="d-pdp-stock" role="status">
-              {stock}
-              {atCap && (
-                <>
-                  {" "}
-                  <a data-wa-source="Product: need more than in stock" href={waLink(`Hi Minimo, I need more than ${item.max} × ${item.name}${item.detail ? ` (${item.detail})` : ""}. Can you arrange more?`)} target="_blank" rel="noopener">
-                    Need more? Ask us on WhatsApp
-                  </a>
-                </>
-              )}
-            </p>
-          )}
         </div>
       )}
 
@@ -430,40 +603,40 @@ export function BuyBox({
       ) : (
         <div className="d-pdp-cta-row d-pdp-cta-row--pair" ref={ctaRef}>
           {inCart ? (
-            <>
-              <Link className="d-addcart d-addcart--in" href="/cart" aria-label={`In your cart: ${inCart.qty}. View cart`}>
-                <Icon name="check" size={15} /> In cart · View
-              </Link>
-              <Link className="d-liquid-btn d-liquid-btn--buy d-pdp-checkout is-flowing" href="/cart?buy=1" aria-label={`Buy now: ${inCart.qty} in your cart`}>
-                <span className="d-pdp-dock-flow" />
-                <span className="d-liquid-btn-label">
-                  <Icon name="sparkle" size={16} /> Buy now
-                </span>
-              </Link>
-            </>
+            <Stepper qty={inCart.qty} what={item.name} set={set} />
           ) : (
-            <>
-              <button type="button" className="d-addcart" onClick={addNow}>
-                Add to cart
-              </button>
-              <button
-                type="button"
-                className="d-liquid-btn d-liquid-btn--buy"
-                onClick={() => {
-                  add(line());
-                  router.push("/cart?buy=1");
-                }}
-              >
-                <span className="d-liquid-btn-lens" />
-                <span className="d-liquid-btn-edge" />
-                <span className="d-liquid-btn-label">
-                  <Icon name="sparkle" size={16} /> Buy now
-                </span>
-              </button>
-            </>
+            <button type="button" className="d-addcart" onClick={addNow}>
+              <Icon name="bag" size={18} /> Add to cart
+            </button>
           )}
+          <button type="button" className="d-liquid-btn d-liquid-btn--buy" onClick={buyNow} disabled={starting} aria-busy={starting}>
+            <span className="d-liquid-btn-label">
+              {starting ? (
+                "Processing"
+              ) : (
+                <>
+                  <Icon name="bolt" size={16} /> Buy Now
+                  <PayMarks />
+                </>
+              )}
+            </span>
+          </button>
         </div>
       )}
+      {!soldOut && stock && (
+        <p className="d-pdp-stock" role="status">
+          {stock}
+          {atCap && (
+            <>
+              {" "}
+              <a data-wa-source="Product: need more than in stock" href={waLink(`Hi Minimo, I need more than ${item.max} × ${item.name}${item.detail ? ` (${item.detail})` : ""}. Can you arrange more?`)} target="_blank" rel="noopener">
+                Need more? Ask us on WhatsApp
+              </a>
+            </>
+          )}
+        </p>
+      )}
+      {!soldOut && <PayStrip />}
       <a className="d-pdp-ask" data-wa-source="Product: ask on WhatsApp" href={waLink(`Hi Minimo, I'd like ${qn} × ${item.name}.`)} target="_blank" rel="noopener">
         Ask on WhatsApp
       </a>
@@ -484,52 +657,54 @@ export function BuyBox({
       <PromiseTiles className="d-pdp-promise--main" fast={item.fast} />
 
       {!soldOut && (
-        // The sticky bar: the same two buttons as above, while those are off screen.
+        // The sticky bar: the photo and the same two buttons as above, while those are off screen.
         <div className={`d-pdp-sticky ${float ? "show" : ""}`} aria-hidden={!float} inert={!float}>
-          <span className="d-pdp-sticky-price">
-            <strong>{inr(now * qn)}</strong>
-            <small>{inCart ? `${inCart.qty} in cart` : qn > 1 ? `${qn} × ${inr(now)}` : unit}</small>
-          </span>
+          <span className="d-pdp-sticky-pic">{item.image && <SafeImg src={item.image} alt="" loading="lazy" decoding="async" />}</span>
           {inCart ? (
-            <Link className="d-addcart" href="/cart">
-              View cart
-            </Link>
+            <Stepper qty={inCart.qty} what={item.name} set={set} />
           ) : (
             <button type="button" className="d-addcart" onClick={addNow}>
               Add to cart
             </button>
           )}
-          {inCart ? (
-            <Link className="d-liquid-btn d-liquid-btn--buy" href="/cart?buy=1">
-              <span className="d-liquid-btn-label">
-                <Icon name="sparkle" size={15} /> Buy now
-              </span>
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="d-liquid-btn d-liquid-btn--buy"
-              onClick={() => {
-                add(line());
-                router.push("/cart?buy=1");
-              }}
-            >
-              <span className="d-liquid-btn-label">
-                <Icon name="sparkle" size={15} /> Buy now
-              </span>
-            </button>
-          )}
+          <button type="button" className="d-liquid-btn d-liquid-btn--buy" onClick={buyNow} disabled={starting}>
+            <span className="d-liquid-btn-label">
+              {starting ? (
+                "Processing"
+              ) : (
+                <>
+                  <Icon name="bolt" size={15} /> Buy Now
+                </>
+              )}
+            </span>
+          </button>
         </div>
       )}
     </div>
   );
 }
 
-export type Pair = { sku: string; name: string; price: number; img: string; href: string; cap: number };
+/** Takes the Add to cart button's place once the item is in the cart; the number can be typed too. */
+function Stepper({ qty, what, set }: { qty: number; what: string; set: (n: number) => void }) {
+  return (
+    <div className="d-qstep d-qstep--slot" role="group" aria-label={`Quantity of ${what} in your cart`}>
+      <button type="button" onClick={() => set(qty - 1)} aria-label={qty > 1 ? "One less" : "Remove from cart"}>
+        <Icon name="minus" size={16} />
+      </button>
+      <input inputMode="numeric" value={qty} onChange={(e) => set(Math.max(1, Number(e.target.value.replace(/\D/g, ""))))} aria-label="Quantity in your cart" />
+      <button type="button" onClick={() => set(qty + 1)} aria-label="One more">
+        <Icon name="plus" size={16} />
+      </button>
+    </div>
+  );
+}
 
 /** "Goes well with": tick the add-ons and add them in one go. */
-export function Pairs({ self, pairs }: { self: { name: string; price: number; img: string }; pairs: Pair[] }) {
-  const { cart, replace, toast, ready } = useShop();
+export function Pairs({ self, pairs }: { self: { name: string; price: number; img: string }; pairs: AddOn[] }) {
+  const { add, cart, ready, setPanel } = useShop();
+  const { suggest } = useCheckout();
+  // The cart panel offers these first while the shopper is on this page.
+  useEffect(() => suggest(pairs), [pairs, suggest]);
   // Nothing is ticked until the shopper picks it: add-ons are a choice, never a default.
   const [on, setOn] = useState<Set<string>>(() => new Set());
   // Add-ons already in the cart are marked as such and never added a second time.
@@ -601,24 +776,17 @@ export function Pairs({ self, pairs }: { self: { name: string; price: number; im
               <strong>{inr(total)}</strong>
             </p>
             {!picked.length && anyHeld ? (
-              <Link className="d-set-btn" href="/cart">
-                <span className="d-set-face">
-                  <Icon name="sparkle" size={14} /> Buy now
-                </span>
-              </Link>
+              <button type="button" className="d-set-btn" onClick={() => setPanel(true)}>
+                <span className="d-set-face">View cart</span>
+              </button>
             ) : (
             <button
               type="button"
               className="d-set-btn"
               disabled={!picked.length}
               onClick={() => {
-                const stamp = Date.now().toString(36);
-                const next = picked.reduce(
-                  (c, x) => addLine(c, { key: `product:${x.sku}:${stamp}`, kind: "product", ref: x.sku, name: x.name, price: x.price, qty: 1, image: x.img, parts: [{ sku: x.sku, qty: 1 }] }),
-                  cart,
-                );
-                replace(next);
-                toast(`${picked.length} add-on${picked.length === 1 ? "" : "s"} added to your cart`, { href: "/cart", label: "View cart" });
+                add(picked.map((x) => addOnLine(x)));
+                setOn(new Set());
               }}
             >
               <span className="d-set-face">

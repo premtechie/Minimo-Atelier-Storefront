@@ -11,6 +11,7 @@ import { WebAnalytics } from "@/components/web-analytics";
 import { SearchSheet } from "@/components/search-sheet";
 import { ShopProvider } from "@/components/shop-provider";
 import { AccountProvider } from "@/components/account-provider";
+import { CheckoutProvider } from "@/components/cart-drawer";
 import { ldJson, OG_IMAGE, siteGraph } from "@/lib/seo";
 import { SITE_URL } from "@/lib/whatsapp";
 import "./globals.css";
@@ -55,13 +56,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Suspense>
         <ShopProvider>
           <AccountProvider>
-            <a className="m-skip" href="#main">
-              Skip to content
-            </a>
-            {children}
-            <Footer />
-            <WaFab />
-            <SearchSheet />
+            <CheckoutProvider>
+              <a className="m-skip" href="#main">
+                Skip to content
+              </a>
+              {children}
+              <Footer />
+              <WaFab />
+              <SearchSheet />
+            </CheckoutProvider>
           </AccountProvider>
         </ShopProvider>
         <Clarity />

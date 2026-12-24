@@ -1,5 +1,8 @@
 "use client";
 
+import { COD_ON } from "@/lib/cod";
+import { FREE_DELIVERY_FROM } from "@/lib/merch";
+import { inr } from "@/lib/format";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -173,9 +176,19 @@ function Logo({ className }: { className?: string }) {
 }
 
 function CartButton({ className = "m-iconbtn" }: { className?: string }) {
-  const { count, ready } = useShop();
+  const { count, ready, setPanel } = useShop();
+  const path = usePathname();
   return (
-    <Link href="/cart" className={className} aria-label={`Cart${ready && count ? `, ${count} items` : ""}`}>
+    // A plain click slides the cart panel in; on the cart page itself, or in a new tab, it is a link.
+    <Link
+      href="/cart"
+      className={className}
+      onClick={(e) => {
+        if (path === "/cart" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        setPanel(true);
+      }}
+      aria-label={`Cart${ready && count ? `, ${count} items` : ""}`}>
       <Icon name="bag" size={20} />
       {ready && count > 0 && (
         <span className="m-dot" key={count}>
@@ -350,6 +363,40 @@ export function HomeHeader() {
   );
 }
 
+/** What the cocoa strip under the inner header says, in turn. */
+const STRIP: { lead: string; rest: string; sub: string }[] = [
+  { lead: "Free delivery", rest: "", sub: `On orders from ${inr(FREE_DELIVERY_FROM)}` },
+  ...(COD_ON ? [{ lead: "Cash on Delivery", rest: "available", sub: "Pay when it arrives" }] : [{ lead: "Packed in 48 hours", rest: "", sub: "Delivered across India" }]),
+];
+
+/**
+ * The strip takes turns between its messages every few seconds, fading the
+ * next one in. Cash on Delivery shows only while checkout offers it (COD_ON).
+ * It runs in the browser only, so pages stay static.
+ */
+function StripRotator() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (STRIP.length < 2) return;
+    const t = window.setInterval(() => {
+      if (!document.hidden) setI((n) => (n + 1) % STRIP.length);
+    }, 4000);
+    return () => window.clearInterval(t);
+  }, []);
+  const m = STRIP[i];
+  return (
+    <p className={`m-strip${COD_ON ? " m-strip--cod" : ""}`} aria-live="off">
+      <span className="m-strip-dot" aria-hidden="true" />
+      <span className="m-strip-msg" key={i}>
+        <b>{m.lead}</b>
+        {m.rest && <span>{m.rest}</span>}
+        <span className="m-strip-sep" aria-hidden="true">·</span>
+        <span className="m-strip-sub">{m.sub}</span>
+      </span>
+    </p>
+  );
+}
+
 /** Inner pages: compact sticky header and the cocoa strip under it. */
 export function InnerHeader() {
   const [open, setOpen] = useState(false);
@@ -384,12 +431,7 @@ export function InnerHeader() {
             </button>
           </div>
         </div>
-        <p className="m-strip">
-          <span className="m-strip-dot" aria-hidden="true" />
-          <b>Ships in 24 hours</b>
-          <span className="m-strip-sep" aria-hidden="true">·</span>
-          <span className="m-strip-sub">Delivered across India</span>
-        </p>
+        <StripRotator />
         <Menu open={open} onClose={() => setOpen(false)} />
       </header>
     </>

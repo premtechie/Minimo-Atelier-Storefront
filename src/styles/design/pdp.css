@@ -207,28 +207,57 @@
 }
 .d-section-title { font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 28px); font-weight: 600; color: var(--brand); margin: 6px 0px 0px; letter-spacing: var(--tracking-tight); line-height: 1.2; }
 .d-story { background: var(--bg-sunken); }
-.d-story-inner { max-width: var(--container); margin: 0px auto; padding: 48px 16px 52px; display: grid; gap: 32px; }
-@media (min-width: 900px) {
-  .d-story-inner { grid-template-columns: minmax(0px, 1.2fr) minmax(0px, 1fr); gap: 72px; padding: 72px 24px; align-items: start; }
-}
+.d-story-inner { max-width: var(--container); margin: 0px auto; padding: 40px 16px 48px; display: grid; gap: 28px; }
+.d-story-pic { aspect-ratio: 1; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-sunken); }
+.d-story-pic:not(:has(img)) { display: none; }
+.d-story-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .d-story-text .d-eyebrow { margin: 0px 0px 12px; }
-.d-story-lede { margin: 0px; max-width: 34ch; font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 26px); font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; color: var(--brand); text-wrap: pretty; }
-.d-story-body { margin: 14px 0px 0px; max-width: 60ch; font-size: 15px; line-height: 1.7; color: var(--fg-soft); }
-.d-story-desc .d-story-body { white-space: normal; }
-.d-story-list { list-style: disc; margin: 14px 0px 0px; padding: 0px 0px 0px 20px; max-width: 60ch; display: grid; gap: 6px; font-size: 15px; line-height: 1.6; color: var(--fg-soft); }
-.d-story-list li::marker { color: var(--mm-brand-soft); }
+.d-story-lede { margin: 0px; max-width: 24ch; font-family: var(--font-display); font-size: clamp(24px, 3vw, 38px); font-weight: 600; line-height: 1.25; letter-spacing: var(--tracking-tight); color: var(--brand); text-wrap: balance; }
+.d-story-inner--text .d-story-lede { max-width: 34ch; }
+.d-story-body { margin: 14px 0px 0px; max-width: 52ch; font-size: 15.5px; line-height: 1.7; color: var(--fg-soft); }
 .d-story-points { list-style: none; margin: 24px 0px 0px; padding: 0px; display: grid; gap: 12px; }
 .d-story-points li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--fg); }
-.d-story-tick { flex-shrink: 0; width: 22px; height: 22px; margin-top: 0px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-elev); border: 1px solid var(--mm-primary-200); color: var(--brand); }
-.d-specs { margin: 0px; display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 12px; }
-.d-spec { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius-lg); }
-.d-spec-icon { color: var(--mm-brand-soft); margin-bottom: 8px; }
-@media (max-width: 899.98px) {
-  .d-spec { padding: 14px 16px; }
-  .d-spec-icon { margin-bottom: 4px; }
+.d-story-tick { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-elev); border: 1px solid var(--mm-primary-200); color: var(--brand); }
+/* Selling points, each beside a photo; the sides swap row by row on a computer. */
+.d-love-inner { max-width: var(--container); margin: 0px auto; padding: 48px 16px 8px; }
+.d-love-row { margin-top: 28px; display: grid; gap: 18px; }
+.d-love-title { margin: 0px; max-width: 18ch; font-family: var(--font-display); font-size: clamp(21px, 2.6vw, 32px); font-weight: 600; line-height: 1.25; letter-spacing: var(--tracking-tight); color: var(--brand); text-wrap: balance; }
+.d-love-title + .d-story-body { margin-top: 10px; max-width: 40ch; }
+.d-love .d-story-points { margin-top: 36px; padding: 24px 20px; background: var(--brand-tint); border-radius: var(--radius-lg); }
+@media (min-width: 900px) {
+  .d-story-inner { padding: 64px 24px; }
+  .d-story-inner:not(.d-story-inner--text), .d-love-row { grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 80px; align-items: center; }
+  .d-love-inner { padding: 72px 24px 8px; }
+  .d-love-row { margin-top: 40px; }
+  .d-love-row:nth-of-type(odd) .d-story-pic { order: 1; }
+  .d-love .d-story-points { margin-top: 56px; padding: 32px 36px; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 16px 48px; }
 }
-.d-spec dt { font-size: 12px; color: var(--fg-muted); }
-.d-spec dd { margin: 0px; font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--brand); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Details, care, wrapping, delivery: one fold each. */
+.d-facts-inner { max-width: var(--container); margin: 0px auto; padding: 32px 16px 40px; }
+.d-fact { border-bottom: 1px solid var(--line); }
+.d-fact:last-child { border-bottom: 0px; }
+.d-fact summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 20px 0px; font-size: 16px; font-weight: 500; color: var(--brand); }
+.d-fact summary::-webkit-details-marker { display: none; }
+.d-fact summary svg { flex-shrink: 0; color: var(--mm-brand-soft); }
+.d-fact summary:focus-visible { outline: none; box-shadow: var(--shadow-ring); border-radius: var(--radius-lg); }
+.d-fact .d-fact-sign { margin-left: auto; transition: transform var(--dur-2) var(--ease-out); }
+.d-fact[open] .d-fact-sign { transform: rotate(45deg); }
+.d-fact-body { padding: 0px 0px 24px 34px; font-size: 15px; line-height: 1.65; color: var(--fg-soft); }
+.d-fact-body p { margin: 0px; max-width: 75ch; }
+.d-fact-body p + p { margin-top: 10px; }
+.d-fact-body ul { margin: 0px; padding-left: 18px; display: grid; gap: 6px; }
+.d-fact-body li::marker { color: var(--mm-brand-soft); }
+.d-fact-rows { margin: 0px; display: grid; gap: 0px 56px; }
+.d-fact-rows > div { display: grid; grid-template-columns: 108px minmax(0px, 1fr); gap: 12px; padding: 10px 0px; border-top: 1px solid var(--line); }
+.d-fact-rows dt { color: var(--fg-muted); }
+.d-fact-rows dd { margin: 0px; color: var(--fg); overflow-wrap: anywhere; }
+@media (min-width: 900px) {
+  .d-facts-inner { padding: 56px 24px; }
+  .d-fact-rows { grid-template-columns: repeat(2, minmax(0px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .d-fact .d-fact-sign { transition: none; }
+}
 .d-care-inner { max-width: var(--container); margin: 0px auto; padding: 48px 16px; }
 @media (min-width: 900px) {
   .d-care-inner { padding: 64px 24px; }
@@ -244,15 +273,16 @@
 .d-care-list li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .d-care-icon { width: 56px; height: 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); border: 1px solid var(--mm-primary-100); color: var(--brand); }
 .d-care-label { font-size: 12.5px; line-height: 1.35; color: var(--fg-soft); max-width: 13ch; text-wrap: balance; }
+.d-care-note { margin: 28px auto 0px; max-width: 60ch; text-align: center; font-size: 14px; line-height: 1.6; color: var(--fg-soft); text-wrap: balance; }
 .d-faq { border-top: 1px solid var(--line); }
-.d-faq-list { margin-top: 20px; max-width: 720px; }
+.d-faq-list { margin-top: 20px; }
 .d-faq-item { border-bottom: 1px solid var(--line); }
 .d-faq-item:last-child { border-bottom: 0px; }
 .d-faq-item summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0px; font-size: 15px; color: var(--brand); font-weight: 500; }
 .d-faq-item summary::-webkit-details-marker { display: none; }
 .d-faq-item summary svg { color: var(--mm-brand-soft); flex-shrink: 0; transition: transform var(--dur-2,.2s) var(--ease-out); }
 .d-faq-item[open] summary svg { transform: rotate(180deg); }
-.d-faq-item p { margin: 0px 0px 16px; font-size: 14px; line-height: 1.6; color: var(--fg-soft); }
+.d-faq-item p { margin: 0px 0px 16px; max-width: 75ch; font-size: 14px; line-height: 1.6; color: var(--fg-soft); }
 .d-related { border-top: 1px solid var(--line); }
 .d-related-inner { max-width: var(--container); margin: 0px auto; padding: 48px 16px 56px; }
 @media (min-width: 900px) {
@@ -414,9 +444,6 @@
 .d-rev-note { margin: 0; font-size: 13px; color: var(--fg-muted); }
 .d-pdp-pairs { border-top: 1px solid var(--line); }
 .d-pdp-pairs .d-set { margin: 0 auto; }
-/* The icon sits inside the term (a dl may only hold dt and dd); the column layout is unchanged. */
-.d-spec dt { display: flex; flex-direction: column; gap: 2px; }
-.d-spec dt .d-spec-icon { height: 27px; } /* the design's inline icon line box */
 
 /* PDP checkout state after adding (ported from the design). */
 @keyframes d-dock-flow { 0% { opacity: 0; background-position: 120% 0px; }
@@ -517,9 +544,6 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
 @media (max-width: 899px) {
   .d-pdp-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(74, 46, 34, 0.08); translate: 0 110%; transition: translate var(--dur-3) var(--ease-out); }
   .d-pdp-sticky.show { translate: 0 0; }
-  .d-pdp-sticky-price { display: flex; flex-direction: column; gap: 2px; padding-right: 4px; min-width: 0; }
-  .d-pdp-sticky-price strong { font: 600 16px/1.1 var(--font-sans); color: var(--price); font-variant-numeric: tabular-nums; }
-  .d-pdp-sticky-price small { font-size: 11px; color: var(--fg-muted); white-space: nowrap; }
   .d-pdp-sticky .d-addcart, .d-pdp-sticky .d-liquid-btn { height: 46px; width: 100%; min-width: 0; padding: 0 10px; font-size: 14.5px; white-space: nowrap; }
   .d-pdp-sticky .d-liquid-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand); font-weight: 600; text-decoration: none; }
   .d-pdp-sticky .d-liquid-btn-label { display: inline-flex; align-items: center; gap: 6px; }
@@ -558,3 +582,113 @@ a.d-addcart { display: inline-flex; align-items: center; justify-content: center
 @media (prefers-reduced-motion: reduce) {
   .d-pdp-cta-row--pair .d-liquid-btn.d-liquid-btn--buy, .d-pdp-sticky .d-liquid-btn.d-liquid-btn--buy { animation: none; --d-run: 300deg; }
 }
+
+/* ── Buy box, shop-counter layout: price, offer ticket, two buttons, pay strip ── */
+.d-pdp-off { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--ok-tint); color: var(--ok); font: 500 14px/1 var(--ff-badge); align-self: center; }
+.d-pdp-now { font-size: 30px; color: var(--brand); }
+.d-pdp-tax { margin: -6px 0 6px !important; font-size: 13px; color: var(--fg-muted); }
+.d-pdp-attr { margin: 4px 0 0 !important; font-size: 14px; color: var(--fg-soft); }
+.d-pdp-attr b { font-weight: 400; color: var(--fg); }
+
+/* The offer ticket: notched like a coupon, its tag dashed like a stamp. */
+.d-offer { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; max-width: 460px; padding: 14px 14px 14px 12px; border-radius: var(--r-lg); background: var(--bg-elev); box-shadow: var(--sh-sm); }
+.d-offer::before, .d-offer::after { content: ""; position: absolute; left: 67px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); }
+.d-offer::before { top: -7px; box-shadow: inset 0 -1px 2px rgba(43, 29, 22, 0.08); }
+.d-offer::after { bottom: -7px; box-shadow: inset 0 1px 2px rgba(43, 29, 22, 0.08); }
+.d-offer-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--brand-tint); color: var(--brand); }
+.d-offer-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; border-left: 1px dashed var(--line-strong); padding-left: 14px; }
+.d-offer-eyebrow { font: 500 11px/1.3 var(--ff-badge); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-muted); }
+.d-offer-title { font: 500 17px/1.2 var(--ff-display); color: var(--brand); text-transform: uppercase; white-space: nowrap; letter-spacing: 0.01em; }
+.d-offer-sub { font-size: 14px; color: var(--fg-soft); }
+.d-offer-tag { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border-radius: var(--r-sm); border: 1.5px dashed var(--line-strong); color: var(--fg-soft); font: 500 14px/1 var(--ff-badge); white-space: nowrap; }
+.d-offer.is-on .d-offer-tag { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
+
+/* Add to cart is the filled brand pill; Buy Now is the darker cocoa pill with the ways to pay. */
+.d-pdp-cta-row.d-pdp-cta-row--pair { grid-template-columns: 1fr 1.35fr; gap: 10px; }
+.d-pdp-cta-row--pair .d-addcart:not(.d-addcart--in) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 12px; background: var(--brand); color: #fff; box-shadow: var(--sh-sm); }
+@media (hover: hover) and (pointer: fine) {
+  .d-pdp-cta-row--pair .d-addcart:not(.d-addcart--in):hover { background: var(--brand-hover); }
+}
+.d-pdp-cta-row--pair .d-liquid-btn.d-liquid-btn--buy { height: 52px; padding: 0 10px;
+  background:
+    linear-gradient(var(--cocoa-900), var(--cocoa-900)) padding-box,
+    conic-gradient(from var(--d-run), var(--cocoa-900) 0deg, var(--cocoa-900) 200deg, #f3c58f 250deg, #fff4e3 290deg, #e7a46a 320deg, var(--cocoa-900) 360deg) border-box; }
+.d-liquid-btn--buy .d-liquid-btn-label { display: inline-flex; align-items: center; gap: 6px; }
+.d-paymarks { display: inline-flex; margin-left: 4px; }
+.d-paymarks i { display: grid; place-items: center; position: relative; width: 23px; height: 23px; margin-left: -2px; border-radius: 50%; background: var(--bg-elev); color: var(--brand); border: 1px solid var(--cocoa-900); font: 700 9px/1 var(--ff-badge); font-style: normal; letter-spacing: -0.02em; }
+.d-paymarks i:first-child { margin-left: 0; z-index: 3; }
+.d-paymarks i:nth-child(2) { z-index: 2; }
+.d-paymarks i:first-child { border: 0; }
+@media (max-width: 360px) { .d-paymarks { display: none; } }
+
+/* Under the buttons, pointing up at Buy Now. */
+.d-paystrip { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 460px; margin: 14px 0 0 !important; padding: 12px 14px; border-radius: var(--r-md); background: var(--brand-tint); font-size: 14px; color: var(--fg); }
+.d-paystrip::before { content: ""; position: absolute; top: -7px; right: 30%; width: 14px; height: 14px; background: var(--brand-tint); transform: rotate(45deg); border-radius: 2px; }
+.d-paystrip > span:first-child { min-width: 0; }
+.d-paystrip-by { display: inline-flex; align-items: center; gap: 4px; flex: none; font: 500 12px/1 var(--ff-badge); color: var(--brand); white-space: nowrap; }
+
+/* The sticky bar matches: filled Add to cart, dark Buy Now. */
+.d-pdp-sticky .d-addcart { background: var(--brand); color: #fff; box-shadow: none; }
+.dz .d-pdp-sticky a.d-addcart, .d-pdp-sticky a.d-addcart { color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .d-pdp-sticky .d-addcart:hover { background: var(--brand-hover); }
+}
+.d-pdp-sticky .d-liquid-btn.d-liquid-btn--buy {
+  background:
+    linear-gradient(var(--cocoa-900), var(--cocoa-900)) padding-box,
+    conic-gradient(from var(--d-run), var(--cocoa-900) 0deg, var(--cocoa-900) 200deg, #f3c58f 250deg, #fff4e3 290deg, #e7a46a 320deg, var(--cocoa-900) 360deg) border-box;
+}
+
+/* ---------- Add to cart, offers and photos as on Bluebee, Dec 2026 ---------- */
+/* The stepper that takes Add to cart's place once the item is in the cart. */
+.d-qstep.d-qstep--slot { display: flex; justify-content: space-between; height: 52px; margin: 0; }
+.d-qstep--slot button { width: 48px; }
+.d-qstep--slot input { flex: 1; min-width: 0; font-size: 16px; }
+.d-pdp-cta-row--pair .d-liquid-btn--buy:disabled, .d-pdp-sticky .d-liquid-btn--buy:disabled { background: var(--cocoa-300); color: #fff; animation: none; cursor: progress; }
+.d-pdp-ask { max-width: 460px; }
+.d-pdp-buybox > .d-pdp-ask:not(.d-pdp-custom) { display: flex; width: fit-content; margin-inline: max(0px, calc((min(100%, 460px) - 120px) / 2)); }
+.d-paystrip-by b { font-weight: 700; font-style: italic; }
+
+/* Offers: one ticket at a time, the next peeking in. */
+.d-offers { max-width: 460px; min-width: 0; }
+.d-offers-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: -6px -8px; padding: 6px 8px 12px; scroll-padding-inline: 8px; }
+.d-offers-rail::-webkit-scrollbar { display: none; }
+.d-offers-rail > .d-offer { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.d-offers-rail[data-many] > .d-offer { flex-basis: 90%; scroll-snap-align: start; }
+.d-offers-rail[data-many] > .d-offer:last-child { scroll-snap-align: end; }
+.d-offers-dots { display: flex; margin: 0 0 0 -7px; }
+.d-offers-dots button { position: relative; width: 20px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.d-offers-dots button::after { content: ""; position: absolute; left: 7px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--cocoa-300); transition: background var(--dur-2), scale var(--dur-2); }
+.d-offers-dots button.is-on::after { background: var(--brand); scale: 1.3; }
+@media (max-width: 380px) { .d-offers .d-offer { gap: 10px; } .d-offers .d-offer-title { font-size: 15px; } .d-offers .d-offer-tag { padding: 0 8px; font-size: 13px; } }
+
+/* How many of this colour or design are in the cart. */
+.d-var-count { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--brand); color: #fff; border: 2px solid var(--bg); font: 700 11px/16px var(--ff-badge); text-align: center; z-index: 1; }
+.d-var-opt--img { overflow: visible; }
+
+/* The sticky bar: photo, Add to cart or the stepper, Buy Now. */
+.d-pdp-sticky .d-qstep--slot { height: 46px; }
+.d-pdp-sticky .d-qstep--slot button { width: 40px; }
+.d-pdp-sticky-pic { display: block; width: 46px; height: 46px; border-radius: var(--r-md); overflow: hidden; background: var(--bg-sunken); }
+.d-pdp-sticky-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Share, under the heart; a tap on a photo opens it full screen. */
+.d-gal-slide { cursor: zoom-in; }
+.d-zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(43, 29, 22, 0.94); overflow: hidden; touch-action: pan-y pinch-zoom; }
+.d-zoom[open] { display: grid; place-items: center; }
+.d-zoom::backdrop { background: rgba(43, 29, 22, 0.6); }
+.d-zoom img { max-width: 100vw; max-height: 100dvh; object-fit: contain; user-select: none; }
+.d-zoom .d-gal-count { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 16px; right: auto; bottom: auto; }
+.d-zoom-btn { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(43, 29, 22, 0.6); color: #fff; cursor: pointer; }
+.d-zoom-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.d-zoom-x { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
+.d-zoom-prev { left: 12px; top: calc(50% - 22px); }
+.d-zoom-next { right: 12px; top: calc(50% - 22px); }
+@media (prefers-reduced-motion: reduce) { .d-offers-rail { scroll-behavior: auto; } }
+.d-gal-share { position: absolute; top: 62px; right: 14px; z-index: 3; background: rgba(252, 252, 252, 0.9); color: var(--brand); box-shadow: var(--shadow-sm); width: 40px; height: 40px; }
+@media (max-width: 599px) { .d-paystrip-by > span { display: none; } .d-paystrip { font-size: 13px; } }
+/* The category and the badge share a line. */
+.d-pdp-topline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.d-pdp-topline .d-eyebrow { margin: 0; }
+.d-pdp-topline .d-pdp-badge { display: inline-flex; align-items: center; gap: 4px; }
+.d-pdp-topline .d-pdp-badge svg { color: var(--amber); }

@@ -1,7 +1,10 @@
 import type { ApiCatalogue, Pack, Product, ResolvedPack, Section } from "./types";
 import { cardArtFor, COMBO_RATE, cutoutFor, herGroupFor, PACKS, roleFor, sectionsFor, tabFor } from "./merch";
-import { productHref } from "./format";
 import { pairCandidates } from "./pairings";
+import type { CartExtras } from "./cart";
+import { addOn, stockCap } from "./add-on";
+
+export { stockCap };
 
 export type Store = {
   ok: boolean;
@@ -47,17 +50,6 @@ export function toProduct(api: ApiCatalogue["products"][number]): Product {
     tab: tabFor(p.category_slug),
     herGroup: herGroupFor(p.category_slug),
   };
-}
-
-/**
- * What a shopper may order of one product: what the admin says one order can
- * take, or with an older admin, a few left means exactly that many.
- */
-export function stockCap(p: Pick<Product, "availability" | "left" | "max_qty">) {
-  if (p.availability === "out_of_stock") return 0;
-  if (typeof p.max_qty === "number") return Math.max(0, Math.floor(p.max_qty));
-  if (p.availability === "few_left") return p.left ?? 1;
-  return Infinity;
 }
 
 export function resolvePack(pack: Pack, bySku: Map<string, Product>): ResolvedPack | null {
@@ -119,5 +111,16 @@ export function pairsFor(store: Store, opts: { skip: Set<string>; bags: number; 
     const sameTab = opts.tab ? pool.filter((p) => p.tab === opts.tab) : [];
     picks = [...bags, ...featured(sameTab.length >= opts.extras ? sameTab : pool).slice(0, opts.extras)];
   }
-  return picks.map((p) => ({ sku: p.sku, name: p.name, price: p.price, img: (p.photoUrl ?? p.art)!, href: productHref(p.sku), cap: stockCap(p) }));
+  return picks.map(addOn);
+}
+
+/** What the cart panel needs from today's catalogue: every product's price and stock, and what to offer beside the cart. */
+export function cartExtras(store: Store): CartExtras {
+  const items: CartExtras["items"] = {};
+  for (const p of store.products) {
+    const cap = stockCap(p);
+    items[p.sku] = [p.price, Number.isFinite(cap) ? cap : null, p.mrp && p.mrp > p.price ? p.mrp : null];
+  }
+  const single = featured(store.live.filter((p) => !!p.photoUrl && !p.sections.includes("return-gifts") && p.category_slug !== "gift-hampers" && stockCap(p) > 0)).slice(0, 8);
+  return { items, pairs: [...single.map(addOn), ...pairsFor(store, { skip: new Set(), bags: 1, extras: 5 })] };
 }

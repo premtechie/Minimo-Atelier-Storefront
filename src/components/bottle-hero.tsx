@@ -1,5 +1,7 @@
 "use client";
 
+import { addOnLine } from "@/lib/cart";
+import { addOn } from "@/lib/add-on";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { inr, productHref } from "@/lib/format";
@@ -181,20 +183,7 @@ export function BottleHero({ items }: { items: Product[] }) {
             className="m-hero-add"
             aria-label={`Add ${p.name} to cart`}
             onClick={() =>
-              add(
-                {
-                  key: `product:${p.sku}:${Date.now().toString(36)}`,
-                  kind: "product",
-                  ref: p.sku,
-                  name: p.name,
-                  price: p.price,
-                  qty: 1,
-                  image: p.photoUrl ?? p.art,
-                  parts: [{ sku: p.sku, qty: 1 }],
-                  bulk: p.sections.includes("return-gifts"),
-                },
-                `Added ${p.name}`,
-              )
+              add(addOnLine(addOn(p)))
             }
           >
             <Icon name="bag" size={18} />

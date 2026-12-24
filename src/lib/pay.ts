@@ -20,7 +20,7 @@ export const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
 
 const CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
 
-type RzpResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+export type RzpResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RzpInstance = { open: () => void; on: (ev: string, fn: (r: unknown) => void) => void };
 type RzpCtor = new (opts: Record<string, unknown>) => RzpInstance;
 
@@ -150,6 +150,7 @@ export type MagicLine = { name: string; qty: number; parts: { sku: string; qty: 
 
 export type MagicResult =
   | { state: "paid"; order: Order }
+  | { state: "redirected" }
   | { state: "refunded"; message: string }
   | { state: "closed" }
   | { state: "off" }
@@ -164,7 +165,7 @@ export type MagicResult =
 /** What we already know about a signed-in shopper, so Razorpay doesn't ask for it again. */
 export type MagicPrefill = { phone?: string; name?: string; email?: string | null };
 
-export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill }): Promise<MagicResult> {
+export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill; coupon?: string }): Promise<MagicResult> {
   const lines = input.lines.map((l) => ({ ...l, image: l.image ? new URL(l.image, window.location.origin).href : undefined }));
   const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note, source: orderSource() });
   const code = start.data.error?.code;
@@ -191,9 +192,8 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       show_coupons: true,
       // Their number (verified by our sign-in) goes straight in: Razorpay
       // looks up the addresses saved against it and lists them to pick from.
-      ...(input.prefill?.phone
-        ? { prefill: { contact: `+91${input.prefill.phone}`, ...(input.prefill.name ? { name: input.prefill.name } : {}), ...(input.prefill.email ? { email: input.prefill.email } : {}) } }
-        : {}),
+      // A coupon applied in our cart panel is applied again by Razorpay, which asks the admin.
+      prefill: magicPrefill(input.prefill, input.coupon),
       name: "Minimo Atelier",
       image: `${window.location.origin}/icon.png`,
       theme: { color: "#65412F" },
@@ -215,6 +215,68 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
     });
     rzp.open();
   });
+}
+
+/*
+ * Razorpay's full page used to be how phones paid (a form post to
+ * api.razorpay.com that came back through /api/checkout/magic/return). Phones
+ * use the pop-up, as computers do, but a shopper who
+ * started on the full page before this change can still come back to the
+ * cart with its result, so the cart still reads it.
+ */
+const PENDING = "minimo-magic-pending";
+
+/** Razorpay's prefill: the signed-in shopper's details and the cart panel's coupon. */
+export function magicPrefill(prefill?: MagicPrefill, coupon?: string): Record<string, string> {
+  return {
+    ...(prefill?.phone ? { contact: `+91${prefill.phone}`, ...(prefill.name ? { name: prefill.name } : {}), ...(prefill.email ? { email: prefill.email } : {}) } : {}),
+    ...(coupon ? { coupon_code: coupon } : {}),
+  };
+}
+
+/** What Razorpay's full page sent back, read once from the cart's address (#rzp=...), and the checkout it belongs to. */
+export type MagicReturn = { token: string; outcome: "paid"; payment: RzpResponse } | { token: string | null; outcome: "failed" };
+
+export function readMagicReturn(hash: string, store: Pick<Storage, "getItem" | "removeItem"> | null = safeLocal()): MagicReturn | null {
+  const m = /(?:^#|&)rzp=([^&]*)/.exec(hash);
+  if (!m) return null;
+  let token: string | null = null;
+  try {
+    const p = JSON.parse(store?.getItem(PENDING) || "null") as { token?: string } | null;
+    token = p?.token ?? null;
+  } catch {
+    token = null;
+  }
+  let v: unknown = null;
+  try {
+    v = JSON.parse(decodeURIComponent(m[1]));
+  } catch {
+    v = m[1];
+  }
+  const r = v as Partial<RzpResponse> | null;
+  if (token && r && typeof r === "object" && r.razorpay_payment_id && r.razorpay_order_id && r.razorpay_signature) {
+    store?.removeItem(PENDING);
+    return { token, outcome: "paid", payment: { razorpay_payment_id: r.razorpay_payment_id, razorpay_order_id: r.razorpay_order_id, razorpay_signature: r.razorpay_signature } };
+  }
+  return { token, outcome: "failed" };
+}
+
+function safeLocal(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Finishes a full-page Magic payment the way the pop-up's handler does. */
+export async function finishMagic(token: string, r: RzpResponse): Promise<MagicResult> {
+  const v = await post("/api/checkout/magic/verify", { token, ...r });
+  const order = v.data.order as Order | undefined;
+  if (v.data.outcome === "refunded")
+    return { state: "refunded", message: "We couldn't make your order (a piece may have just sold out), so your payment is on its way back to you. Nothing is owed." };
+  if (v.res.ok && order) return { state: "paid", order };
+  return { state: "error", message: v.data.error?.message || "We're confirming your payment. It will show under your orders shortly.", opened: true };
 }
 
 /**

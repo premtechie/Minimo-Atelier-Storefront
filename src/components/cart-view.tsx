@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   addLine,
+  addOnLine,
   cartTotals,
   couponSaving,
   freeDelivery,
   mrpGross,
+  type AddOn,
   type AppliedCoupon as Applied,
+  lineName,
   lineRate,
+  magicLines,
   lineTotal,
   shortages,
   unitPrice,
@@ -31,6 +35,9 @@ import {
   payMagic,
   payOrder,
   dropUnpaid,
+  finishMagic,
+  readMagicReturn,
+  type MagicResult,
 } from "@/lib/pay";
 import { inr, plural } from "@/lib/format";
 import type { LiteItem } from "@/lib/lite";
@@ -56,6 +63,7 @@ import {
 import { useShop } from "./shop-provider";
 import { track } from "@/lib/analytics";
 import { metaInitiateCheckout, metaPurchase } from "@/lib/meta-pixel";
+import { COD_ON } from "@/lib/cod";
 import { FREE_DELIVERY_FROM } from "@/lib/merch";
 import { orderSource } from "@/lib/attribution";
 
@@ -70,14 +78,7 @@ const placedAt = () => Date.now();
  * once the shop confirms. There is no "order on WhatsApp, pay later".
  */
 
-export type CartPair = {
-  sku: string;
-  name: string;
-  price: number;
-  img: string;
-  cap: number;
-  filler: boolean;
-};
+export type CartPair = AddOn & { filler: boolean };
 
 type Delivery = "pickup" | "flat" | "hyd" | "india";
 /**
@@ -253,6 +254,34 @@ export function CartView({
   const [starting, setStarting] = useState(false);
   const [refunded, setRefunded] = useState("");
   const [magicToken, setMagicToken] = useState(() => newToken());
+  const leaving = useRef(false);
+  // What happens once Razorpay has the payment, from the pop-up or the full page.
+  const afterMagic = (r: MagicResult, token: string) => {
+    if (r.state === "closed" || r.state === "redirected" || r.state === "off" || r.state === "sign_in") return;
+    if (r.state === "refunded") {
+      setMagicToken(newToken());
+      track("payment_refunded");
+      return setRefunded(r.message);
+    }
+    if (r.state === "error") {
+      track("payment_failed");
+      return toast(r.message, { href: "/orders", label: "Your orders" });
+    }
+    const saved: SavedOrder = {
+      number: r.order.number,
+      token,
+      at: placedAt(),
+      images: live.map((l) => l.image),
+      order: r.order,
+    };
+    rememberOrder(saved);
+    setMagicToken(newToken());
+    track("order_placed", { delivery: r.order.delivery });
+    track("order_paid");
+    metaPurchase(r.order.number, r.order.total, live.length);
+    clear();
+    setPlaced(saved);
+  };
   const startCheckout = async () => {
     if (blocked || starting) return;
     metaInitiateCheckout(t.total, live.length);
@@ -262,50 +291,48 @@ export function CartView({
     try {
       const r = await payMagic({
         token: magicToken,
+        coupon: saving > 0 ? applied!.code : undefined,
         gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
         prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
-        lines: live.map((l) => ({
-          name: lineName(l),
-          qty: l.qty,
-          parts: l.parts,
-          note: l.note,
-          detail: l.kind === "build" ? l.detail : undefined,
-          bulk: l.bulk !== false,
-          ...(l.combo ? { combo: true } : {}),
-          image: l.image,
-        })),
+        lines: magicLines(live),
       });
+      if (r.state === "redirected") return void (leaving.current = true);
       if (r.state === "off" || (r.state === "error" && !r.opened))
         return setSheet(true);
       if (r.state === "sign_in") return openSignIn({ reason: "checkout" });
-      if (r.state === "closed") return;
-      if (r.state === "refunded") {
-        setMagicToken(newToken());
-        track("payment_refunded");
-        return setRefunded(r.message);
-      }
-      if (r.state === "error") {
-        track("payment_failed");
-        return toast(r.message, { href: "/orders", label: "Your orders" });
-      }
-      const saved: SavedOrder = {
-        number: r.order.number,
-        token: magicToken,
-        at: placedAt(),
-        images: live.map((l) => l.image),
-        order: r.order,
-      };
-      rememberOrder(saved);
-      setMagicToken(newToken());
-      track("order_placed", { delivery: r.order.delivery });
-      track("order_paid");
-      metaPurchase(r.order.number, r.order.total, live.length);
-      clear();
-      setPlaced(saved);
+      afterMagic(r, magicToken);
     } finally {
-      setStarting(false);
+      if (!leaving.current) setStarting(false);
     }
   };
+  // The browser's own back button from Razorpay's page can restore this page
+  // as it was left, still "starting": let the shopper tap again.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      leaving.current = false;
+      setStarting(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+  // Back from Razorpay's full-page checkout (phones): finish the payment here.
+  useEffect(() => {
+    if (!ready) return;
+    const back = readMagicReturn(window.location.hash);
+    if (!back) return;
+    window.history.replaceState(null, "", "/cart");
+    if (back.outcome === "failed" || !back.token) return;
+    const token = back.token;
+    // Not cancelled on clean-up: the address is already cleared, so a second run finds nothing to do.
+    setTimeout(() => {
+      setStarting(true);
+      void finishMagic(token, back.payment)
+        .then((r) => afterMagic(r, token))
+        .finally(() => setStarting(false));
+    }, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
   // "Buy now" on a product lands here with ?buy=1 and goes straight to checkout.
   const buyNow = useRef(false);
   useEffect(() => {
@@ -353,9 +380,6 @@ export function CartView({
 
   return (
     <div className="d-cart-wrap">
-      <Link className="d-pdp-back d-cart-back" href="/shop/return-gifts">
-        <Icon name="arrowL" size={16} /> Back
-      </Link>
       <p className="d-eyebrow">Cart</p>
       <h1 className="d-h1 d-cart-title">
         Your cart{ready && n ? ` · ${plural(n, "item", "items")}` : ""}
@@ -413,6 +437,7 @@ export function CartView({
                   l={l}
                   href={hrefFor(l)}
                   cap={capFor(l, lookup)}
+                  mrp={mrpGross([l], lookup)}
                   setQty={setQty}
                   remove={remove}
                 />
@@ -426,39 +451,6 @@ export function CartView({
                 <h3 className="d-cart-section-title" id="h-sum">
                   Order summary
                 </h3>
-                {fd.ok && (
-                  <div className={fd.reached ? "d-unlock is-done" : "d-unlock"}>
-                    <span>
-                      {fd.reached ? (
-                        <>
-                          <Icon name="check" size={14} /> Free delivery
-                          across India
-                        </>
-                      ) : (
-                        <>
-                          Add <b>{inr(fd.left!)}</b> more for free delivery
-                        </>
-                      )}
-                    </span>
-                    <span
-                      className="d-unlock-bar"
-                      role="progressbar"
-                      aria-label="Progress to free delivery"
-                      aria-valuemin={0}
-                      aria-valuemax={FREE_DELIVERY_FROM}
-                      aria-valuenow={Math.min(
-                        FREE_DELIVERY_FROM,
-                        Math.round(t.total),
-                      )}
-                    >
-                      <span
-                        style={{
-                          width: `${Math.min(100, (t.total / FREE_DELIVERY_FROM) * 100)}%`,
-                        }}
-                      />
-                    </span>
-                  </div>
-                )}
                 <div className="d-sum-rows">
                   <div className="d-sum-row">
                     <span>Subtotal</span>
@@ -563,9 +555,15 @@ export function CartView({
                 <p className="d-sum-secure">
                   <Icon name="lock" size={13} />{" "}
                   {ONLINE_PAY
-                    ? "Pay securely by UPI or card"
+                    ? "Secure checkout by Razorpay"
                     : "Nothing charged now · Pay by UPI once we confirm"}
                 </p>
+                {ONLINE_PAY && (
+                  <p className="d-sum-ways">
+                    UPI · Credit &amp; Debit cards · Net banking
+                    {COD_ON && " · COD"}
+                  </p>
+                )}
                 {addons.length > 0 && (
                   <section className="d-cart-addons" aria-labelledby="h-addons">
                     <h4 className="d-set-title" id="h-addons">
@@ -596,19 +594,10 @@ export function CartView({
                             onClick={() => {
                               const qty = Math.max(
                                 1,
-                                Math.min(x.filler ? 10 : 1, x.cap),
+                                Math.min(x.filler ? 10 : 1, x.cap ?? Infinity),
                               );
                               replace(
-                                addLine(cart, {
-                                  key: `product:${x.sku}:${Date.now()}`,
-                                  kind: "product",
-                                  ref: x.sku,
-                                  name: x.name,
-                                  price: x.price,
-                                  qty,
-                                  image: x.img,
-                                  parts: [{ sku: x.sku, qty: 1 }],
-                                }),
+                                addLine(cart, { ...addOnLine(x), qty }),
                               );
                               toast(
                                 `Added ${qty > 1 ? `${qty} × ` : ""}${x.name}`,
@@ -622,13 +611,39 @@ export function CartView({
                     </ul>
                   </section>
                 )}
-                {MAGIC_PAY ? (
-                  <p className="d-coupon-msg is-note">
-                    Have a coupon? Apply it in the next step, along with your
-                    address and delivery.
-                  </p>
-                ) : (
-                  <>
+                {fd.ok && (
+                  <div className={fd.reached ? "d-unlock is-done" : "d-unlock"}>
+                    <span>
+                      {fd.reached ? (
+                        <>
+                          <Icon name="check" size={14} /> Free delivery
+                          across India
+                        </>
+                      ) : (
+                        <>
+                          Add <b>{inr(fd.left!)}</b> more for free delivery
+                        </>
+                      )}
+                    </span>
+                    <span
+                      className="d-unlock-bar"
+                      role="progressbar"
+                      aria-label="Progress to free delivery"
+                      aria-valuemin={0}
+                      aria-valuemax={FREE_DELIVERY_FROM}
+                      aria-valuenow={Math.min(
+                        FREE_DELIVERY_FROM,
+                        Math.round(t.total),
+                      )}
+                    >
+                      <span
+                        style={{
+                          width: `${Math.min(100, (t.total / FREE_DELIVERY_FROM) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                  </div>
+                )}
                     <form
                       className="d-coupon"
                       onSubmit={(e) => {
@@ -646,7 +661,7 @@ export function CartView({
                           if (applied) setApplied(null);
                           setCouponMsg("");
                         }}
-                        placeholder="Coupon code"
+                        placeholder="Enter coupon code"
                         aria-label="Coupon code"
                         autoComplete="off"
                         readOnly={checkingCoupon}
@@ -673,8 +688,6 @@ export function CartView({
                           : `Add ${inr(applied.min_bill - t.total)} more to use ${applied.code} (on orders of ${inr(applied.min_bill)} or more).`
                         : couponMsg}
                     </p>
-                  </>
-                )}
                 <div className="d-gift" data-on={gift ? "" : undefined}>
                   <button
                     className="d-gift-toggle"
@@ -779,9 +792,6 @@ export function CartView({
   );
 }
 
-const lineName = (l: CartLine) =>
-  l.kind === "pack" && !/pack$/i.test(l.name) ? `${l.name} pack` : l.name;
-
 function capFor(l: CartLine, lookup: PriceLookup) {
   return Math.min(
     ...l.parts.map((p) => Math.floor((lookup(p.sku)?.cap ?? 0) / p.qty)),
@@ -792,16 +802,20 @@ function Line({
   l,
   href,
   cap,
+  mrp,
   setQty,
   remove,
 }: {
   l: CartLine;
   href: string;
   cap: number;
+  /** What this line comes to at MRP, struck through when the shopper pays less. */
+  mrp: number;
   setQty: (k: string, q: number) => void;
   remove: (k: string) => void;
 }) {
   const rate = lineRate(l);
+  const was = Math.max(mrp, l.price * l.qty);
   const note = [
     l.note ? `Name: ${l.note}` : "",
     rate > 0 ? `${Math.round(rate * 100)}% bulk` : "",
@@ -831,13 +845,15 @@ function Line({
             {(l.kind === "build" || l.kind === "product") && l.detail && (
               <span className="d-ci-var">{l.detail}</span>
             )}
-            <span className="d-ci-var">
-              {inr(l.price)} {l.kind === "product" ? "each" : "per guest"}
-            </span>
+            {(l.qty > 1 || l.kind !== "product") && (
+              <span className="d-ci-var">
+                {inr(l.price)} {l.kind === "product" ? "each" : "per guest"}
+              </span>
+            )}
           </div>
           <div className="d-ci-price">
             <span className="d-price">{inr(lineTotal(l))}</span>
-            {rate > 0 && <s>{inr(l.price * l.qty)}</s>}
+            {was > lineTotal(l) && <s>{inr(was)}</s>}
           </div>
         </div>
         <div className="d-ci-ctl">
