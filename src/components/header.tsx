@@ -1,5 +1,6 @@
 "use client";
 
+import { COD_ON } from "@/lib/cod";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -360,12 +361,11 @@ export function HomeHeader() {
   );
 }
 
-/** Inner pages: compact sticky header and the cocoa strip under it. */
 /**
- * strip "cod": the product page's band says Cash on Delivery is open, only
- * where checkout really offers it (lib/cod.ts).
+ * Inner pages: compact sticky header and the cocoa strip under it. The strip
+ * says Cash on Delivery is open, but only while checkout offers it (COD_ON).
  */
-export function InnerHeader({ strip }: { strip?: "cod" } = {}) {
+export function InnerHeader() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   return (
@@ -398,7 +398,7 @@ export function InnerHeader({ strip }: { strip?: "cod" } = {}) {
             </button>
           </div>
         </div>
-        {strip === "cod" ? (
+        {COD_ON ? (
           <p className="m-strip m-strip--cod">
             <span className="m-strip-dot" aria-hidden="true" />
             <b>Cash on Delivery</b> <span>available</span>
@@ -408,7 +408,7 @@ export function InnerHeader({ strip }: { strip?: "cod" } = {}) {
         ) : (
           <p className="m-strip">
             <span className="m-strip-dot" aria-hidden="true" />
-            <b>Ships in 24 hours</b>
+            <b>Packed in 48 hours</b>
             <span className="m-strip-sep" aria-hidden="true">·</span>
             <span className="m-strip-sub">Delivered across India</span>
           </p>
