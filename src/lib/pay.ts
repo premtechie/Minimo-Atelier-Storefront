@@ -21,6 +21,26 @@ export const ONLINE_PAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "1";
 
 const CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
 
+const LIVE = "https://www.minimoatelier.in";
+
+/**
+ * Minimo's look in Razorpay's window: the small icon beside the name, and the
+ * logo on the grey sheet while it loads (theme.custom_loader_branding_url,
+ * drawn at the picture's own size). Razorpay's frame can't get past the
+ * preview's login, so the pictures always come from the live site; a preview
+ * uses the live logo at 256px, as its own copy may not be live yet.
+ */
+export function checkoutBrand(origin: string) {
+  return {
+    name: "Minimo Atelier",
+    image: `${LIVE}/icon.png`,
+    theme: {
+      color: "#65412F",
+      custom_loader_branding_url: origin === LIVE ? `${LIVE}/brand/checkout-loader.svg` : `${LIVE}/_next/image?url=%2Fbrand%2Flogo.png&w=256&q=75`,
+    },
+  };
+}
+
 export type RzpResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RzpInstance = { open: () => void; on: (ev: string, fn: (r: unknown) => void) => void };
 type RzpCtor = new (opts: Record<string, unknown>) => RzpInstance;
@@ -88,12 +108,10 @@ export async function payOrder(s: Pick<SavedOrder, "number" | "token">): Promise
       amount: pay.amount,
       currency: pay.currency,
       order_id: pay.order_id,
-      name: "Minimo Atelier",
+      ...checkoutBrand(window.location.origin),
       description: `Order ${pay.number}`,
-      image: `${window.location.origin}/icon.png`,
       prefill: pay.phone ? { contact: `+91${pay.phone}` } : {},
       notes: { order: pay.number },
-      theme: { color: "#65412F" },
       // Razorpay shows its own retry when a payment fails; closing it leaves the order awaiting payment.
       retry: { enabled: true, max_count: 3 },
       modal: {
@@ -202,9 +220,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       // looks up the addresses saved against it and lists them to pick from.
       // A coupon applied in our cart panel is applied again by Razorpay, which asks the admin.
       prefill: magicPrefill(input.prefill, input.coupon),
-      name: "Minimo Atelier",
-      image: `${window.location.origin}/icon.png`,
-      theme: { color: "#65412F" },
+      ...checkoutBrand(window.location.origin),
       modal: {
         confirm_close: true,
         ondismiss: () => {
