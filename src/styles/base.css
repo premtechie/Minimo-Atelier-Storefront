@@ -1300,9 +1300,9 @@ body:has(.st) .m-wafab {
   z-index: 2147483647;
   display: grid;
   place-items: center;
-  background: rgba(255, 250, 246, 0.6);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  background: rgba(226, 206, 190, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   touch-action: none;
   animation: pay-veil-in 0.25s ease-out;
   transition: opacity 0.3s ease-out;
@@ -1318,7 +1318,7 @@ body:has(.st) .m-wafab {
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .pay-veil {
-    background: rgba(255, 250, 246, 0.85);
+    background: rgba(239, 228, 220, 0.9);
   }
 }
 @keyframes pay-veil-in {
