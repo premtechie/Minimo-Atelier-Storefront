@@ -197,7 +197,8 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       currency: pay.currency,
       order_id: pay.order_id,
       one_click_checkout: true,
-      show_coupons: true,
+      // Coupons box hidden in the sheet (Minimo, 24 Dec): a code typed in our cart is still passed in prefill.
+      show_coupons: false,
       // Their number (verified by our sign-in) goes straight in: Razorpay
       // looks up the addresses saved against it and lists them to pick from.
       // A coupon applied in our cart panel is applied again by Razorpay, which asks the admin.
