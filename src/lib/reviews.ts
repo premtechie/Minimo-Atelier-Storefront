@@ -58,3 +58,12 @@ export function initialsOf(name: string) {
   const parts = name.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
   return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0]?.[0] ?? "")).toUpperCase();
 }
+
+/**
+ * The reviews for the cards beside the home carousel: only the ones checked
+ * against a sale (a website order or a bill number). Until there are some, the
+ * cards say store facts instead.
+ */
+export function heroReviews(reviews: FeaturedReview[], max = 8) {
+  return reviews.filter((r) => r.verified && r.rating >= 4 && r.body.trim().length > 0).slice(0, max);
+}

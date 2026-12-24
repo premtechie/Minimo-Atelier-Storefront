@@ -5,7 +5,9 @@ import { addOn } from "@/lib/add-on";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { inr, productHref } from "@/lib/format";
+import type { FeaturedReview } from "@/lib/reviews";
 import type { Product } from "@/lib/types";
+import { HeroQuotes } from "./hero-quotes";
 import { Icon } from "./icon";
 import { useShop } from "./shop-provider";
 
@@ -30,7 +32,7 @@ function cardStyle(i: number, cur: number, n: number): React.CSSProperties {
   return { "--x": x * sg, "--y": y, "--tilt": `${t * sg}deg`, "--scale": sc, opacity: op, zIndex: z, pointerEvents: a >= 3 ? "none" : undefined } as React.CSSProperties;
 }
 
-export function BottleHero({ items }: { items: Product[] }) {
+export function BottleHero({ items, reviews = [] }: { items: Product[]; reviews?: FeaturedReview[] }) {
   const [cur, setCur] = useState(0);
   const [drag, setDrag] = useState(0);
   const [touched, setTouched] = useState(false);
@@ -79,36 +81,7 @@ export function BottleHero({ items }: { items: Product[] }) {
       }}
     >
       <div className="m-hero-titlerow">
-        <section className="m-facts" aria-label="Store facts">
-          <figure className="m-fact m-fact--l">
-            <Link className="m-fact-hit" href="/visit-our-store" aria-label="Visit our store in Honer Vivantis" />
-            <blockquote className="m-fact-text">See every bottle in person before you order.</blockquote>
-            <figcaption className="m-fact-foot">
-              <span className="m-fact-icon">
-                <Icon name="store" size={13} />
-              </span>
-              <span className="m-fact-who">
-                <span className="m-fact-name">Visit our store</span>
-                <span className="m-fact-where">Honer Vivantis</span>
-              </span>
-            </figcaption>
-          </figure>
-          <figure className="m-fact m-fact--r">
-            <Link className="m-fact-hit" href="/help/shipping" aria-label="Delivery times" />
-            <blockquote className="m-fact-text">
-              Order today, it ships within 24 hours. Wrapped by hand.
-            </blockquote>
-            <figcaption className="m-fact-foot">
-              <span className="m-fact-icon">
-                <Icon name="clock" size={13} />
-              </span>
-              <span className="m-fact-who">
-                <span className="m-fact-name">Ships in 24 h</span>
-                <span className="m-fact-where">Tracked across India</span>
-              </span>
-            </figcaption>
-          </figure>
-        </section>
+        <HeroQuotes reviews={reviews} step={cur} />
         <div className="m-hero-title">
           <h1 className="m-h1 m-hero-name" key={`n${cur}`} aria-live="polite">
             {p.name}

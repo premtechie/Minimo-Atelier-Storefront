@@ -64,6 +64,172 @@
     font-size: clamp(40px, min(7vw, 9.5svh), 104px);
   }
 }
+.m-fact {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-xs);
+  font-family: var(--ff-ui);
+  text-align: left;
+  overflow: hidden;
+}
+/* The whole fact card is a link to the page it describes. */
+.m-fact-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: auto;
+}
+.m-fact:has(.m-fact-hit:hover) {
+  border-color: var(--brand);
+}
+.m-fact-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  min-height: 2.9em;
+  color: var(--brand);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.m-fact-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.m-fact-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+}
+.m-fact-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+.m-fact-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-fact-where {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+/* A checked customer review: quote mark, initial with a tick, and stars. */
+.m-fact-q {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  color: var(--cocoa-200);
+}
+.m-fact--review .m-fact-text {
+  padding-right: 30px;
+}
+.m-fact--review .m-fact-icon {
+  position: relative;
+  font: 600 12px/1 var(--ff-ui);
+}
+.m-fact-tick {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ok);
+  border: 1.5px solid #fff;
+}
+.m-fact--review .rv-stars {
+  flex-shrink: 0;
+}
+.m-fact--review .rv-stars .rv-on {
+  fill: var(--brand);
+}
+
+/* Phones and tablets: the same cards in one row that changes by itself. */
+.m-quotes {
+  padding: 24px 0 4px;
+}
+.m-quotes-track {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 4px max(8vw, calc((100% - 420px) / 2)) 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.m-quotes-track::-webkit-scrollbar {
+  display: none;
+}
+.m-quotes-track .m-fact {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  opacity: 0.5;
+  transition: opacity var(--t3) var(--ease);
+}
+.m-quotes-track .m-fact.is-current {
+  opacity: 1;
+}
+.m-quotes-dots {
+  display: flex;
+  justify-content: center;
+}
+.m-quotes-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.m-quotes-dots button::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--cocoa-300);
+  transition: width var(--t2) var(--ease);
+}
+.m-quotes-dots button.is-on::before {
+  width: 18px;
+  background: var(--brand);
+}
+@media (min-width: 1024px) {
+  .m-quotes {
+    display: none;
+  }
+}
 @media (min-width: 1024px) {
   .m-facts {
     display: block;
@@ -81,91 +247,18 @@
   .m-hero-title {
     pointer-events: none;
   }
-  .m-fact {
+  .m-facts .m-fact {
     position: absolute;
     top: 50%;
     translate: 0 -50%;
     width: clamp(190px, 18vw, 300px);
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 18px;
-    border-radius: 18px;
-    background: var(--bg-elev);
-    border: 1px solid var(--line);
-    box-shadow: var(--sh-xs);
-    font-family: var(--ff-ui);
-    text-align: left;
-    overflow: hidden;
-  }
-  /* The whole fact card is a link to the page it describes. */
-  .m-fact-hit {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    pointer-events: auto;
-  }
-  .m-fact:has(.m-fact-hit:hover) {
-    border-color: var(--brand);
+    animation: m-swap var(--t4) var(--ease);
   }
   .m-fact--l {
     left: clamp(24px, 4vw, 72px);
   }
   .m-fact--r {
     right: clamp(24px, 4vw, 72px);
-  }
-  .m-fact-text {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.45;
-    min-height: 2.9em;
-    color: var(--brand);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    text-wrap: pretty;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .m-fact-foot {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-  }
-  .m-fact-icon {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--brand);
-    color: #fff;
-  }
-  .m-fact-who {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1 1 0%;
-  }
-  .m-fact-name {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--fg);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .m-fact-where {
-    font-size: 11px;
-    color: var(--fg-muted);
   }
 }
 
