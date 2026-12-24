@@ -103,7 +103,7 @@ export function Story({ name, lede, body, description, photos, fast }: { name: s
                 </div>
               </div>
             ))}
-            {ticks.length > 0 && <Ticks items={ticks.map((p) => (p.text ? `${p.title}: ${p.text}` : p.title))} />}
+            {ticks.length > 0 && <Ticks items={ticks.map((p) => p.line)} />}
           </div>
         </section>
       )}

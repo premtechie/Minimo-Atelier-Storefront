@@ -5,7 +5,8 @@
  * what the shop wrote; it is only split up.
  */
 
-export type Point = { title: string; text: string | null };
+/** A selling point: `line` as the shop wrote it, and the same split into a heading and its text. */
+export type Point = { line: string; title: string; text: string | null };
 export type Described = {
   /** The opening line, shown large; null when it is too long to be one. */
   lead: string | null;
@@ -27,7 +28,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function toPoint(line: string): Point {
   const s = line.trim();
   const m = /^([^:]{3,40}):\s+(.+)$/.exec(s) ?? /^([^,]{12,40}),\s+(\S+(?:\s+\S+){3,})$/.exec(s);
-  return m ? { title: m[1].trim(), text: capital(m[2].trim()) } : { title: s, text: null };
+  return m ? { line: s, title: m[1].trim(), text: capital(m[2].trim()) } : { line: s, title: s, text: null };
 }
 
 export function readDescription(text: string): Described {
