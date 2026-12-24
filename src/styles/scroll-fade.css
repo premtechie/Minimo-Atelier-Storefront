@@ -1,0 +1,48 @@
+/*
+ * Rows and panels that scroll fade out at an edge while there is more past it,
+ * so a shopper can tell. The fade follows the scroll position by itself and is
+ * absent when everything fits: a scroll timeline only runs on a box that can
+ * scroll, and the mask lives in its keyframes. Browsers without scroll
+ * timelines get the same from components/scroll-fade.tsx, which carries the
+ * same two lists. The 1s only says "the whole range"; the build turns `auto` into 0s,
+ * which would make the start fade a jump. Rows whose slides fill the width, and sheets that scroll
+ * whole (their background would fade too), are left out.
+ */
+@property --ef-a {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ef-b {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ef-start {
+  from { --ef-a: 0px; }
+  to { --ef-a: 36px; }
+}
+@keyframes ef-end {
+  from { --ef-b: 36px; }
+  to { --ef-b: 0px; }
+}
+@keyframes ef-x {
+  from, to { mask-image: linear-gradient(to right, transparent, #000 var(--ef-a), #000 calc(100% - var(--ef-b)), transparent); }
+}
+@keyframes ef-y {
+  from, to { mask-image: linear-gradient(to bottom, transparent, #000 var(--ef-a), #000 calc(100% - var(--ef-b)), transparent); }
+}
+@supports (animation-timeline: scroll()) {
+  :is(.m-chiprow, .m-pills, .m-col-chips, .m-jump-row, .m-hrow, .a-menu, .a-saved, .st-boxes, .st-tabs, .st-tray, .st-sv-chips, .st-share-thumbs, .st-who-chips, .e-pillrow, .d-offers-rail, .d-tabs-row, .rq-grid, .cd-pairs) {
+    animation: ef-x 1s linear both, ef-start 1s linear both, ef-end 1s linear both !important;
+    animation-timeline: scroll(self x) !important;
+    animation-range: normal, 0 36px, calc(100% - 36px) 100% !important;
+  }
+  :is(.d-thumbs-scroll, .s-body, .e-sh-body, .rv-scroll, .cd-body, .cd-choices, .e-fullmenu nav) {
+    animation: ef-y 1s linear both, ef-start 1s linear both, ef-end 1s linear both !important;
+    animation-timeline: scroll(self y) !important;
+    animation-range: normal, 0 36px, calc(100% - 36px) 100% !important;
+  }
+}
+[data-ef="x"] { mask-image: linear-gradient(to right, transparent, #000 var(--ef-a), #000 calc(100% - var(--ef-b)), transparent); }
+[data-ef="y"] { mask-image: linear-gradient(to bottom, transparent, #000 var(--ef-a), #000 calc(100% - var(--ef-b)), transparent); }

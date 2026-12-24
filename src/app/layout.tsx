@@ -11,6 +11,7 @@ import { WebAnalytics } from "@/components/web-analytics";
 import { SearchSheet } from "@/components/search-sheet";
 import { ShopProvider } from "@/components/shop-provider";
 import { AccountProvider } from "@/components/account-provider";
+import { ScrollFade } from "@/components/scroll-fade";
 import { CheckoutProvider } from "@/components/cart-drawer";
 import { ldJson, OG_IMAGE, siteGraph } from "@/lib/seo";
 import { SITE_URL } from "@/lib/whatsapp";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </CheckoutProvider>
           </AccountProvider>
         </ShopProvider>
+        <ScrollFade />
         <Clarity />
         <MetaPixel />
         <SiteTracking />
