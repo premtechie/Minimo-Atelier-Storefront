@@ -27,12 +27,19 @@
  */
 
 type Vv = Pick<VisualViewport, "height" | "addEventListener" | "removeEventListener">;
+type Root = { style: Pick<CSSStyleDeclaration, "setProperty" | "removeProperty"> };
 type Win = Pick<Window, "scrollY" | "scrollTo" | "innerHeight" | "addEventListener" | "removeEventListener"> & { matchMedia?: Window["matchMedia"]; visualViewport?: Vv | null };
 
 export const SHEET_ID = "rzp-on-page";
 
 /* Razorpay sizes its container and frame with !important rules, so ours carry !important and a longer selector to win. */
-export const SHEET_CSS = `@media (max-width:450px){html body .razorpay-container{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;height:100vh!important}
+/*
+ * The sheet starts below the phone's status bar (our pages draw under it, as
+ * viewport-fit=cover asks) and is as tall as the area the browser shows, kept
+ * in --rzp-sheet-h, less the status bar and the home bar, so its back arrow
+ * at the top and its buttons at the bottom are both on screen.
+ */
+export const SHEET_CSS = `@media (max-width:450px){html body .razorpay-container{position:absolute!important;top:env(safe-area-inset-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;height:calc(var(--rzp-sheet-h,100svh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}
 html body .razorpay-container .razorpay-checkout-frame{position:absolute!important;top:0!important;height:100%!important;min-height:0!important;max-height:none!important}}`;
 
 /** Sits Razorpay's sheet on the page for as long as it is open; call the returned function on close. Safe to call twice. */
@@ -49,10 +56,14 @@ export function holdForCheckout(doc: Document = document, win: Win = window): ()
   }
   // The keyboard is up when the visible area is clearly shorter than the window.
   const vv = win.visualViewport;
+  const root = doc.documentElement as unknown as Root;
   const keyboardUp = () => !!vv && vv.height < win.innerHeight * 0.85;
   const toTop = () => {
-    if (!keyboardUp() && win.scrollY !== 0) win.scrollTo(0, 0);
+    if (keyboardUp()) return; // keep the sheet's height, so the page can scroll the box into view
+    if (vv) root.style.setProperty("--rzp-sheet-h", `${Math.round(vv.height)}px`);
+    if (win.scrollY !== 0) win.scrollTo(0, 0);
   };
+  toTop();
   vv?.addEventListener("resize", toTop);
   win.addEventListener("scroll", toTop, { passive: true });
   let done = false;
@@ -62,6 +73,7 @@ export function holdForCheckout(doc: Document = document, win: Win = window): ()
     vv?.removeEventListener("resize", toTop);
     win.removeEventListener("scroll", toTop);
     doc.getElementById(SHEET_ID)?.remove();
+    root.style.removeProperty("--rzp-sheet-h");
     win.scrollTo(0, y);
   };
 }

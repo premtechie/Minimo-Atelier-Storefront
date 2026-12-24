@@ -6,8 +6,10 @@ const fakes = (phone = true, y = 640) => {
     children: [],
     appendChild: (el) => head.children.push(el),
   };
+  const props = new Map<string, string>();
   const doc = {
     head,
+    documentElement: { style: { setProperty: (k: string, v: string) => props.set(k, v), removeProperty: (k: string) => props.delete(k) } },
     getElementById: (id: string) => head.children.find((c) => c.id === id) ?? null,
     createElement: () => {
       const el = { id: "", textContent: "", remove: () => (head.children = head.children.filter((c) => c !== el)) };
@@ -32,7 +34,7 @@ const fakes = (phone = true, y = 640) => {
     removeEventListener: del,
   };
   const fire = (k: string) => (on[k] ?? []).forEach((f) => f());
-  return { head, doc, win: w as never, w, vv, fire, on, scrolls };
+  return { head, doc, win: w as never, w, vv, fire, on, scrolls, props };
 };
 
 describe("Razorpay sheet on the page while the keyboard is up", () => {
@@ -43,6 +45,8 @@ describe("Razorpay sheet on the page while the keyboard is up", () => {
     expect(f.head.children.map((c) => [c.id, c.textContent])).toEqual([[SHEET_ID, SHEET_CSS]]);
     expect(SHEET_CSS).toContain("position:absolute!important");
     expect(SHEET_CSS).not.toContain("position:fixed");
+    expect(SHEET_CSS).toContain("env(safe-area-inset-top");
+    expect(f.props.get("--rzp-sheet-h")).toBe("800px");
   });
 
   it("on close, takes the sheet off and returns the shopper to where they were, once", () => {
@@ -65,8 +69,10 @@ describe("Razorpay sheet on the page while the keyboard is up", () => {
     f.fire("scroll");
     f.fire("vv:resize");
     expect(f.scrolls).toEqual([[0, 0]]);
-    f.vv.height = 800; // keyboard down
+    expect(f.props.get("--rzp-sheet-h")).toBe("800px"); // height kept while the keyboard is up
+    f.vv.height = 740; // keyboard down, browser bar showing
     f.fire("vv:resize");
+    expect(f.props.get("--rzp-sheet-h")).toBe("740px");
     expect(f.scrolls).toEqual([
       [0, 0],
       [0, 0],
@@ -76,6 +82,7 @@ describe("Razorpay sheet on the page while the keyboard is up", () => {
     expect(f.w.scrollY).toBe(0);
     release();
     expect(Object.values(f.on).flat()).toEqual([]);
+    expect(f.props.has("--rzp-sheet-h")).toBe(false);
   });
 
   it("leaves bigger screens alone", () => {
