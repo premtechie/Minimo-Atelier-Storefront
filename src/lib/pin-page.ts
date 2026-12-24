@@ -10,12 +10,12 @@
  * up behind the keyboard and the page underneath jumps as the browser tries
  * to reach it.
  *
- * The fix: while the sheet is open, sit it on the page instead. We take the
- * page to the top and place Razorpay's container and frame there (position:
+ * The fix: while the sheet is open, sit it on the page instead. We place
+ * Razorpay's container and frame on the page where the shopper is (position:
  * absolute, one screen tall). The page can then scroll, so when the box is
  * tapped the browser scrolls it up to just above the keyboard, as it does for
  * any field on a page. When the keyboard goes away the page goes back to the
- * top, so the whole sheet (its back arrow, order summary and buttons) is in
+ * sheet, so the whole sheet (its back arrow, order summary and buttons) is in
  * view again; while the keyboard is down the page is held at the top. Tested
  * in the iPhone simulator: the box stays in view on tapping, two seconds
  * later and while typing, with no jump. On close the page goes back to where
@@ -32,21 +32,24 @@ type Win = Pick<Window, "scrollY" | "scrollTo" | "innerHeight" | "addEventListen
 
 export const SHEET_ID = "rzp-on-page";
 
-/* Razorpay sizes its container and frame with !important rules, so ours carry !important and a longer selector to win. */
 /*
- * The sheet starts below the phone's status bar (our pages draw under it, as
- * viewport-fit=cover asks) and is as tall as the area the browser shows, kept
- * in --rzp-sheet-h, less the status bar and the home bar, so its back arrow
- * at the top and its buttons at the bottom are both on screen.
+ * Razorpay sizes its container and frame with !important rules, so ours carry
+ * !important and a longer selector to win. The sheet is one screen tall
+ * (100vh: Razorpay keeps its content at the bottom of the frame, so a shorter
+ * frame pushes its back arrow off the top) and starts where the page is
+ * scrolled to, kept in --rzp-sheet-top, so it covers what the shopper sees
+ * without moving the page. Moving the page first was not reliable: our pages
+ * scroll smoothly, and some panels lock page scrolling while they are open.
  */
-export const SHEET_CSS = `@media (max-width:450px){html body .razorpay-container{position:absolute!important;top:env(safe-area-inset-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;height:calc(var(--rzp-sheet-h,100svh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}
+export const SHEET_CSS = `@media (max-width:450px){html body .razorpay-container{position:absolute!important;top:var(--rzp-sheet-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;height:100vh!important}
 html body .razorpay-container .razorpay-checkout-frame{position:absolute!important;top:0!important;height:100%!important;min-height:0!important;max-height:none!important}}`;
 
 /** Sits Razorpay's sheet on the page for as long as it is open; call the returned function on close. Safe to call twice. */
 export function holdForCheckout(doc: Document = document, win: Win = window): () => void {
   if (!win.matchMedia?.("(max-width: 450px)").matches) return () => {};
-  const y = win.scrollY;
-  win.scrollTo(0, 0);
+  const top = Math.max(0, Math.round(win.scrollY));
+  const root = doc.documentElement as unknown as Root;
+  root.style.setProperty("--rzp-sheet-top", `${top}px`);
   let style = doc.getElementById(SHEET_ID);
   if (!style) {
     style = doc.createElement("style");
@@ -55,25 +58,23 @@ export function holdForCheckout(doc: Document = document, win: Win = window): ()
     doc.head.appendChild(style);
   }
   // The keyboard is up when the visible area is clearly shorter than the window.
+  // While it is up the browser scrolls the number box into view; once it is
+  // down the page goes straight back to the sheet, so all of it shows again.
   const vv = win.visualViewport;
-  const root = doc.documentElement as unknown as Root;
   const keyboardUp = () => !!vv && vv.height < win.innerHeight * 0.85;
-  const toTop = () => {
-    if (keyboardUp()) return; // keep the sheet's height, so the page can scroll the box into view
-    if (vv) root.style.setProperty("--rzp-sheet-h", `${Math.round(vv.height)}px`);
-    if (win.scrollY !== 0) win.scrollTo(0, 0);
+  const toSheet = () => {
+    if (!keyboardUp() && Math.abs(win.scrollY - top) > 1) win.scrollTo({ top, left: 0, behavior: "instant" });
   };
-  toTop();
-  vv?.addEventListener("resize", toTop);
-  win.addEventListener("scroll", toTop, { passive: true });
+  vv?.addEventListener("resize", toSheet);
+  win.addEventListener("scroll", toSheet, { passive: true });
   let done = false;
   return () => {
     if (done) return;
     done = true;
-    vv?.removeEventListener("resize", toTop);
-    win.removeEventListener("scroll", toTop);
+    vv?.removeEventListener("resize", toSheet);
+    win.removeEventListener("scroll", toSheet);
     doc.getElementById(SHEET_ID)?.remove();
-    root.style.removeProperty("--rzp-sheet-h");
-    win.scrollTo(0, y);
+    root.style.removeProperty("--rzp-sheet-top");
+    if (Math.abs(win.scrollY - top) > 1) win.scrollTo({ top, left: 0, behavior: "instant" });
   };
 }
