@@ -3,7 +3,10 @@ import { SafeImg } from "./safe-img";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 import { Stars } from "./stars";
+import { COD_ON } from "@/lib/cod";
+import { readDescription, splitPoints } from "@/lib/description";
 import { productHref } from "@/lib/format";
+import { POLICY } from "@/lib/merch";
 
 /*
  * The product page's static sections, in the approved design's markup
@@ -28,69 +31,122 @@ export function Crumbs({ trail, back }: { trail: [string, string | null][]; back
   );
 }
 
-/**
- * The shop's own description, as written in the admin: a blank line starts a
- * new paragraph and lines starting "- " (or "• ") are bullet points.
- */
-export function Description({ text }: { text: string }) {
-  const blocks = text.split(/\n\s*\n/).map((b) => b.split("\n").map((l) => l.trim()).filter(Boolean)).filter((b) => b.length);
-  const bullet = /^[-•*]\s+/;
+export type StoryPhoto = { src: string; alt: string };
+
+const SERVICE = (fast?: boolean) => ["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24 hours" : "Packed in 48 hours, 24 h rush when stock allows"];
+
+function Ticks({ items }: { items: string[] }) {
   return (
-    <div className="d-story-desc">
-      {blocks.map((lines, i) => {
-        const items = lines.filter((l) => bullet.test(l));
-        if (items.length === lines.length)
-          return (
-            <ul key={i} className="d-story-list">
-              {items.map((l, j) => (
-                <li key={j}>{l.replace(bullet, "")}</li>
-              ))}
-            </ul>
-          );
-        return (
-          <p key={i} className="d-story-body">
-            {lines.join(" ")}
-          </p>
-        );
-      })}
+    <ul className="d-story-points">
+      {items.map((t) => (
+        <li key={t}>
+          <span className="d-story-tick">
+            <Icon name="check" size={12} />
+          </span>
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StoryPic({ photo }: { photo: StoryPhoto }) {
+  return (
+    <div className="d-story-pic">
+      <SafeImg src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
     </div>
   );
 }
 
-export function Story({ name, lede, body, description, specs, fast }: { name: string; lede: string; body: string; description?: string | null; specs: [IconName, string, string][]; fast?: boolean }) {
+/**
+ * What it is and why to buy it: a band with a large photo and the opening of
+ * the shop's description, then its selling points beside more of the product's
+ * photos, and the points left over as a ticked list. Without a description it
+ * is the band alone, with the shop's service points.
+ */
+export function Story({ name, lede, body, description, photos, fast }: { name: string; lede: string; body: string; description?: string | null; photos: StoryPhoto[]; fast?: boolean }) {
+  const d = description ? readDescription(description) : null;
+  const [first, ...rest] = photos;
+  const { rows, ticks } = splitPoints(d?.points ?? [], Math.min(rest.length, 3));
+  const paras = d ? d.intro : [body];
   return (
-    <section className="d-story" aria-labelledby="h-about">
-      <div className="d-story-inner">
-        <div className="d-story-text">
-          <p className="d-eyebrow">About {name}</p>
-          <p className="d-story-lede" id="h-about">
-            {lede}
-          </p>
-          {description ? <Description text={description} /> : <p className="d-story-body">{body}</p>}
-          <ul className="d-story-points">
-            {["Gift-wrapped and name-tagged by hand", "Everything comes from stock in our store", fast ? "Ships in 24 hours" : "Packed in 48 hours, 24 h rush when stock allows"].map((t) => (
-              <li key={t}>
-                <span className="d-story-tick">
-                  <Icon name="check" size={12} />
-                </span>
+    <>
+      <section className="d-story" aria-labelledby="h-about">
+        <div className={`d-story-inner${first ? "" : " d-story-inner--text"}`}>
+          {first && <StoryPic photo={first} />}
+          <div className="d-story-text">
+            <p className="d-eyebrow">About {name}</p>
+            <h2 className="d-story-lede" id="h-about">
+              {d ? d.lead ?? name : lede}
+            </h2>
+            {paras.map((t) => (
+              <p key={t} className="d-story-body">
                 {t}
-              </li>
+              </p>
             ))}
-          </ul>
+            {!d?.points.length && <Ticks items={SERVICE(fast)} />}
+          </div>
         </div>
-        <dl className="d-specs">
-          {specs.map(([i, k, v]) => (
-            <div key={k} className="d-spec">
-              <dt>
-                <span className="d-spec-icon">
-                  <Icon name={i} size={20} />
-                </span>
-                {k}
-              </dt>
-              <dd>{v}</dd>
+      </section>
+      {rows.length + ticks.length > 0 && (
+        <section className="d-love" aria-labelledby="h-love">
+          <div className="d-love-inner">
+            <h2 className="d-section-title" id="h-love">
+              Why you&apos;ll love it
+            </h2>
+            {rows.map((p, i) => (
+              <div key={p.title} className="d-love-row">
+                <StoryPic photo={rest[i]} />
+                <div>
+                  <h3 className="d-love-title">{p.title}</h3>
+                  {p.text && <p className="d-story-body">{p.text}</p>}
+                </div>
+              </div>
+            ))}
+            {ticks.length > 0 && <Ticks items={ticks.map((p) => p.line)} />}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+export type Fact = { icon: IconName; title: string; rows?: [string, string][]; text?: string[]; list?: string[] };
+
+/** The facts, one fold each with its icon, the first one open. */
+export function Facts({ items }: { items: Fact[] }) {
+  return (
+    <section className="d-facts" aria-label="Product details">
+      <div className="d-facts-inner">
+        {items.map((it, i) => (
+          <details key={it.title} className="d-fact" open={i === 0}>
+            <summary>
+              <Icon name={it.icon} size={20} />
+              <span>{it.title}</span>
+              <Icon name="plus" size={18} className="d-fact-sign" />
+            </summary>
+            <div className="d-fact-body">
+              {it.rows && (
+                <dl className="d-fact-rows">
+                  {it.rows.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {it.text?.map((t) => <p key={t}>{t}</p>)}
+              {it.list && (
+                <ul>
+                  {it.list.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              )}
             </div>
-          ))}
-        </dl>
+          </details>
+        ))}
       </div>
     </section>
   );
@@ -98,12 +154,14 @@ export function Story({ name, lede, body, description, specs, fast }: { name: st
 
 export type CareItem = { label: string; icon?: IconName; img?: string; href?: string };
 
-export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: string; title: string; items: CareItem[] }) {
+/** A row of round icons with a short line under each. `left` puts its heading on the left, as on a product page. */
+export function Care({ id, eyebrow, title, items, notes, left }: { id: string; eyebrow: string; title: string; items: CareItem[]; notes?: string[]; left?: boolean }) {
+  const at = left ? "" : " d-center";
   return (
     <section className="d-care" aria-labelledby={id}>
       <div className="d-care-inner">
-        <p className="d-eyebrow d-center">{eyebrow}</p>
-        <h2 className="d-section-title d-center" id={id}>
+        <p className={`d-eyebrow${at}`}>{eyebrow}</p>
+        <h2 className={`d-section-title${at}`} id={id}>
           {title}
         </h2>
         <ul className="d-care-list">
@@ -125,25 +183,26 @@ export function Care({ id, eyebrow, title, items }: { id: string; eyebrow: strin
             return <li key={it.label + i}>{it.href ? <Link href={it.href} style={{ display: "contents" }}>{inner}</Link> : inner}</li>;
           })}
         </ul>
+        {!!notes?.length && <p className="d-care-note">{notes.join(" ")}</p>}
       </div>
     </section>
   );
 }
 
-const FAQ: [string, string][] = [
-  ["Can I change what is inside?", "Yes. Tap “Customise this pack” and swap anything for what is in stock."],
-  ["Is it ready in time?", "Packed in 48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
-  ["How is it delivered?", "By tracked courier to any PIN code in India. Enter your PIN above to see the price and date."],
-];
-
-const FAQ_FAST: [string, string] = ["How soon does it ship?", "Bottles ship in 24 hours, tracked to your door."];
-
 /**
- * "Can I change what is inside?" only where there is something to change: a
- * pack, with its "Customise this pack" button. Single products don't offer it.
+ * The questions shoppers ask before buying. "Can I change what is inside?" only
+ * where there is something to change: a pack, with its "Customise this pack"
+ * button. Cash on Delivery only while checkout offers it.
  */
 export function Faq({ fast, customise }: { fast?: boolean; customise?: boolean } = {}) {
-  const list = (fast ? FAQ.map((f, i) => (i === 1 ? FAQ_FAST : f)) : FAQ).filter((_, i) => customise || i !== 0);
+  const list: [string, string][] = [
+    ...(customise ? [["Can I change what is inside?", "Yes. Tap “Customise this pack” and swap anything for what is in stock."] as [string, string]] : []),
+    fast ? ["How soon does it ship?", "Bottles ship in 24 hours, tracked to your door."] : ["Is it ready in time?", "Packed in 48 hours as standard. Ask on WhatsApp for a 24 h rush when stock allows."],
+    ["How is it delivered?", "By tracked courier to any PIN code in India. Enter your PIN above to see the price and date."],
+    ...(COD_ON ? [["Can I pay on delivery?", "Yes. Choose Cash on Delivery at checkout and pay the courier when it arrives. Any charge for it shows before you place the order."] as [string, string]] : []),
+    ["How do I track my order?", "We send your tracking link on WhatsApp once the order leaves us."],
+    ["What if it arrives damaged?", `Tell us within ${POLICY.reportHours} hours on WhatsApp or by email, with your order number and a photo. We collect it for free, then replace it or refund you.`],
+  ];
   return (
     <section className="d-faq" aria-labelledby="h-faq">
       <div className="d-care-inner">

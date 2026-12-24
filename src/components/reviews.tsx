@@ -149,7 +149,7 @@ export function ReviewsSection({ sku, name, initial }: { sku: string; name: stri
                   <div>
                     <Stars value={s.average} size={18} label={`${s.average.toFixed(1)} out of 5 stars`} />
                     <span>
-                      Based on {s.count} verified {s.count === 1 ? "review" : "reviews"}
+                      Based on {s.count} {s.count === 1 ? "review" : "reviews"}
                     </span>
                   </div>
                 </div>
