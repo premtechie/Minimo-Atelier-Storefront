@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
 import { Suspense } from "react";
-import { Care, Crumbs, Faq, Related, Story, type CareItem } from "@/components/pdp";
+import { Crumbs, Facts, Faq, Related, Story, type Fact } from "@/components/pdp";
 import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
@@ -14,10 +14,9 @@ import { featured, pairsFor, stockCap } from "@/lib/store";
 import { SITE_URL } from "@/lib/whatsapp";
 import { abs, breadcrumbs, ldJson, pageMeta, STORE_ID } from "@/lib/seo";
 import type { Product } from "@/lib/types";
-import type { IconName } from "@/components/icon";
 import { compareFor, compareSnippet } from "@/lib/compare";
 import { bottleType } from "@/lib/bottles";
-import { COD_ON } from "@/lib/cod";
+import { readDescription } from "@/lib/description";
 
 export const revalidate = 60;
 
@@ -66,8 +65,6 @@ function base(p: Product) {
     ? `Buy ${p.name} as a birthday return gift for ${inr(p.price)} a piece. ${p.category}${p.material ? `, ${p.material}` : ""}. Mix it into a return-gift bag, gift-wrapped and name-tagged in 48 hours. Delivered by courier across India.`
     : `Buy ${p.name} for ${inr(p.price)} at Minimo Atelier, Hyderabad. ${p.category}${p.material ? `, ${p.material}` : ""}. Gift-wrapped with a card, packed in 48 hours. Delivered by courier across India.`;
 }
-
-type SpecRow = [IconName, string, string];
 
 export default async function ProductPage({ params }: { params: Promise<{ sku: string }> }) {
   const { store, p } = await find((await params).sku);
@@ -129,16 +126,36 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   // The shop's further photos follow the main one; a broken one just hides.
   const images: GalleryImage[] = [...main, ...p.morePhotoUrls.map((src, i) => ({ src, alt: `${p.name}, photo ${i + 2}`, sample: false }))];
   const pairs = pairsFor(store, { skip: new Set([p.sku]), bags: gift ? 1 : 0, extras: gift ? 2 : 3, tab: p.tab, sku: p.sku });
-  const care: CareItem[] = [
-    { icon: "drop", label: "Wipe with a dry cloth" },
-    { icon: "sun", label: "Keep out of direct sun" },
-    { icon: "hand", label: gift ? "Small parts, 3 years and up" : "Handle with care" },
-    { icon: "box", label: "Store in its pouch" },
+  const description = store.descriptions.get(p.sku);
+  const said = description ? readDescription(description) : null;
+  // The details lead with a photo the shopper hasn't just seen large; the main one only when there is no other.
+  const real = images.filter((i) => !i.sample);
+  const photos = (real.length > 1 ? [...real.slice(1), real[0]] : real).map(({ src, alt }) => ({ src, alt }));
+  const facts: Fact[] = [
+    {
+      icon: "info",
+      title: "Details",
+      rows: [
+        ...(p.capacity ? [["Capacity", p.capacity] as [string, string]] : []),
+        ...(p.material ? [["Material", p.material] as [string, string]] : []),
+        ...(p.variantList.length > 1 ? [[p.variant_option ?? "Options", p.variantList.map((v) => v.name).join(", ")] as [string, string]] : []),
+        ["Category", p.category],
+        ["Sold as", "Per piece"],
+        ["In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
+      ],
+    },
+    // The shop's own care words win; the general ones are for everything else.
+    said?.care.length
+      ? { icon: "sparkle", title: "Care", text: said.care }
+      : { icon: "sparkle", title: "Care", list: [fast ? "Hand wash with warm soapy water and dry before storing" : "Wipe with a dry cloth", "Keep out of direct sun", gift ? "Small parts, 3 years and up" : "Handle with care"] },
+    { icon: "gift", title: "Gift wrapping", text: [gift ? "Sold per piece. Mix it into a ready-made pack or your own return-gift bag, gift-wrapped and name-tagged by hand." : "Sold as a single gift. We can wrap it by hand and add a card."] },
+    { icon: "truck", title: "Delivery", text: [`${fast ? "Ships in 24 hours" : "Packed in 48 hours"}, then goes by tracked courier to any PIN code in India. Enter your PIN above to see the price and date.`] },
+    ...(said?.more.length ? [{ icon: "pen", title: "More about it", text: said.more } as Fact] : []),
   ];
 
   return (
     <>
-      <InnerHeader strip={COD_ON ? "cod" : undefined} />
+      <InnerHeader />
       <main id="main" className="dz d-pdp">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <Crumbs back={secHref} trail={[["Home", "/"], [secName, secHref], [p.name, null]]} />
@@ -164,22 +181,16 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           fast={fast}
           name={p.name}
           lede={gift ? "A piece kids actually use, picked for party bags." : "Picked for gifting, from the shelf in our store."}
-          description={store.descriptions.get(p.sku)}
+          description={description}
+          photos={photos}
           body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
-          specs={[
-            ...(p.capacity ? [["bottle", "Capacity", p.capacity] as SpecRow] : []),
-            ["box", "Sold as", "Per piece"],
-            ["grid", "In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
-            fast ? ["clock", "Ships in", "24 hours"] : ["clock", "Packed in", "48 hours"],
-            ["tag", "Category", p.category + (p.material ? ` · ${p.material}` : "")],
-          ]}
         />
-        <Care id="h-care" eyebrow="Care" title="Keeps looking new" items={care} />
-        <Faq fast={fast} />
+        <Facts items={facts} />
         <Suspense>
           <ReviewsSection sku={p.sku} name={p.name} initial={reviews} />
         </Suspense>
         {pairs.length > 0 && images[0] && <Pairs self={{ name: p.name, price: p.price, img: images[0].src }} pairs={pairs} />}
+        <Faq fast={fast} />
         {related.length + more.length > 0 && (
           <Related title="You may also like">
             {[...related, ...more].map((x) => (
