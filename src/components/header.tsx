@@ -365,7 +365,7 @@ export function HomeHeader() {
 
 /** What the cocoa strip under the inner header says, in turn. */
 const STRIP: { lead: string; rest: string; sub: string }[] = [
-  { lead: "Free delivery", rest: "on orders", sub: `from ${inr(FREE_DELIVERY_FROM)}` },
+  { lead: "Free delivery", rest: "", sub: `On orders from ${inr(FREE_DELIVERY_FROM)}` },
   ...(COD_ON ? [{ lead: "Cash on Delivery", rest: "available", sub: "Pay when it arrives" }] : [{ lead: "Packed in 48 hours", rest: "", sub: "Delivered across India" }]),
 ];
 
