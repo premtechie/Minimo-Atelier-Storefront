@@ -2,7 +2,7 @@ import { SafeImg } from "./safe-img";
 import { Icon, type IconName } from "./icon";
 import { DetailTabs, type DetailTab } from "./detail-tabs";
 import type { CareItem } from "./pdp";
-import type { DimensionPic } from "@/lib/bottles";
+import { materialPic, type DimensionPic, type MaterialPics } from "@/lib/bottles";
 import { measures, pointIcon, type CareTip, type Described } from "@/lib/description";
 
 /** The bottle's own photo with its height and width drawn beside it. */
@@ -44,6 +44,15 @@ const Tile = ({ icon, title, text }: { icon: IconName; title: string; text?: str
   </li>
 );
 
+/** A material shown on the part of the bottle it makes. */
+const PartCard = ({ src, title, text }: { src: string; title: string; text: string | null }) => (
+  <li>
+    <SafeImg src={src} alt="" loading="lazy" decoding="async" />
+    <strong>{title}</strong>
+    {text && <span>{text}</span>}
+  </li>
+);
+
 /** "304 stainless steel (body)" is the material and the part it makes. */
 const materialParts = (s: string) =>
   s.split(/,\s*(?![^(]*\))/).map((m) => {
@@ -60,13 +69,14 @@ type Props = {
   capacity?: string | null;
   material?: string | null;
   pic?: DimensionPic;
+  materialPics?: MaterialPics;
   care: { tips: CareTip[]; notes: string[] };
   /** How it is wrapped and sent. */
   service: CareItem[];
 };
 
 /** What a bottle is, its features, and its measurements, materials and care behind tabs. */
-export function BottleDetails({ name, said, fallback, capacity, material, pic, care, service }: Props) {
+export function BottleDetails({ name, said, fallback, capacity, material, pic, materialPics, care, service }: Props) {
   const specs = said?.specs ?? {};
   const marks = measures(specs.size);
   const rows = ([["Dimensions", specs.size], ["Weight", specs.weight], ["Capacity", capacity], ["In the box", specs.box]] as [string, string | null | undefined][]).filter((r): r is [string, string] => !!r[1]);
@@ -100,10 +110,11 @@ export function BottleDetails({ name, said, fallback, capacity, material, pic, c
             id: "materials",
             label: "Materials",
             body: (
-              <ul className="d-tiles">
-                {materialParts(made).map((m) => (
-                  <Tile key={m.title} icon="gem" {...m} />
-                ))}
+              <ul className={materialPics ? "d-parts" : "d-tiles"}>
+                {materialParts(made).map((m) => {
+                  const src = materialPic(m.title, materialPics);
+                  return src ? <PartCard key={m.title} src={src} {...m} /> : <Tile key={m.title} icon="gem" {...m} />;
+                })}
               </ul>
             ),
           },
@@ -128,11 +139,29 @@ export function BottleDetails({ name, said, fallback, capacity, material, pic, c
       label: "More information",
       body: (
         <>
-          {said?.more.map((t) => (
-            <p key={t} className="d-tab-note d-tab-note--first">
+          <h4 className="d-more-title">About {name}</h4>
+          {[said?.lead, ...words, ...(said?.more ?? [])].filter(Boolean).map((t) => (
+            <p key={t} className="d-more-text">
               {t}
             </p>
           ))}
+          {!!said?.points.length && (
+            <>
+              <h4 className="d-more-title">Highlights</h4>
+              <ul className="d-more-list">
+                {said.points.map((p) => (
+                  <li key={p.line}>
+                    <Icon name="check" size={18} />
+                    <span>
+                      <strong>{p.title}</strong>
+                      {p.text && `: ${p.text}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <h4 className="d-more-title">Wrapping and delivery</h4>
           <ul className="d-tiles">
             {service.map((s) => (
               <Tile key={s.label} icon={s.icon ?? "gift"} title={s.value ?? s.label} text={s.value ? s.label : null} />
