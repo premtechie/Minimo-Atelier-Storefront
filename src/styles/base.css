@@ -1225,8 +1225,7 @@ body:has(.st) .m-wafab {
   opacity: 0;
   pointer-events: none;
 }
-.m-navbar.is-busy,
-.m-navbar.is-slow {
+.m-navbar.is-busy {
   opacity: 1;
   animation: m-navbar-go 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
 }
@@ -1243,57 +1242,14 @@ body:has(.st) .m-wafab {
     transform: scaleX(0.92);
   }
 }
-.m-navpill {
-  position: fixed;
-  left: 50%;
-  top: 76px;
-  z-index: 1000;
-  translate: -50% 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: #fff;
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 28px rgba(43, 29, 22, 0.14);
-  color: var(--brand);
-  font-family: var(--ff-ui);
-  font-size: 14px;
-  font-weight: 500;
-  animation: m-navpill-in 0.2s ease-out;
-}
-.m-navpill-spin {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid var(--cocoa-200, #e6d8cf);
-  border-top-color: var(--brand);
-  animation: m-spin 0.7s linear infinite;
-}
-@keyframes m-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes m-navpill-in {
-  from {
-    opacity: 0;
-    translate: -50% -6px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .m-navbar.is-busy,
-  .m-navbar.is-slow {
+  .m-navbar.is-busy {
     animation: none;
     transform: scaleX(0.6);
   }
-  .m-navpill-spin {
-    animation-duration: 1.6s;
-  }
 }
 
-/* While Razorpay's window loads: only our logo, on a blur of the page (see lib/checkout-veil.ts). */
+/* While Razorpay's window (lib/checkout-veil.ts) or a slow page (components/nav-progress) loads: only our logo, on a blur of the page. */
 .pay-veil {
   position: fixed;
   inset: 0;
@@ -1313,6 +1269,17 @@ body:has(.st) .m-wafab {
 }
 .pay-veil svg {
   width: min(60vw, 260px);
+  height: auto;
+  overflow: visible;
+}
+/* The same logo inside a page, where a list or form is still loading. */
+.logo-loader {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+}
+.logo-loader svg {
+  width: 150px;
   height: auto;
   overflow: visible;
 }

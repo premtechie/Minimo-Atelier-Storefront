@@ -141,8 +141,6 @@
 .a-welcome .a-hello { font-size: 40px; }
 .a-welcome .a-fine { margin-bottom: 18px; }
 .a-welcome form { text-align: left; }
-.a-skel { height: 220px; border-radius: 14px; background: var(--bg-sunken); animation: a-pulse 1.4s ease-in-out infinite; }
-@keyframes a-pulse { 50% { opacity: 0.55; } }
 
 /* Checkout: who is ordering */
 .a-who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg-sunken); }
