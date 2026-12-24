@@ -29,3 +29,13 @@ export function bottleType(p: Pick<Product, "category_slug" | "name" | "price">)
   if (/tumbler/.test(n) && p.price >= 500) return "tumbler";
   return "sipper";
 }
+
+/**
+ * Our own front-on photos to draw a bottle's measurements on, with where the
+ * bottle stands in each (in thousandths of the picture; a raised handle is not
+ * part of the height).
+ */
+export type DimensionPic = { src: string; left: number; right: number; top: number; bottom: number };
+export const DIMENSION_PICS: Record<string, DimensionPic> = {
+  "BOTT-025": { src: "/art/dims/bott-025.webp", left: 365, right: 636, top: 192, bottom: 923 },
+};

@@ -1,14 +1,17 @@
 /*
  * The shop's own product description (written in the admin), sorted into the
  * parts the product page lays out: a blank line starts a new paragraph and a
- * line starting "- " (or "• ", "* ") is a selling point. Nothing is added to
- * what the shop wrote; it is only split up.
+ * line starting "- " (or "• ", "* ") is a selling point. "Size: 27 cm tall, 10 cm
+ * wide", "Weight: 455 g", "Materials: steel, silicone" and "In the box: …", each
+ * on its own line, are measurements. Nothing is added to what the shop wrote; it
+ * is only split up.
  */
 
 import type { IconName } from "@/components/icon";
 
 /** A selling point: `line` as the shop wrote it, and the same split into a heading and its text. */
 export type Point = { line: string; title: string; text: string | null };
+export type SpecKey = "size" | "weight" | "materials" | "box";
 export type Described = {
   /** The opening line, shown large; null when it is too long to be one. */
   lead: string | null;
@@ -18,9 +21,13 @@ export type Described = {
   care: string[];
   /** Any other paragraphs. */
   more: string[];
+  /** The measurement lines, by what they measure. */
+  specs: Partial<Record<SpecKey, string>>;
 };
 
 const BULLET = /^[-•*]\s+/;
+const SPEC = /^(size|weight|materials?|in the box):\s+(.+)$/i;
+const specKey = (word: string): SpecKey => (/^m/i.test(word) ? "materials" : /^i/i.test(word) ? "box" : (word.toLowerCase() as SpecKey));
 const LEAD_MAX = 110;
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -46,7 +53,7 @@ const CARE_RULES: [RegExp, IconName, string | ((clause: string) => string)][] = 
   [/\bpoint\b.*\bsun\b/i, "sun", "Never point it at the sun"],
   [/\bout of (direct )?sun(light)?\b/i, "sun", "Keep out of direct sun"],
   [/\bshade\b/i, "sun", "Dry in the shade"],
-  [/\bdry (well|before)\b/i, "check", (c) => (/\bdry before (use|using)\b/i.test(c) ? "Dry before use" : "Dry fully before storing")],
+  [/\bdry (well|fully|before)\b/i, "check", (c) => (/\bdry before (use|using)\b/i.test(c) ? "Dry before use" : "Dry fully before storing")],
   [/\bstore it dry\b|\bkeep dry\b/i, "box", "Store it dry"],
   [/\bvery young children\b/i, "shield", "Not for very young children"],
   [/\badult\b/i, "user", "Use with an adult"],
@@ -92,10 +99,17 @@ export function toPoint(line: string): Point {
 }
 
 export function readDescription(text: string): Described {
-  const out: Described = { lead: null, intro: [], points: [], care: [], more: [] };
+  const out: Described = { lead: null, intro: [], points: [], care: [], more: [], specs: {} };
   let opening = true;
   for (const block of text.split(/\n\s*\n/)) {
     const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    // Taken out before the rest is read, so "Materials: …" never lands in a paragraph.
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const m = SPEC.exec(lines[i]);
+      if (!m) continue;
+      out.specs[specKey(m[1])] = m[2].trim();
+      lines.splice(i, 1);
+    }
     const bullets = lines.filter((l) => BULLET.test(l));
     const para = lines.filter((l) => !BULLET.test(l)).join(" ");
     if (para) {
@@ -127,3 +141,23 @@ export function splitPoints(points: Point[], photos: number): { rows: Point[]; t
   const rows = [...points.filter((p) => p.text), ...points.filter((p) => !p.text && p.title.length <= 40)].slice(0, Math.max(0, photos));
   return { rows, ticks: points.filter((p) => !rows.includes(p)) };
 }
+
+/** "27 cm tall, 10 cm wide" → the two labels a dimension picture carries; null when either is missing. */
+export function measures(size?: string): { tall: string; wide: string } | null {
+  const of = (word: string) => new RegExp(`([\\d.]+ ?(?:cm|mm|in))\\s+${word}`, "i").exec(size ?? "")?.[1];
+  const tall = of("(?:tall|high)");
+  const wide = of("wide");
+  return tall && wide ? { tall, wide } : null;
+}
+
+const POINT_ICONS: [RegExp, IconName][] = [
+  [/\block/i, "lock"],
+  [/\bstraw|\bsip|\bspout|\bdrink/i, "drop"],
+  [/\bhandle|\bloop|\bcarry/i, "hand"],
+  [/\bcolou?r|\bdesign|\bprint|\bfinish/i, "sparkle"],
+  [/\binsulat|\bcold|\bhot\b|\bvacuum/i, "thermo"],
+  [/\bholds|\d ?(?:ml|l)\b|\bglasses/i, "bottle"],
+  [/\bclean|\bwash/i, "drop"],
+];
+/** The icon a selling point sits beside: what its heading is about, then its text. */
+export const pointIcon = (p: Point): IconName => (POINT_ICONS.find(([re]) => re.test(p.title)) ?? POINT_ICONS.find(([re]) => re.test(p.text ?? "")))?.[1] ?? "check";

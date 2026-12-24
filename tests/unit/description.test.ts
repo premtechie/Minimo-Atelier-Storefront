@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { careTips, fillTips, readDescription, splitPoints, toPoint } from "@/lib/description";
+import { careTips, fillTips, measures, pointIcon, readDescription, splitPoints, toPoint } from "@/lib/description";
 
 const BOTTLE = `A steel bottle for the whole day. Sip through the straw, or tilt it back.
 
@@ -51,6 +51,7 @@ describe("product description", () => {
     expect(tips.map((t) => t.label)).toEqual(["Cold drinks only", "Wash with warm soapy water", "Not for the microwave", "Do not freeze"]);
     expect(notes).toEqual(["Use a straw brush for the straw."]);
     expect(careTips(["Dishwasher safe. Microwave safe."]).tips.map((t) => t.label)).toEqual(["Dishwasher safe", "Microwave safe"]);
+    expect(careTips(["Dry fully before storing, so no mould builds up."])).toEqual({ tips: [{ icon: "check", label: "Dry fully before storing" }], notes: [] });
     expect(careTips(["Wash hands after play."]).tips.map((t) => t.label)).toEqual(["Wash hands after use"]);
   });
   it("files a safety paragraph under care", () => {
@@ -59,5 +60,25 @@ describe("product description", () => {
   it("tops a short care row up to three, never more", () => {
     expect(fillTips(careTips(["Wipe with a dry cloth."]).tips).map((t) => t.label)).toEqual(["Wipe with a dry cloth", "Keep out of direct sun", "Handle with care"]);
     expect(fillTips(careTips(["Wash and dry in the shade. Do not freeze."]).tips)).toHaveLength(3);
+  });
+});
+
+describe("measurement lines", () => {
+  const d = readDescription("A steel tumbler.\n\n- Flip-up straw: sip easily\n\nSize: 27 cm tall, 10 cm wide\nWeight: 455 g\nMaterials: 304 stainless steel (body), silicone\n\nHand wash.");
+  it("are kept apart from the paragraphs", () => {
+    expect(d.specs).toEqual({ size: "27 cm tall, 10 cm wide", weight: "455 g", materials: "304 stainless steel (body), silicone" });
+    expect(d.more).toEqual([]);
+    expect(d.care).toEqual(["Hand wash."]);
+    expect(d.points).toHaveLength(1);
+  });
+  it("give the dimension picture its labels only when both are there", () => {
+    expect(measures(d.specs.size)).toEqual({ tall: "27 cm", wide: "10 cm" });
+    expect(measures("27 cm tall")).toBeNull();
+    expect(measures(undefined)).toBeNull();
+  });
+  it("picks a feature's icon from what it is about", () => {
+    expect(pointIcon(d.points[0])).toBe("drop");
+    expect(pointIcon(toPoint("Slide lock on the lid: helps stop it opening"))).toBe("lock");
+    expect(pointIcon(toPoint("Screw cap"))).toBe("check");
   });
 });
