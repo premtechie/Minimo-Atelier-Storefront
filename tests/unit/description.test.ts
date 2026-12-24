@@ -17,9 +17,9 @@ describe("product description", () => {
     expect(d.lead).toBe("A steel bottle for the whole day.");
     expect(d.intro).toEqual(["Sip through the straw, or tilt it back."]);
     expect(d.points).toEqual([
-      { title: "Holds 710 ml (about 24 oz)", text: "Enough water for a full day out" },
-      { title: "Two ways to drink", text: "Straw for easy sips, wide spout for big gulps" },
-      { title: "Removable straw", text: null },
+      { line: "Holds 710 ml (about 24 oz), enough water for a full day out", title: "Holds 710 ml (about 24 oz)", text: "Enough water for a full day out" },
+      { line: "Two ways to drink: straw for easy sips, wide spout for big gulps", title: "Two ways to drink", text: "Straw for easy sips, wide spout for big gulps" },
+      { line: "Removable straw", title: "Removable straw", text: null },
     ]);
     expect(d.care).toEqual(["For cold drinks only. Hand wash with warm soapy water."]);
     expect(d.more).toEqual(["Made for school bags."]);
@@ -35,7 +35,7 @@ describe("product description", () => {
     expect(readDescription("Holds 1.2 L of water.").lead).toBe("Holds 1.2 L of water.");
   });
   it("does not split short lists into a heading", () => {
-    expect(toPoint("Pink, blue and three other colours")).toEqual({ title: "Pink, blue and three other colours", text: null });
+    expect(toPoint("Pink, blue and three other colours")).toMatchObject({ title: "Pink, blue and three other colours", text: null });
   });
   it("gives photos to points with a line of their own first, and keeps every point once", () => {
     const { points } = readDescription(BOTTLE);
