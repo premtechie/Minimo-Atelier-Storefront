@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/cards";
 import { InnerHeader } from "@/components/header";
 import { Suspense } from "react";
-import { Care, Crumbs, Facts, Faq, Related, Story, type Fact } from "@/components/pdp";
+import { Care, Crumbs, deliveryItems, Facts, Faq, Related, Story, type CareItem } from "@/components/pdp";
 import { Pairs, type GalleryImage } from "@/components/pdp-client";
 import { VariantHero } from "@/components/variant-hero";
 import { RatingLink, ReviewsSection } from "@/components/reviews";
@@ -131,22 +131,13 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   // The details lead with a photo the shopper hasn't just seen large; the main one only when there is no other.
   const real = images.filter((i) => !i.sample);
   const photos = (real.length > 1 ? [...real.slice(1), real[0]] : real).map(({ src, alt }) => ({ src, alt }));
-  const facts: Fact[] = [
-    {
-      icon: "info",
-      title: "Details",
-      rows: [
-        ...(p.capacity ? [["Capacity", p.capacity] as [string, string]] : []),
-        ...(p.material ? [["Material", p.material] as [string, string]] : []),
-        ...(p.variantList.length > 1 ? [[p.variant_option ?? "Options", p.variantList.map((v) => v.name).join(", ")] as [string, string]] : []),
-        ["Category", p.category],
-        ["Sold as", "Per piece"],
-        ["In stock", p.availability === "out_of_stock" ? "Sold out" : p.availability === "few_left" ? `Only ${p.left} left` : "Yes"],
-      ],
-    },
-    { icon: "gift", title: "Gift wrapping", text: [gift ? "Sold per piece. Mix it into a ready-made pack or your own return-gift bag, gift-wrapped and name-tagged by hand." : "Sold as a single gift. We can wrap it by hand and add a card."] },
-    { icon: "truck", title: "Delivery", text: [`${fast ? "Ships in 24 hours" : "Packed in 48 hours"}, then goes by tracked courier to any PIN code in India. Enter your PIN above to see the price and date.`] },
-    ...(said?.more.length ? [{ icon: "pen", title: "More about it", text: said.more } as Fact] : []),
+  // One short row. The category, options and "per piece" are already said beside the photo.
+  const facts: CareItem[] = [
+    ...(p.capacity ? [{ icon: "bottle", value: p.capacity, label: "Capacity" } as CareItem] : []),
+    ...(p.material ? [{ icon: "gem", value: p.material, label: "Material" } as CareItem] : []),
+    ...(p.availability === "few_left" ? [{ icon: "box", value: `Only ${p.left} left`, label: "In stock" } as CareItem] : []),
+    gift ? { icon: "gift", value: "Gift bags", label: "Wrapped and tagged by hand" } : { icon: "gift", value: "Gift wrap", label: "By hand, with a card" },
+    ...deliveryItems(fast),
   ];
 
   // The shop's own care words win; the general ones are for everything else.
@@ -192,7 +183,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           photos={photos}
           body={`${p.name}, sold ${gift ? "per piece. Mix it into a ready-made pack or your own return-gift bag" : "as a single gift. We can wrap it and add a card"}.`}
         />
-        <Facts items={facts} />
+        <Facts items={facts} more={said?.more} />
         <Care id="h-care" eyebrow="Care" title="Easy to look after" items={fillTips(care.tips)} notes={care.notes} left />
         <Suspense>
           <ReviewsSection sku={p.sku} name={p.name} initial={reviews} />
