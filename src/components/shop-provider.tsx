@@ -12,7 +12,11 @@ type Toast = { id: number; text: string; href?: string; action?: string; out?: b
 type Shop = {
   ready: boolean;
   cart: CartLine[];
-  add: (line: CartLine, message?: string, link?: { href: string; label: string }) => void;
+  /** Adds a line and slides the cart panel in, as every "add" on the site does. `quiet` leaves the panel shut (Buy Now). Returns the new cart. */
+  add: (line: CartLine | CartLine[], quiet?: boolean) => CartLine[];
+  /** The cart panel (cart-drawer.tsx). */
+  panel: boolean;
+  setPanel: (open: boolean) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   replace: (lines: CartLine[]) => void;
@@ -50,6 +54,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wish, setWish] = useState<Set<string>>(new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [panel, setPanel] = useState(false);
   const tid = useRef(0);
 
   useEffect(() => {
@@ -83,12 +88,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       cart,
-      add: (line, message, link) => {
-        save(addLine(cart, line));
-        track("add_to_cart", { added_to_cart: line.name, [`add_to_cart_${line.kind}`]: line.name });
-        metaAddToCart(line.name, lineTotal(line), line.kind === "product" ? line.parts[0]?.sku : line.ref);
-        toast(message ?? "Added to cart", link ?? { href: "/cart", label: "Checkout" });
+      add: (line, quiet) => {
+        const lines = Array.isArray(line) ? line : [line];
+        const next = lines.reduce(addLine, cart);
+        save(next);
+        for (const l of lines) {
+          track("add_to_cart", { added_to_cart: l.name, [`add_to_cart_${l.kind}`]: l.name });
+          metaAddToCart(l.name, lineTotal(l), l.kind === "product" ? l.parts[0]?.sku : l.ref);
+        }
+        if (!quiet) setPanel(true);
+        return next;
       },
+      panel,
+      setPanel,
       setQty: (key, qty) => save(cart.map((l) => (l.key === key ? { ...l, qty: Math.max(1, qty) } : l))),
       remove: (key) => {
         track("remove_from_cart");
@@ -117,7 +129,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       },
       toast,
     }),
-    [ready, cart, wish, save, toast],
+    [ready, cart, wish, panel, save, toast],
   );
 
   return (

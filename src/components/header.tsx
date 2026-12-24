@@ -173,9 +173,19 @@ function Logo({ className }: { className?: string }) {
 }
 
 function CartButton({ className = "m-iconbtn" }: { className?: string }) {
-  const { count, ready } = useShop();
+  const { count, ready, setPanel } = useShop();
+  const path = usePathname();
   return (
-    <Link href="/cart" className={className} aria-label={`Cart${ready && count ? `, ${count} items` : ""}`}>
+    // A plain click slides the cart panel in; on the cart page itself, or in a new tab, it is a link.
+    <Link
+      href="/cart"
+      className={className}
+      onClick={(e) => {
+        if (path === "/cart" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        setPanel(true);
+      }}
+      aria-label={`Cart${ready && count ? `, ${count} items` : ""}`}>
       <Icon name="bag" size={20} />
       {ready && count > 0 && (
         <span className="m-dot" key={count}>

@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   addLine,
+  addOnLine,
   cartTotals,
   couponSaving,
   freeDelivery,
   mrpGross,
+  type AddOn,
   type AppliedCoupon as Applied,
+  lineName,
   lineRate,
+  magicLines,
   lineTotal,
   shortages,
   unitPrice,
@@ -73,14 +77,7 @@ const placedAt = () => Date.now();
  * once the shop confirms. There is no "order on WhatsApp, pay later".
  */
 
-export type CartPair = {
-  sku: string;
-  name: string;
-  price: number;
-  img: string;
-  cap: number;
-  filler: boolean;
-};
+export type CartPair = AddOn & { filler: boolean };
 
 type Delivery = "pickup" | "flat" | "hyd" | "india";
 /**
@@ -295,16 +292,7 @@ export function CartView({
         token: magicToken,
         gift_note: gift ? giftNote.trim() || "Make it a gift" : undefined,
         prefill: account ? { phone: account.phone, name: account.name, email: account.email } : undefined,
-        lines: live.map((l) => ({
-          name: lineName(l),
-          qty: l.qty,
-          parts: l.parts,
-          note: l.note,
-          detail: l.kind === "build" ? l.detail : undefined,
-          bulk: l.bulk !== false,
-          ...(l.combo ? { combo: true } : {}),
-          image: l.image,
-        })),
+        lines: magicLines(live),
       });
       if (r.state === "redirected") return void (leaving.current = true);
       if (r.state === "off" || (r.state === "error" && !r.opened))
@@ -633,19 +621,10 @@ export function CartView({
                             onClick={() => {
                               const qty = Math.max(
                                 1,
-                                Math.min(x.filler ? 10 : 1, x.cap),
+                                Math.min(x.filler ? 10 : 1, x.cap ?? Infinity),
                               );
                               replace(
-                                addLine(cart, {
-                                  key: `product:${x.sku}:${Date.now()}`,
-                                  kind: "product",
-                                  ref: x.sku,
-                                  name: x.name,
-                                  price: x.price,
-                                  qty,
-                                  image: x.img,
-                                  parts: [{ sku: x.sku, qty: 1 }],
-                                }),
+                                addLine(cart, { ...addOnLine(x), qty }),
                               );
                               toast(
                                 `Added ${qty > 1 ? `${qty} × ` : ""}${x.name}`,
@@ -815,9 +794,6 @@ export function CartView({
     </div>
   );
 }
-
-const lineName = (l: CartLine) =>
-  l.kind === "pack" && !/pack$/i.test(l.name) ? `${l.name} pack` : l.name;
 
 function capFor(l: CartLine, lookup: PriceLookup) {
   return Math.min(

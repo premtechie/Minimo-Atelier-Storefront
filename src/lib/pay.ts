@@ -174,7 +174,7 @@ export type MagicResult =
 /** What we already know about a signed-in shopper, so Razorpay doesn't ask for it again. */
 export type MagicPrefill = { phone?: string; name?: string; email?: string | null };
 
-export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill }): Promise<MagicResult> {
+export async function payMagic(input: { token: string; lines: MagicLine[]; gift_note?: string; prefill?: MagicPrefill; coupon?: string }): Promise<MagicResult> {
   const lines = input.lines.map((l) => ({ ...l, image: l.image ? new URL(l.image, window.location.origin).href : undefined }));
   const start = await post("/api/checkout/magic", { token: input.token, lines, gift_note: input.gift_note, source: orderSource() });
   const code = start.data.error?.code;
@@ -184,7 +184,7 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
   if (!start.res.ok || !pay) return { state: "error", message: start.data.error?.message || "We couldn't start the payment. Please try again.", opened: false };
 
   if (fullPageCheckout()) {
-    openHostedMagic(pay, input.token, input.prefill);
+    openHostedMagic(pay, input.token, input.prefill, input.coupon);
     return { state: "redirected" };
   }
 
@@ -212,9 +212,13 @@ export async function payMagic(input: { token: string; lines: MagicLine[]; gift_
       show_coupons: true,
       // Their number (verified by our sign-in) goes straight in: Razorpay
       // looks up the addresses saved against it and lists them to pick from.
-      ...(input.prefill?.phone
-        ? { prefill: { contact: `+91${input.prefill.phone}`, ...(input.prefill.name ? { name: input.prefill.name } : {}), ...(input.prefill.email ? { email: input.prefill.email } : {}) } }
-        : {}),
+      // A coupon applied in our cart panel is applied again by Razorpay, which asks the admin.
+      prefill: {
+        ...(input.prefill?.phone
+          ? { contact: `+91${input.prefill.phone}`, ...(input.prefill.name ? { name: input.prefill.name } : {}), ...(input.prefill.email ? { email: input.prefill.email } : {}) }
+          : {}),
+        ...(input.coupon ? { coupon_code: input.coupon } : {}),
+      },
       name: "Minimo Atelier",
       image: `${window.location.origin}/icon.png`,
       theme: { color: "#65412F" },
@@ -264,6 +268,7 @@ export function hostedFields(
   origin: string,
   referer: string,
   prefill?: MagicPrefill,
+  coupon?: string,
 ): [string, string][] {
   const f: [string, string][] = [
     ["checkout[key]", pay.key_id],
@@ -282,10 +287,11 @@ export function hostedFields(
   if (prefill?.phone) f.push(["checkout[prefill][contact]", `+91${prefill.phone}`]);
   if (prefill?.phone && prefill.name) f.push(["checkout[prefill][name]", prefill.name]);
   if (prefill?.phone && prefill.email) f.push(["checkout[prefill][email]", prefill.email]);
+  if (coupon) f.push(["checkout[prefill][coupon_code]", coupon]);
   return f;
 }
 
-function openHostedMagic(pay: { key_id: string; order_id: string; amount: number; currency: string }, token: string, prefill?: MagicPrefill) {
+function openHostedMagic(pay: { key_id: string; order_id: string; amount: number; currency: string }, token: string, prefill?: MagicPrefill, coupon?: string) {
   try {
     localStorage.setItem(PENDING, JSON.stringify({ token, order_id: pay.order_id, at: Date.now() }));
   } catch {
@@ -294,7 +300,7 @@ function openHostedMagic(pay: { key_id: string; order_id: string; amount: number
   const form = document.createElement("form");
   form.method = "POST";
   form.action = `${HOSTED}?checkout[is_magic]=1`;
-  for (const [name, value] of hostedFields(pay, window.location.origin, window.location.href, prefill)) {
+  for (const [name, value] of hostedFields(pay, window.location.origin, window.location.href, prefill, coupon)) {
     const i = document.createElement("input");
     i.type = "hidden";
     i.name = name;
